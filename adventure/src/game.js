@@ -1,8 +1,10 @@
 'use strict';
 (function () {
   const W = G.W, H = G.H, T = G.T, spr = G.spr, tiles = G.tiles;
-  const cv = document.getElementById('game'), sx = cv.getContext('2d');
-  const buf = G.mk(W, H), bx = buf.getContext('2d');
+  const cv = document.getElementById('game'), sx = cv.getContext('2d'), stageEl = document.getElementById('stage');
+  const buf = G.mk(W, H), bufCtx = buf.getContext('2d');
+  let bx = bufCtx; // 介面繪圖目標：2D 模式畫在 320x200 緩衝；3D 模式直接用高解析度畫在疊加層
+  const R3 = G.r3d; // 3D 渲染層（見 r3d.js）；沒有 WebGL 或網址帶 ?r=2d 時為 undefined，改用 2D 像素畫面
   const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]]; // 0下 1上 2左 3右
   const HERO = [
     { name: '孫悟空', speed: 72, desc: '金箍棒橫掃。法術：旋風棍（打擊四周）' },
@@ -12,7 +14,15 @@
 
   // ───────────── 畫面與文字 ─────────────
   let S = 3; const texts = [];
-  function resize() { S = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); cv.width = W * S; cv.height = H * S; }
+  function resize() {
+    // 2D：整數倍放大保持像素銳利；3D：填滿視窗並依螢幕像素密度提高解析度
+    const dpr = R3 ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    let k = Math.min(innerWidth / W, innerHeight / H); if (!R3) k = Math.max(1, Math.floor(k));
+    const cw = Math.floor(W * k), ch = Math.floor(H * k);
+    stageEl.style.width = cw + 'px'; stageEl.style.height = ch + 'px'; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / W;
+    if (R3) R3.resize(cw, ch, dpr);
+  }
   addEventListener('resize', resize); resize();
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
   function text(s, x, y, o) { texts.push(Object.assign({ s, x, y, size: 10, color: '#fff', align: 'left', outline: true }, o)); }
@@ -24,7 +34,18 @@
     }
     texts.length = 0;
   }
+  // 圖示：3D 模式用模型拍成的小圖（正方形，依原本像素圖的中心對齊），2D 模式用像素圖
+  const ICON_BOX = { coin: [11, -1.5, -1.5], tal: [13, -2.5, -1.5], pill: [12, -2, -1.5], token: [18, -3, -2] };
+  function icon(name, x, y) { if (R3) { const z = ICON_BOX[name]; bx.drawImage(R3.icon(name), x + z[1], y + z[2], z[0], z[0]); } else bx.drawImage(spr[name], x, y); }
+  function heart(mode, x, y) { if (R3) bx.drawImage(R3.icon('heart' + mode), x - 1, y - 1.5, 11, 11); else bx.drawImage(spr.heart[mode], x, y); }
+  function rr(x, y, w, h, r) { bx.beginPath(); bx.moveTo(x + r, y); bx.arcTo(x + w, y, x + w, y + h, r); bx.arcTo(x + w, y + h, x, y + h, r); bx.arcTo(x, y + h, x, y, r); bx.arcTo(x, y, x + w, y, r); bx.closePath(); }
   function box(x, y, w, h) {
+    if (R3) {
+      const g = bx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(36,48,108,0.92)'); g.addColorStop(1, 'rgba(18,22,58,0.92)');
+      rr(x, y, w, h, 4); bx.fillStyle = g; bx.fill(); bx.lineWidth = 1; bx.strokeStyle = '#ffd23a'; bx.stroke();
+      rr(x + 2, y + 2, w - 4, h - 4, 3); bx.lineWidth = 0.5; bx.strokeStyle = 'rgba(255,210,58,0.4)'; bx.stroke();
+      return;
+    }
     bx.fillStyle = '#ffd23a'; bx.fillRect(x, y, w, h); bx.fillStyle = '#7a4a1e'; bx.fillRect(x + 1, y + 1, w - 2, h - 2);
     bx.fillStyle = '#1b2a5c'; bx.fillRect(x + 2, y + 2, w - 4, h - 4); bx.fillStyle = '#24387a'; bx.fillRect(x + 2, y + 2, w - 4, 2);
   }
@@ -336,10 +357,10 @@
       if (sl.sel === i) { bx.fillStyle = '#ffd23a'; bx.fillRect(34, y + 4, 3, 32); }
       text('進度 ' + (i + 1), 44, y + 6, { size: 10, color: '#ffe066' });
       if (s) {
-        bx.drawImage(spr.hero[s.hero][0][0], 46, y + 20);
+        if (R3) bx.drawImage(R3.icon('hero' + s.hero), 66, y + 6, 32, 32); else bx.drawImage(spr.hero[s.hero][0][0], 46, y + 20);
         text(HERO[s.hero].name + '　' + G.maps[s.map].name, 100, y + 6, { size: 10 });
-        for (let h = 0; h < s.maxHp / 2; h++) bx.drawImage(spr.heart[s.hp >= (h + 1) * 2 ? 2 : s.hp === h * 2 + 1 ? 1 : 0], 100 + h * 10, y + 24);
-        bx.drawImage(spr.coin, 190, y + 24); text('×' + s.money, 200, y + 22, { size: 9 });
+        for (let h = 0; h < s.maxHp / 2; h++) heart(s.hp >= (h + 1) * 2 ? 2 : s.hp === h * 2 + 1 ? 1 : 0, 100 + h * 10, y + 24);
+        icon('coin', 190, y + 24); text('×' + s.money, 200, y + 22, { size: 9 });
       } else text('（空）', 100, y + 14, { size: 10, color: '#8f8fa8' });
     }
     text(sl.msg || 'Z 確定　Esc 返回', 160, 180, { size: 9, align: 'center', color: sl.msg ? '#8dff9a' : '#c9c9d8' });
@@ -371,12 +392,17 @@
     if (pressed.act) { sfx(784, 0.08); if (st.menu === 0) st.mode = 'select'; else if (st.menu === 1) st.slots = { mode: 'load', sel: 0 }; else st.help = true; }
   }
   function drawTitle() {
-    for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) { const c = y < 8 ? '.' : (y === 8 ? '_' : '~'); const t = tiles[c]; bx.drawImage(t.img[t.anim ? Math.floor(st.t * 2 + x) % t.img.length : (x * 7 + y * 13) % t.img.length], x * 16, y * 16); }
-    for (let x = 0; x < 20; x++) if (x < 5 || x > 14) { bx.drawImage(tiles[x % 2 ? 'T' : 'B'].img[0], x * 16, 16); bx.drawImage(tiles['T'].img[0], x * 16, 96); }
-    bx.fillStyle = 'rgba(8,6,30,0.45)'; bx.fillRect(0, 0, W, H);
-    bx.imageSmoothingEnabled = false;
-    const f = [0, 1, 0, 2][Math.floor(st.t * 5) % 4];
-    bx.drawImage(spr.hero[0][3][f], 58, 86, 48, 48); bx.drawImage(spr.hero[1][2][f], 214, 86, 48, 48);
+    if (R3) { // 背景是 3D 的雲來鎮與兩位主角（r3d.renderTitle），這裡只加一層漸層讓文字好讀
+      const g = bx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,6,30,0.6)'); g.addColorStop(0.42, 'rgba(8,6,30,0.08)'); g.addColorStop(1, 'rgba(8,6,30,0.4)');
+      bx.fillStyle = g; bx.fillRect(0, 0, W, H);
+    } else {
+      for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) { const c = y < 8 ? '.' : (y === 8 ? '_' : '~'); const t = tiles[c]; bx.drawImage(t.img[t.anim ? Math.floor(st.t * 2 + x) % t.img.length : (x * 7 + y * 13) % t.img.length], x * 16, y * 16); }
+      for (let x = 0; x < 20; x++) if (x < 5 || x > 14) { bx.drawImage(tiles[x % 2 ? 'T' : 'B'].img[0], x * 16, 16); bx.drawImage(tiles['T'].img[0], x * 16, 96); }
+      bx.fillStyle = 'rgba(8,6,30,0.45)'; bx.fillRect(0, 0, W, H);
+      bx.imageSmoothingEnabled = false;
+      const f = [0, 1, 0, 2][Math.floor(st.t * 5) % 4];
+      bx.drawImage(spr.hero[0][3][f], 58, 86, 48, 48); bx.drawImage(spr.hero[1][2][f], 214, 86, 48, 48);
+    }
     text('雲來奇譚', 160, 22, { size: 30, align: 'center', color: '#ffe066' });
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
@@ -395,6 +421,16 @@
     if (pressed.act) { sfx(784, 0.1); startFade(() => { st.flags = {}; st.p = newPlayer(st.heroSel); loadMap('hub', 19, 21, 1); st.mode = 'play'; say(['聽說雲來鎮一帶妖怪作亂，百姓不得安寧。', '先去找廣場上的土地公打聽消息吧。']); }); }
   }
   function drawSelect() {
+    if (R3) { // 主角模型站在 3D 舞台上（r3d.renderSelect），這裡只畫文字
+      text('請選擇主角上場', 160, 16, { size: 14, align: 'center', color: '#ffe066' });
+      for (let i = 0; i < 2; i++) {
+        const on = st.heroSel === i, x = 92 + i * 136;
+        text((on ? '▶ ' : '') + HERO[i].name + (on ? ' ◀' : ''), x, 146, { size: 12, align: 'center', color: on ? '#ffe066' : '#9a9ab8' });
+      }
+      box(36, 162, 248, 18); text(HERO[st.heroSel].desc, 160, 166, { size: 9, align: 'center' });
+      text('← → 選擇　Z 確定　Esc 返回', 160, 186, { size: 9, align: 'center', color: '#c9c9d8' });
+      return;
+    }
     bx.fillStyle = '#141032'; bx.fillRect(0, 0, W, H);
     text('請選擇主角上場', 160, 16, { size: 14, align: 'center', color: '#ffe066' });
     bx.imageSmoothingEnabled = false;
@@ -456,18 +492,21 @@
   }
   function drawHud() {
     const p = st.p;
-    for (let h = 0; h < p.maxHp / 2; h++) bx.drawImage(spr.heart[p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0], 6 + h * 10, 4);
+    if (R3) { const g = bx.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, 'rgba(10,8,30,0.55)'); g.addColorStop(1, 'rgba(10,8,30,0)'); bx.fillStyle = g; bx.fillRect(0, 0, W, 30); }
+    for (let h = 0; h < p.maxHp / 2; h++) heart(p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0, 6 + h * 10, 4);
     text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
     bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
-    bx.fillStyle = '#ffd23a'; bx.fillRect(134, 3, 20, 20); bx.fillStyle = '#7a4a1e'; bx.fillRect(135, 4, 18, 18); bx.fillStyle = '#1b2a5c'; bx.fillRect(136, 5, 16, 16);
-    if (st.flags.token) bx.drawImage(spr.token, 138, 6);
-    bx.drawImage(spr.tal, 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
-    bx.drawImage(spr.pill, 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
-    bx.drawImage(spr.coin, 250, 6); text('×' + p.money, 260, 5, { size: 9 });
+    if (R3) box(134, 3, 20, 20);
+    else { bx.fillStyle = '#ffd23a'; bx.fillRect(134, 3, 20, 20); bx.fillStyle = '#7a4a1e'; bx.fillRect(135, 4, 18, 18); bx.fillStyle = '#1b2a5c'; bx.fillRect(136, 5, 16, 16); }
+    if (st.flags.token) icon('token', 138, 6);
+    icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
+    icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
+    icon('coin', 250, 6); text('×' + p.money, 260, 5, { size: 9 });
     if (st.toast) text(st.toast.s, 160, 32, { size: 11, align: 'center', color: '#ffe066' });
   }
   function drawMini() {
     const m = st.mini, cy = Math.round(st.cam.y);
+    if (R3) { text('彈丸 ×' + m.shots + '　看準時機按 Z 發射', 160, 182, { size: 10, align: 'center', color: '#ffe066' }); return; } // 燈籠和彈丸由 3D 場景畫
     bx.fillStyle = '#3a2416'; bx.fillRect(36, 30 - cy, 248, 2);
     for (const t of m.targets) bx.drawImage(t.hit > 0 ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
     bx.fillStyle = '#d0d4dc'; for (const s of m.stones) bx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - cy, 3, 3);
@@ -487,11 +526,22 @@
     updatePlay(dt);
   }
   function draw() {
+    if (R3) {
+      // 3D 場景畫在底層的 WebGL 畫布；介面直接以高解析度畫在上層透明畫布
+      if (st.mode === 'title') R3.renderTitle(st); else if (st.mode === 'select') R3.renderSelect(st); else R3.renderPlay(st);
+      sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, cv.width, cv.height);
+      bx = sx; sx.setTransform(S, 0, 0, S, 0, 0); sx.imageSmoothingEnabled = true;
+    }
     if (st.mode === 'title') drawTitle();
     else if (st.mode === 'select') drawSelect();
-    else { drawWorld(); if (st.mini) drawMini(); drawHud(); if (st.dialog) drawDialog(); if (st.pause) drawPause(); }
+    else {
+      if (R3) { if (st.freeze > 0) { bx.fillStyle = 'rgba(120,160,255,0.16)'; bx.fillRect(0, 0, W, H); } } else drawWorld();
+      if (st.mini) drawMini(); drawHud(); if (st.dialog) drawDialog(); if (st.pause) drawPause();
+    }
     if (st.slots) { texts.length = 0; drawSlots(); }
-    sx.imageSmoothingEnabled = false; sx.drawImage(buf, 0, 0, W * S, H * S); flushText();
+    if (R3) sx.setTransform(1, 0, 0, 1, 0, 0);
+    else { sx.imageSmoothingEnabled = false; sx.drawImage(buf, 0, 0, W * S, H * S); }
+    flushText();
     if (st.fade) { const f = st.fade, a = f.phase === 0 ? f.t / 0.3 : 1 - f.t / 0.3; sx.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; sx.fillRect(0, 0, cv.width, cv.height); }
   }
   let last = 0;
