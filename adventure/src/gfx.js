@@ -1,228 +1,504 @@
 'use strict';
 // 所有美術都在這裡用程式畫出來（不載入任何外部圖檔）。
-const G = window.G = { W: 320, H: 200, T: 16, spr: {}, tiles: {} };
+// 遊戲邏輯用 320x200、一格 16 點的座標；畫面放大 1.5 倍，以一格 24 點、480x300 的精緻像素畫呈現（見 world.js）。
+const G = window.G = { W: 320, H: 200, T: 16, K: 1.5, AT: 24, VW: 480, VH: 300, spr: {}, tiles: {} };
 
 G.mk = function (w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
 
+// ───────────── 像素畫工具 ─────────────
 (function () {
-  const mk = G.mk, rng = G.rng;
-  function painter(c) {
-    const x = c.getContext('2d');
-    return {
-      x,
-      r(a, b, w, h, col) { x.fillStyle = col; x.fillRect(a, b, w, h); },
-      p(a, b, col) { x.fillStyle = col; x.fillRect(a, b, 1, 1); },
-      disc(cx, cy, rad, col) {
-        x.fillStyle = col;
-        for (let j = Math.floor(cy - rad); j <= cy + rad; j++) for (let i = Math.floor(cx - rad); i <= cx + rad; i++)
-          if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= rad * rad) x.fillRect(i, j, 1, 1);
-      },
-      dots(n, seed, cols, x0 = 0, y0 = 0, w = 16, h = 16) {
-        const r = rng(seed);
-        for (let i = 0; i < n; i++) { x.fillStyle = cols[Math.floor(r() * cols.length)]; x.fillRect(x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 1, 1); }
-      }
-    };
+  // 雜湊與平滑雜訊：同樣的座標永遠得到同樣的值，地面和物件的細節才不會每次載入都不一樣
+  function hash2(x, y, s) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul((s | 0) + 7, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296;
   }
-  function flip(c) { const o = mk(c.width, c.height), x = o.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return o; }
-  function make(w, h, fn) { const c = mk(w, h); fn(painter(c)); return c; }
-
-  // ───────────── 地圖圖塊 ─────────────
-  function grass(P, seed) { P.r(0, 0, 16, 16, '#3f8f3a'); P.dots(16, seed, ['#2f7a2e', '#347f31']); P.dots(7, seed + 9, ['#5cab4c', '#6dbb58']); }
-  function sand(P, seed) { P.r(0, 0, 16, 16, '#d9b877'); P.dots(12, seed, ['#c9a25e', '#c39a55']); P.dots(6, seed + 5, ['#ecd7a2']); }
-  function wood(P) { P.r(0, 0, 16, 16, '#c89a5a'); for (let y = 3; y < 16; y += 4) P.r(0, y, 16, 1, '#a87a40'); P.p(5, 1, '#a87a40'); P.p(11, 5, '#a87a40'); P.p(3, 9, '#a87a40'); P.p(13, 13, '#a87a40'); }
-  function stoneFloor(P) { P.r(0, 0, 16, 16, '#6b6b7a'); P.r(0, 7, 16, 1, '#55556a'); P.r(0, 15, 16, 1, '#55556a'); P.r(7, 0, 1, 7, '#55556a'); P.r(12, 8, 1, 7, '#55556a'); P.r(3, 8, 1, 7, '#55556a'); }
-  function water(P, f) {
-    P.r(0, 0, 16, 16, '#2b5fd0'); P.dots(8, 77, ['#2552bd']);
-    const o = f * 4;
-    for (const [x, y] of [[1, 3], [9, 6], [4, 11], [12, 14]]) { const xx = (x + o) % 16; P.r(xx, y, 3, 1, '#7fa8f5'); P.p((xx + 3) % 16, y + 1, '#7fa8f5'); }
+  function vnoise(x, y, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
-  function tile(ch, opt, fns) { G.tiles[ch] = Object.assign({ solid: false, shot: false }, opt, { img: fns.map((fn, i) => make(16, 16, P => fn(P, i))) }); }
+  // 4x4 有序抖色：兩個色階交界處用棋盤般的點陣過渡，是像素畫的經典手法
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+  const dith = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
 
-  tile('.', {}, [0, 1, 2, 3].map(i => P => grass(P, 11 + i * 31)));
-  tile('_', {}, [0, 1, 2].map(i => P => sand(P, 5 + i * 17)));
-  tile('P', {}, [P => { P.r(0, 0, 16, 16, '#b9b2a4'); P.r(0, 0, 16, 1, '#8f887a'); P.r(0, 8, 16, 1, '#8f887a'); P.r(0, 0, 1, 8, '#8f887a'); P.r(8, 8, 1, 8, '#8f887a'); P.dots(6, 3, ['#cfc8ba', '#a39c8e']); }]);
-  tile('~', { solid: true, water: true, anim: true }, [P => water(P, 0), P => water(P, 1), P => water(P, 2), P => water(P, 3)]);
-  tile('#', { solid: true, shot: true }, [P => {
-    P.r(0, 0, 16, 16, '#9a6a3e'); P.r(0, 0, 16, 3, '#c08a52'); P.r(0, 3, 16, 1, '#7a4f2a'); P.r(0, 14, 16, 2, '#6e4726');
-    for (const [x, y, h] of [[3, 5, 5], [8, 6, 7], [12, 4, 6], [5, 10, 4]]) P.r(x, y, 1, h, '#6e4726');
-    P.dots(8, 21, ['#b07c48']);
-  }]);
-  tile('T', { solid: true, shot: true }, [P => {
-    grass(P, 3); P.r(7, 11, 2, 4, '#6b4423'); P.r(5, 14, 6, 1, 'rgba(0,0,0,0.25)');
-    P.disc(8, 6, 6.2, '#1f5e2a'); P.disc(7, 5, 4.2, '#2f7d35'); P.disc(6, 4, 2, '#4c9c48'); P.dots(5, 8, ['#174a20'], 3, 6, 10, 5);
-  }]);
-  tile('Y', { solid: true, shot: true }, [P => {
-    sand(P, 3); P.r(7, 11, 2, 4, '#6b4423'); P.r(5, 14, 6, 1, 'rgba(0,0,0,0.25)');
-    P.disc(8, 6, 6.2, '#2a7a3a'); P.disc(7, 5, 4.2, '#3d9648');
-    for (const [x, y] of [[4, 4], [10, 3], [7, 8], [11, 8]]) { P.r(x, y, 2, 2, '#ff9db5'); P.p(x, y, '#ffd0dc'); }
-  }]);
-  tile('B', { solid: true, shot: true }, [0, 1].map(i => P => {
-    grass(P, 40 + i);
-    for (const x of i ? [2, 7, 12] : [3, 8, 13]) { P.r(x, 0, 2, 15, '#8fcf5a'); P.r(x + 1, 0, 1, 15, '#6aa843'); for (let y = 3; y < 15; y += 4) P.r(x, y, 2, 1, '#3f7a2c'); }
-    P.r(5, 2, 3, 1, '#b5e37a'); P.r(10, 6, 3, 1, '#b5e37a'); P.r(0, 9, 3, 1, '#b5e37a');
-  }));
-  tile('b', { solid: true, cut: true }, [P => {
-    grass(P, 6); P.r(3, 14, 10, 1, 'rgba(0,0,0,0.25)');
-    P.disc(8, 9, 6, '#226b2e'); P.disc(5, 7, 3, '#2f8a3b'); P.disc(10, 7, 3.2, '#2f8a3b'); P.disc(8, 5, 2.4, '#49a851');
-    P.p(5, 9, '#e8402f'); P.p(10, 10, '#e8402f'); P.p(8, 7, '#e8402f');
-  }]);
-  tile('s', {}, [P => { grass(P, 6); P.r(6, 9, 4, 4, '#8a5a2e'); P.r(6, 9, 4, 1, '#c99a62'); P.p(7, 10, '#6b4423'); P.p(5, 13, '#2f7a2e'); P.p(10, 13, '#2f7a2e'); }]);
-  tile('S', {}, [P => { P.r(0, 0, 16, 16, '#3b3b46'); P.r(1, 1, 14, 14, '#15151c'); for (let i = 0; i < 4; i++) P.r(2 + i, 3 + i * 3, 12 - i * 2, 2, ['#8a8a96', '#74747f', '#5c5c68', '#44444e'][i]); }]);
-  tile('H', { solid: true, shot: true }, [P => { P.r(0, 0, 16, 16, '#e8d9b0'); P.r(0, 0, 16, 1, '#7a4a2a'); P.r(0, 15, 16, 1, '#7a4a2a'); P.r(0, 0, 1, 16, '#7a4a2a'); P.r(8, 0, 1, 16, '#b89c6a'); P.r(3, 5, 3, 4, '#5a86b8'); P.r(11, 5, 3, 4, '#5a86b8'); P.r(4, 5, 1, 4, '#8fb4dc'); P.r(12, 5, 1, 4, '#8fb4dc'); }]);
-  tile('R', { solid: true, shot: true }, [P => { P.r(0, 0, 16, 16, '#b23b2e'); for (let y = 0; y < 16; y += 4) { P.r(0, y + 3, 16, 1, '#7d241b'); for (let x = (y % 8 ? 0 : 4); x < 16; x += 8) P.r(x, y, 1, 3, '#7d241b'); P.r(0, y, 16, 1, '#cf5747'); } }]);
-  tile('D', { shot: true }, [P => { P.r(0, 0, 16, 16, '#e8d9b0'); P.r(2, 1, 12, 15, '#7a4a2a'); P.r(3, 2, 10, 14, '#2a180e'); P.r(3, 2, 10, 1, '#40261a'); P.r(0, 0, 16, 1, '#7a4a2a'); }]);
-  tile('F', {}, [wood]);
-  tile('W', { solid: true, shot: true }, [P => { P.r(0, 0, 16, 16, '#7a4a2a'); P.r(0, 0, 16, 2, '#4f2e18'); P.r(0, 14, 16, 2, '#4f2e18'); P.r(7, 2, 1, 12, '#5e3820'); P.r(15, 2, 1, 12, '#5e3820'); P.dots(5, 4, ['#8a5a36']); }]);
-  tile('c', { solid: true }, [P => { wood(P); P.r(0, 2, 16, 11, '#8a5a2e'); P.r(0, 2, 16, 3, '#b98450'); P.r(0, 12, 16, 1, '#4f2e18'); P.r(4, 7, 8, 3, '#70451f'); }]);
-  tile('^', {}, [P => { wood(P); P.r(2, 3, 12, 11, '#b8322a'); P.r(3, 4, 10, 9, '#d8483c'); P.r(7, 6, 2, 6, '#ffd23a'); P.r(5, 9, 6, 1, '#ffd23a'); P.r(6, 10, 4, 1, '#ffd23a'); P.r(7, 11, 2, 1, '#ffd23a'); }]);
-  tile('u', {}, [P => { stoneFloor(P); P.r(1, 1, 14, 14, '#2a2a34'); for (let i = 0; i < 4; i++) P.r(2 + i, 11 - i * 3, 12 - i * 2, 2, ['#9a9aa6', '#84848f', '#6c6c78', '#54545e'][i]); }]);
-  tile('k', {}, [stoneFloor]);
-  tile('w', { solid: true, shot: true }, [P => { P.r(0, 0, 16, 16, '#3d3d4a'); for (let y = 0; y < 16; y += 4) { P.r(0, y + 3, 16, 1, '#26262f'); P.r((y % 8 ? 3 : 11), y, 1, 3, '#26262f'); } P.dots(5, 2, ['#4c4c5c']); }]);
-  tile('G', { solid: true, shot: true }, [0, 1].map(i => P => {
-    grass(P, 50 + i); P.r(3, 14, 10, 1, 'rgba(0,0,0,0.25)');
-    P.r(4, 4, 8, 10, '#8d9099'); P.r(5, 3, 6, 1, '#8d9099'); P.r(4, 4, 1, 10, '#b3b6bf'); P.r(11, 5, 1, 9, '#6a6d76');
-    if (i) { P.r(7, 6, 2, 5, '#5d6068'); P.r(6, 7, 4, 1, '#5d6068'); } else { P.r(6, 6, 4, 1, '#5d6068'); P.r(6, 8, 4, 1, '#5d6068'); P.r(6, 10, 3, 1, '#5d6068'); }
-  }));
-  tile('o', { solid: true, shot: true }, [P => { grass(P, 60); P.r(3, 13, 11, 1, 'rgba(0,0,0,0.25)'); P.disc(8, 9, 5, '#8a8d96'); P.disc(7, 8, 3, '#a9acb5'); P.p(10, 11, '#6a6d76'); P.p(5, 11, '#6a6d76'); }]);
-  tile('=', {}, [P => { P.r(0, 0, 16, 16, '#a8763e'); for (let y = 3; y < 16; y += 4) P.r(0, y, 16, 1, '#7a5226'); P.r(0, 0, 2, 16, '#6b4423'); P.r(14, 0, 2, 16, '#6b4423'); P.r(0, 0, 1, 16, '#8a5a2e'); }]);
-  tile('L', { solid: true }, [P => { grass(P, 70); P.r(7, 6, 2, 9, '#5a3a1e'); P.r(5, 14, 6, 1, 'rgba(0,0,0,0.25)'); P.r(5, 1, 6, 6, '#e23a2c'); P.r(6, 0, 4, 1, '#ffd23a'); P.r(6, 7, 4, 1, '#ffd23a'); P.r(6, 2, 1, 4, '#ff7a5c'); }]);
-  tile('X', { solid: true, shot: true }, [P => {
-    sand(P, 9); P.r(2, 14, 12, 1, 'rgba(0,0,0,0.25)');
-    P.r(3, 9, 10, 5, '#7d808a'); P.r(2, 12, 12, 2, '#63666f'); P.disc(8, 6, 5, '#9a9da7'); P.r(4, 1, 2, 2, '#9a9da7'); P.r(10, 1, 2, 2, '#9a9da7');
-    P.r(5, 5, 2, 2, '#e23a2c'); P.r(9, 5, 2, 2, '#e23a2c'); P.r(6, 8, 4, 1, '#44464d'); P.p(6, 9, '#f4f4f4'); P.p(9, 9, '#f4f4f4');
-  }]);
-  tile('f', { solid: true }, [P => { grass(P, 80); P.r(0, 6, 16, 2, '#c99a62'); P.r(0, 10, 16, 2, '#a87a40'); P.r(2, 3, 2, 11, '#8a5a2e'); P.r(10, 3, 2, 11, '#8a5a2e'); }]);
-
-  // ───────────── 主角 ─────────────
-  const HEROES = [
-    { fur: '#b5651d', skin: '#f6c89a', band: '#ffd23a', top: '#d8342c', sash: '#ffd23a', shoe: '#3a2416', eye: '#1a1208' },
-    { fur: '#27408f', skin: '#fbd9b5', band: '#ff8a5c', top: '#2bb3a3', sash: '#f25c8a', shoe: '#f4f4f4', eye: '#14204a' }
-  ];
-  function drawHero(kind, dir, f) {
-    return make(16, 16, P => {
-      const K = HEROES[kind], r = P.r, p = P.p;
-      r(4, 15, 8, 1, 'rgba(0,0,0,0.28)');
-      const ly = f === 1 ? 13 : 14, ry = f === 2 ? 13 : 14;
-      r(5, ly, dir === 'l' ? 3 : 2, 2, K.shoe); r(9, ry, dir === 'l' ? 3 : 2, 2, K.shoe);
-      r(5, 9, 6, 5, K.top); if (kind === 1) r(4, 12, 8, 2, K.top); r(5, 11, 6, 1, K.sash);
-      const arm = kind === 0 ? K.fur : K.skin;
-      if (dir !== 'l') { r(4, 9, 1, 3, arm); r(11, 9, 1, 3, arm); } else r(7, 10, 2, 2, arm);
-      if (kind === 0 && dir !== 'd') { p(12, 12, K.fur); p(13, 11, K.fur); p(13, 10, K.fur); p(14, 9, K.fur); }
-      // 頭
-      r(4, 1, 8, 8, K.fur); r(3, 2, 10, 6, K.fur);
-      if (kind === 0) {
-        if (dir === 'd') { r(5, 4, 6, 4, K.skin); r(4, 5, 8, 2, K.skin); r(2, 4, 1, 2, K.skin); r(13, 4, 1, 2, K.skin); r(4, 3, 8, 1, K.band); r(6, 5, 1, 2, K.eye); r(9, 5, 1, 2, K.eye); p(7, 7, '#a8432e'); p(8, 7, '#a8432e'); }
-        else if (dir === 'u') { r(2, 4, 1, 2, K.skin); r(13, 4, 1, 2, K.skin); r(4, 3, 8, 1, K.band); }
-        else { r(3, 4, 5, 4, K.skin); r(3, 3, 9, 1, K.band); r(5, 5, 1, 2, K.eye); r(9, 4, 1, 2, K.skin); p(3, 7, '#a8432e'); }
-      } else {
-        if (dir === 'd') { r(2, 0, 3, 3, K.fur); r(11, 0, 3, 3, K.fur); p(6, 0, K.band); p(9, 0, K.band); r(5, 4, 6, 4, K.skin); r(4, 5, 8, 2, K.skin); r(6, 5, 1, 2, K.eye); r(9, 5, 1, 2, K.eye); p(5, 7, '#f59ab0'); p(10, 7, '#f59ab0'); r(3, 7, 1, 3, K.fur); r(12, 7, 1, 3, K.fur); p(3, 1, '#f25c8a'); p(12, 1, '#f25c8a'); }
-        else if (dir === 'u') { r(2, 0, 3, 3, K.fur); r(11, 0, 3, 3, K.fur); p(6, 0, K.band); p(9, 0, K.band); r(5, 8, 6, 3, K.fur); p(3, 1, '#f25c8a'); p(12, 1, '#f25c8a'); }
-        else { r(10, 0, 3, 3, K.fur); p(6, 0, K.band); r(3, 4, 5, 4, K.skin); r(5, 5, 1, 2, K.eye); p(4, 7, '#f59ab0'); r(10, 7, 2, 4, K.fur); p(11, 1, '#f25c8a'); }
-      }
-    });
+  // 顏色：#rrggbb ↔ [r, g, b]；色階（由暗到亮）自動做「色相偏移」：暗部偏藍紫、亮部偏暖黃，比單純調亮度更有手繪感
+  function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function toHsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+    if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    return [h, s, l];
   }
-  G.spr.hero = [0, 1].map(k => {
-    const d = [0, 1, 2].map(f => drawHero(k, 'd', f)), u = [0, 1, 2].map(f => drawHero(k, 'u', f)), l = [0, 1, 2].map(f => drawHero(k, 'l', f));
-    return [d, u, l, l.map(flip)]; // 0下 1上 2左 3右
-  });
-
-  // 月牙斬
-  G.spr.slash = [0, 1, 2, 3].map(dir => make(24, 24, P => {
-    for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) {
-      const u = i - 11.5, v = j - 11.5; let a, b;
-      if (dir === 3) { a = u; b = v; } else if (dir === 2) { a = -u; b = v; } else if (dir === 0) { a = v; b = u; } else { a = -v; b = u; }
-      const d1 = Math.hypot(a + 4, b), d2 = Math.hypot(a + 9, b);
-      if (d1 <= 11 && d2 > 11.5 && a > -2) P.p(i, j, d1 > 9.5 ? '#fffbe0' : (d1 > 7.5 ? '#ffe066' : '#ffb020'));
+  function fromHsl(h, s, l) {
+    h = ((h % 1) + 1) % 1; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+    const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  }
+  function towards(h, target, amt) { let d = target - h; if (d > 0.5) d -= 1; if (d < -0.5) d += 1; return h + Math.sign(d) * Math.min(Math.abs(d), amt); }
+  // base：中間調；n：階數；spread：亮度範圍
+  function ramp(base, n, spread) {
+    n = n || 5; spread = spread == null ? 0.42 : spread;
+    const [h, s, l] = toHsl(rgb(base)), out = [];
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1) - 0.5; // -0.5（最暗）~ 0.5（最亮）
+      const hh = t < 0 ? towards(h, 0.7, -t * 0.09) : towards(h, 0.14, t * 0.07);
+      out.push(fromHsl(hh, s * (1 + (t < 0 ? -t * 0.35 : -t * 0.25)), l + t * spread));
     }
-  }));
-
-  // ───────────── NPC 與物件 ─────────────
-  function npc(robe, hat, beard, trim) {
-    return make(16, 16, P => {
-      const r = P.r, p = P.p;
-      r(4, 15, 8, 1, 'rgba(0,0,0,0.28)'); r(5, 14, 2, 2, '#3a2416'); r(9, 14, 2, 2, '#3a2416');
-      r(4, 9, 8, 5, robe); r(3, 10, 1, 3, robe); r(12, 10, 1, 3, robe); r(4, 12, 8, 1, trim);
-      r(4, 2, 8, 7, '#f6c89a'); r(4, 1, 8, 2, hat); r(3, 2, 10, 1, hat);
-      r(6, 5, 1, 2, '#1a1208'); r(9, 5, 1, 2, '#1a1208');
-      if (beard) { r(5, 7, 6, 2, '#f4f4f4'); r(6, 9, 4, 2, '#f4f4f4'); r(7, 11, 2, 1, '#f4f4f4'); r(4, 4, 1, 1, '#f4f4f4'); r(11, 4, 1, 1, '#f4f4f4'); } else p(7, 7, '#a8432e');
-    });
+    return out;
   }
-  G.spr.npc = {
-    elder: npc('#e8b923', '#b8322a', true, '#b8322a'),
-    villager: npc('#3f6fb5', '#2a1a10', false, '#f4f4f4'),
-    owner: npc('#b8322a', '#1f5e2a', false, '#ffd23a'),
-    fisher: (() => { const c = npc('#8a6a44', '#d8b060', true, '#3a6a8a'), x = c.getContext('2d'); x.fillStyle = '#d8b060'; x.fillRect(1, 2, 14, 1); x.fillStyle = '#b8904a'; x.fillRect(0, 3, 16, 1); return c; })()
-  };
-  // 魚的像素圖（16x10），魚種資料在 maps.js 的 G.fish，所以用到時才產生
-  G.fishSprite = function (id, F) {
-    return make(16, 10, P => {
-      const [c0, c1] = F.col, fin = F.fin || c0;
-      if (id === 'sandal') { P.r(2, 3, 12, 5, c0); P.r(1, 4, 14, 3, c0); P.r(4, 2, 1, 7, c1); P.r(9, 2, 1, 7, c1); P.r(3, 4, 8, 1, c1); return; }
-      if (id === 'clam') { P.disc(8, 7, 6, c0); P.x.clearRect(0, 8, 16, 2); P.r(2, 7, 12, 1, c1); for (let i = 5; i < 12; i += 3) P.r(i, 3, 1, 4, c1); P.p(8, 8, '#ffffff'); return; }
-      P.r(0, 2, 3, 6, fin); P.r(1, 3, 2, 4, fin);
-      P.r(3, 3, 11, 4, c0); P.r(4, 2, 8, 6, c0); P.r(5, 1, 4, 1, fin); P.r(5, 6, 8, 1, c1); P.r(13, 4, 2, 2, c0);
-      if (id === 'koi') { P.r(6, 2, 3, 2, c1); P.r(10, 4, 2, 2, c1); }
-      if (id === 'catfish') { P.r(14, 6, 2, 1, '#2a2420'); P.r(14, 3, 2, 1, '#2a2420'); }
-      P.p(12, 3, '#ffffff'); P.p(12, 4, '#111111');
-    });
-  };
-  G.spr.sign = make(16, 16, P => { P.r(7, 9, 2, 6, '#6b4423'); P.r(5, 15, 6, 1, 'rgba(0,0,0,0.28)'); P.r(2, 2, 12, 8, '#c99a62'); P.r(2, 2, 12, 1, '#e8c48c'); P.r(2, 9, 12, 1, '#8a5a2e'); P.r(4, 4, 8, 1, '#6b4423'); P.r(4, 6, 6, 1, '#6b4423'); });
-  G.spr.chest = [0, 1].map(open => make(16, 16, P => {
-    P.r(2, 15, 12, 1, 'rgba(0,0,0,0.28)'); P.r(2, 7, 12, 8, '#9a5a22'); P.r(2, 7, 12, 1, '#5a3410'); P.r(2, 14, 12, 1, '#5a3410'); P.r(2, 7, 1, 8, '#ffd23a'); P.r(13, 7, 1, 8, '#ffd23a');
-    if (open) { P.r(2, 2, 12, 5, '#3a2008'); P.r(3, 3, 10, 3, '#1a0e04'); P.r(2, 1, 12, 1, '#c98a3a'); }
-    else { P.r(2, 3, 12, 4, '#c07a30'); P.r(3, 2, 10, 1, '#c07a30'); P.r(2, 3, 12, 1, '#e2a04c'); P.r(7, 6, 2, 3, '#ffd23a'); }
-  }));
+  // 依亮度 v（0~1）從色階挑一個顏色；只在兩階交界的窄帶裡抖色
+  function pick(R, v, x, y) {
+    const f = Math.max(0, Math.min(1, v)) * (R.length - 1); let i = Math.floor(f);
+    const t = Math.max(0, Math.min(1, (f - i - 0.5) * 3 + 0.5)); if (t > dith(x, y)) i++;
+    return R[Math.min(R.length - 1, i)];
+  }
 
-  // ───────────── 敵人 ─────────────
-  G.spr.ghost = [0, 1].map(f => make(16, 16, P => {
-    P.disc(8, 6, 5.6, '#f2f4ff'); P.r(3, 6, 10, 7, '#f2f4ff'); P.r(3, 6, 1, 7, '#c9cdee'); P.disc(6, 4, 1.5, '#ffffff');
-    for (let i = 0; i < 5; i++) P.r(3 + i * 2 + (f ? 1 : 0), 13, 1, 1 + ((i + f) % 2), '#f2f4ff');
-    P.r(5, 5, 2, 3, '#27284a'); P.r(9, 5, 2, 3, '#27284a'); P.r(7, 10, 2, 1, '#e2586a');
-  }));
-  G.spr.turret = [
-    make(16, 16, P => {
-      P.r(6, 8, 5, 8, '#6a3fb0'); P.r(7, 9, 3, 7, '#c9a8f0'); for (let y = 10; y < 16; y += 2) P.r(7, y, 3, 1, '#9a78d0');
-      P.disc(8, 6, 5.2, '#7d4fd0'); P.r(4, 0, 1, 3, '#ffd23a'); P.r(11, 0, 1, 3, '#ffd23a');
-      P.r(5, 4, 2, 2, '#fff36a'); P.r(9, 4, 2, 2, '#fff36a'); P.p(6, 5, '#000'); P.p(9, 5, '#000'); P.r(6, 8, 4, 1, '#3a1f6a'); P.p(6, 9, '#fff'); P.p(9, 9, '#fff');
-      P.r(3, 15, 10, 1, '#bcd3ff');
-    }),
-    make(16, 16, P => { P.r(4, 11, 8, 1, '#bcd3ff'); P.r(3, 12, 2, 1, '#bcd3ff'); P.r(11, 12, 2, 1, '#bcd3ff'); P.r(5, 13, 6, 1, '#7fa8f5'); })
+  // 像素畫布：直接操作像素陣列，畫完再轉成 canvas
+  function Art(w, h) { this.w = w; this.h = h; this.d = new Uint8ClampedArray(w * h * 4); }
+  const A = Art.prototype;
+  A.px = function (x, y, c, a) {
+    x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = (y * this.w + x) * 4, d = this.d; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = a == null ? 255 : a;
+  };
+  A.has = function (x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h && this.d[(y * this.w + x) * 4 + 3] > 0; };
+  A.get = function (x, y) { const i = (y * this.w + x) * 4; return [this.d[i], this.d[i + 1], this.d[i + 2]]; };
+  A.rect = function (x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.px(i, j, c); return this; };
+  // 有立體感的橢圓球：依表面法線與光源（左上前方）算亮度，o.lift 整體調亮、o.noise 加一點表面雜點、o.clip 裁切
+  const LIGHT = (() => { const v = [-0.5, -0.72, 0.48], n = Math.hypot(...v); return v.map(a => a / n); })();
+  A.ball = function (cx, cy, rx, ry, R, o) {
+    o = o || {};
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+      const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, r2 = u * u + v * v; if (r2 > 1) continue;
+      if (o.clip && !o.clip(x, y)) continue;
+      const nz = Math.sqrt(1 - r2); let b = u * LIGHT[0] + v * LIGHT[1] + nz * LIGHT[2];
+      b = b * 0.5 + 0.38 + (o.lift || 0) + (o.noise ? (hash2(x, y, o.seed || 1) - 0.5) * o.noise : 0);
+      this.px(x, y, pick(R, b, x, y));
+    }
+    return this;
+  };
+  // 平面：依位置做簡單的明暗（左上亮、右下暗）
+  A.slab = function (x0, y0, w, h, R, o) {
+    o = o || {};
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+      if (o.clip && !o.clip(x, y)) continue;
+      const b = 0.62 - ((x - x0) / Math.max(1, w)) * (o.gx == null ? 0.2 : o.gx) - ((y - y0) / Math.max(1, h)) * (o.gy == null ? 0.25 : o.gy) + (o.lift || 0) + (o.noise ? (hash2(x, y, o.seed || 3) - 0.5) * o.noise : 0);
+      this.px(x, y, pick(R, b, x, y));
+    }
+    return this;
+  };
+  A.line = function (x0, y0, x1, y1, c) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (let i = 0; i < 500; i++) { this.px(x0, y0, typeof c === 'function' ? c(x0, y0) : c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+    return this;
+  };
+  // 描邊：緊貼圖形外側的透明點，塗上相鄰顏色的深色版（帶一點藍紫）——像手繪像素畫的「選擇性描邊」
+  A.outline = function (k) {
+    k = k == null ? 0.3 : k;
+    const w = this.w, h = this.h, src = this.d.slice(), d = this.d;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; if (src[i + 3]) continue;
+      let best = -1;
+      for (const [a, b] of [[0, 1], [0, -1], [-1, 0], [1, 0]]) {
+        const xx = x + a, yy = y + b; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = (yy * w + xx) * 4; if (src[j + 3] > 0) { best = j; if (b === -1) break; }
+      }
+      if (best < 0) continue;
+      d[i] = src[best] * k + 10; d[i + 1] = src[best + 1] * k + 8; d[i + 2] = src[best + 2] * k + 24; d[i + 3] = 255;
+    }
+    return this;
+  };
+  // 內描邊：兩個色塊交界處，較暗的一側再壓暗一點，讓重疊的部件分得開
+  A.seams = function (k) {
+    k = k || 0.72; const w = this.w, h = this.h, src = this.d.slice(), d = this.d, lum = i => src[i] * 0.3 + src[i + 1] * 0.55 + src[i + 2] * 0.15;
+    for (let y = 1; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, j = ((y - 1) * w + x) * 4; if (!src[i + 3] || !src[j + 3]) continue;
+      if (Math.abs(lum(i) - lum(j)) > 70 && lum(i) < lum(j)) { d[i] *= k; d[i + 1] *= k; d[i + 2] = d[i + 2] * k + 10; }
+    }
+    return this;
+  };
+  A.canvas = function () { const c = G.mk(this.w, this.h); c.getContext('2d').putImageData(new ImageData(this.d, this.w, this.h), 0, 0); return c; };
+
+  function flip(c) { const o = G.mk(c.width, c.height), x = o.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return o; }
+
+  Object.assign(G, { hash2, vnoise, dith, rgb, ramp, pick, Art, flip });
+})();
+
+// ───────────── 地圖圖塊（只有碰撞等屬性；長相由 world.js 依圖塊代號畫） ─────────────
+(function () {
+  const t = (ch, o) => { G.tiles[ch] = Object.assign({ solid: false, shot: false }, o); };
+  t('.'); t('_'); t('P'); t('F'); t('k'); t('s'); t('S'); t('^'); t('u'); t('=');
+  t('~', { solid: true, water: true });
+  for (const c of '#TYBHRWwGoX') t(c, { solid: true, shot: true });
+  t('D', { shot: true });
+  t('b', { solid: true, cut: true });
+  t('c', { solid: true }); t('L', { solid: true }); t('f', { solid: true });
+})();
+
+// ───────────── 角色（Q 版，三頭身） ─────────────
+(function () {
+  const { Art, ramp, rgb, flip } = G;
+  const CW = 28, CH = 36, CX = 14; // 畫布大小；腳底在最下面一列，水平中心 CX
+
+  // 角色設定：每個部位一組色階
+  const HEROES = [
+    { kind: 'monkey', fur: ramp('#8a4a20'), skin: ramp('#eab07e', 5, 0.32), band: ramp('#f2c23a'), top: ramp('#d8402e'), sash: ramp('#f2c23a'), pants: ramp('#8a3424'), shoe: ramp('#4a3020', 4, 0.3), eye: '#24140e' },
+    { kind: 'girl', hair: ramp('#3a56b8'), skin: ramp('#f4c8a2', 5, 0.3), band: ramp('#ff8a8a'), top: ramp('#2fb5a0'), sash: ramp('#f2608e'), pants: ramp('#2fb5a0'), shoe: ramp('#f0ecf4', 4, 0.3), horn: ramp('#ffb48a', 4, 0.3), eye: '#1c2450' }
   ];
-  const archerL = make(16, 16, P => {
-    const r = P.r, p = P.p;
-    r(4, 15, 8, 1, 'rgba(0,0,0,0.28)'); r(5, 14, 2, 2, '#2a1a10'); r(9, 14, 2, 2, '#2a1a10');
-    r(5, 9, 6, 5, '#3b4f9a'); r(5, 12, 6, 1, '#f2a23a');
-    r(4, 2, 8, 7, '#c9503c'); r(3, 3, 10, 5, '#c9503c'); p(4, 1, '#f4e0a0'); p(11, 1, '#f4e0a0'); p(4, 0, '#f4e0a0'); p(11, 0, '#f4e0a0');
-    r(5, 4, 2, 2, '#fff'); p(5, 5, '#000'); r(4, 7, 3, 1, '#5a1a10'); p(4, 8, '#fff');
-    r(1, 6, 1, 8, '#7a4a1e'); p(2, 5, '#7a4a1e'); p(2, 14, '#7a4a1e'); r(2, 10, 3, 1, '#c9503c');
-    r(12, 8, 2, 5, '#8a5a2e'); p(12, 7, '#f4f4f4'); p(13, 7, '#f4f4f4');
-  });
-  G.spr.archer = [archerL, flip(archerL)];
+  const NPCS = {
+    elder: { kind: 'npc', hat: ramp('#c0392b'), hatType: 'cap', hair: ramp('#e8e8ec'), skin: ramp('#eab07e', 5, 0.32), top: ramp('#e6b02a'), sash: ramp('#c0392b'), beard: ramp('#f0f0f4', 4, 0.25), shoe: ramp('#4a3020', 4, 0.3), staff: true, eye: '#24140e' },
+    villager: { kind: 'npc', hair: ramp('#3a2a20'), hatType: 'bun', skin: ramp('#f0c098', 5, 0.32), top: ramp('#4272c0'), sash: ramp('#f0f0f4', 4, 0.25), shoe: ramp('#3a2a20', 4, 0.3), eye: '#24140e' },
+    owner: { kind: 'npc', hat: ramp('#2a7a3a'), hatType: 'cap', hair: ramp('#3a2a20'), skin: ramp('#eab07e', 5, 0.32), top: ramp('#c0392b'), sash: ramp('#f2c23a'), shoe: ramp('#3a2a20', 4, 0.3), apron: true, eye: '#24140e' },
+    fisher: { kind: 'npc', hat: ramp('#d8b468'), hatType: 'straw', hair: ramp('#cfcfd6'), skin: ramp('#e0a676', 5, 0.32), top: ramp('#8a6a46'), sash: ramp('#3a6a8a'), beard: ramp('#e4e4ea', 4, 0.25), shoe: ramp('#3a2a20', 4, 0.3), eye: '#24140e' }
+  };
 
-  // ───────────── 投射物、道具、介面 ─────────────
-  G.spr.fire = make(8, 8, P => { P.disc(4, 4, 3.6, '#f2601c'); P.disc(4, 4, 2.4, '#ffb020'); P.disc(4, 4, 1.2, '#fff6c0'); });
-  G.spr.bolt = make(8, 8, P => { P.disc(4, 4, 3.6, '#2f8fe8'); P.disc(4, 4, 2.4, '#7fd0ff'); P.disc(3.5, 3.5, 1.1, '#ffffff'); });
-  const arrowL = make(12, 5, P => { P.r(2, 2, 10, 1, '#7a4a1e'); P.r(0, 2, 3, 1, '#d0d4dc'); P.p(1, 1, '#d0d4dc'); P.p(1, 3, '#d0d4dc'); P.p(11, 1, '#f4f4f4'); P.p(11, 3, '#f4f4f4'); P.p(10, 1, '#f4f4f4'); P.p(10, 3, '#f4f4f4'); });
-  G.spr.arrow = [arrowL, flip(arrowL)];
-  G.spr.coin = make(8, 8, P => { P.disc(4, 4, 3.8, '#d99a12'); P.disc(4, 4, 3, '#ffd23a'); P.r(3, 3, 2, 2, '#8a5a08'); P.p(2, 2, '#fff6c0'); });
-  G.spr.tal = make(8, 10, P => { P.r(1, 0, 6, 10, '#ffe066'); P.r(1, 0, 6, 1, '#d99a12'); P.r(3, 2, 2, 6, '#d8342c'); P.r(2, 3, 4, 1, '#d8342c'); P.r(2, 6, 4, 1, '#d8342c'); });
-  G.spr.pill = make(8, 9, P => { P.r(3, 0, 2, 2, '#8a5a2e'); P.disc(4, 3.5, 2.2, '#e8402f'); P.disc(4, 6, 3, '#e8402f'); P.p(3, 5, '#ff9a8a'); P.r(2, 4, 4, 1, '#ffd23a'); });
-  G.spr.orb = make(8, 8, P => { P.disc(4, 4, 3.2, '#8a4fd8'); P.disc(4, 4, 2, '#c9a0ff'); P.p(3, 3, '#fff'); });
-  function heart(mode) {
-    return make(9, 8, P => {
-      const rows = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
-      rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== 'X') return; const full = mode === 2 || (mode === 1 && i < 4); P.p(i + 1, j, full ? '#e8283a' : '#3a2030'); }));
-      if (mode) P.p(2, 1, '#ff9aa8');
-      // 外框
-      const x = P.x, img = x.getImageData(0, 0, 9, 8), d = img.data, out = [];
-      for (let j = 0; j < 8; j++) for (let i = 0; i < 9; i++) { if (d[(j * 9 + i) * 4 + 3]) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < 9 && jj < 8 && d[(jj * 9 + ii) * 4 + 3]) { out.push([i, j]); break; } } }
-      out.forEach(([i, j]) => P.p(i, j, '#1a0810'));
-    });
+  function eye(a, x, y, col, h) {
+    const c = rgb(col); a.rect(x, y, 2, h || 3, c); a.px(x, y, [255, 255, 255]); a.px(x + 1, y + (h || 3) - 1, [c[0] + 60, c[1] + 60, c[2] + 90]);
   }
-  G.spr.heart = [heart(0), heart(1), heart(2)];
+  // 一隻腳：x 左緣、y 上緣、長度；最後兩列是鞋子
+  function leg(a, x, y, len, K, w) {
+    w = w || 3;
+    for (let j = 0; j < len; j++) for (let i = 0; i < w; i++) {
+      const shoe = j >= len - 2, R = shoe ? K.shoe : (K.pants || K.top);
+      a.px(x + i, y + j, R[i === 0 ? 3 : i === w - 1 ? 1 : 2]);
+    }
+  }
+  function tail(a, pts, R) { for (let i = 0; i < pts.length - 1; i++) { a.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], R[2]); a.line(pts[i][0] + 1, pts[i][1], pts[i + 1][0] + 1, pts[i + 1][1], R[1]); } a.px(pts[0][0], pts[0][1] - 1, R[3]); }
+
+  // dir：'d' 面向下、'u' 背面、'l' 面向左；f：0 站立、1 左腳在前、2 站立、3 右腳在前
+  function chibi(K, dir, f) {
+    const a = new Art(CW, CH), bob = (f === 1 || f === 3) ? -1 : 0, base = CH - 2; // base：鞋底那一列
+    const hx = dir === 'l' ? CX - 1 : CX, hy = 12 + bob, body = 24 + bob;
+    const monkey = K.kind === 'monkey', girl = K.kind === 'girl', npc = K.kind === 'npc';
+    const HAIR = monkey ? K.fur : K.hair;
+
+    // ── 頭後面的東西（尾巴、長髮）──
+    if (monkey && dir === 'l') tail(a, [[CX + 3, body + 3], [CX + 8, body], [CX + 10, body - 5], [CX + 9, body - 8], [CX + 7, body - 8]], K.fur);
+    if (monkey && dir === 'd') tail(a, [[CX + 4, body + 3], [CX + 9, body + 1], [CX + 11, body - 3], [CX + 10, body - 6]], K.fur);
+    if (girl && dir !== 'u') a.ball(dir === 'l' ? hx + 3 : hx, hy + 8, dir === 'l' ? 5.5 : 8.6, 9.5, K.hair, { lift: -0.12 });
+
+    // ── 腳 ──
+    const lift = s => (f === 1 && s < 0) || (f === 3 && s > 0) ? 2 : 0;
+    if (dir === 'l') {
+      const fwd = f === 1 ? -2 : f === 3 ? 2 : 0;
+      leg(a, CX - 2 - fwd, body + 3, base - body - 2 - (f ? 1 : 0), K); // 後腳
+      leg(a, CX - 2 + fwd, body + 3, base - body - 2, K);
+    } else {
+      leg(a, CX - 4, body + 3, base - body - 2 - lift(-1), K);
+      leg(a, CX + 1, body + 3, base - body - 2 - lift(1), K);
+    }
+
+    // ── 身體 ──
+    if (girl || npc) {
+      // 長袍／裙子：上窄下寬的梯形
+      const top = body - 4, bot = npc ? body + 7 : body + 6;
+      for (let y = top; y <= bot; y++) {
+        const t = (y - top) / (bot - top), hw = 4.5 + t * 3.2;
+        for (let x = Math.round(CX - hw); x <= Math.round(CX + hw - 1); x++) {
+          const u = (x + 0.5 - CX) / hw, b = 0.62 - u * 0.28 - t * 0.25 + (Math.abs(u) > 0.82 ? -0.12 : 0);
+          a.px(x, y, G.pick(K.top, b, x, y));
+        }
+      }
+      // 腰帶
+      for (let x = CX - 5; x <= CX + 4; x++) a.px(x, body, K.sash[x < CX ? 3 : 2]), a.px(x, body + 1, K.sash[1]);
+      if (K.apron) a.slab(CX - 3, body + 2, 6, bot - body - 1, ramp('#ece4d0', 4, 0.3));
+      if (girl && dir !== 'u') { a.px(CX - 1, body + 2, K.sash[3]); a.px(CX, body + 3, K.sash[2]); a.px(CX - 2, body + 3, K.sash[2]); } // 蝴蝶結
+    } else {
+      a.ball(CX, body, 5.6, 5, K.top);
+      for (let x = CX - 5; x <= CX + 5; x++) { if (!a.has(x, body + 2)) continue; a.px(x, body + 2, K.sash[x < CX ? 3 : 2]); a.px(x, body + 3, K.sash[1]); }
+      if (dir !== 'u') a.px(CX + 1, body + 4, K.sash[2]), a.px(CX + 1, body + 5, K.sash[1]);
+    }
+
+    // ── 手臂 ──
+    const armR = monkey ? K.fur : K.top, swing = f === 1 ? 1 : f === 3 ? -1 : 0;
+    if (dir === 'l') { a.ball(CX - 1 + swing * 2, body + 1, 2.2, 3.4, armR); a.ball(CX - 1 + swing * 2, body + 4, 1.6, 1.4, K.skin); }
+    else {
+      for (const s of [-1, 1]) {
+        const ax = CX + s * 6.2, ay = body + 1 + (dir === 'd' ? s * swing * 0.6 : 0);
+        a.ball(ax, ay, 2.2, 3.4, armR); a.ball(ax, ay + 3.2, 1.6, 1.4, K.skin);
+      }
+    }
+    if (monkey && dir === 'u') tail(a, [[CX + 1, body + 4], [CX + 5, body + 3], [CX + 7, body - 1], [CX + 6, body - 4], [CX + 4, body - 4]], K.fur);
+
+    // ── 頭 ──
+    if (monkey) {
+      if (dir !== 'u') for (const s of dir === 'l' ? [1] : [-1, 1]) a.ball(hx + s * 9, hy + 2, 2.4, 2.8, K.skin); // 耳朵
+      a.ball(hx, hy, 9, 8.4, K.fur);
+      a.ball(hx + 1, hy - 7.5, 2, 2.2, K.fur, { lift: 0.1 }); // 頭頂一撮毛
+      if (dir === 'u') for (const s of [-1, 1]) a.ball(hx + s * 9, hy + 2, 2.2, 2.6, K.skin, { lift: -0.15 });
+      if (dir === 'd') {
+        const inHead = (x, y) => ((x + 0.5 - hx) / 9) ** 2 + ((y + 0.5 - hy) / 8.4) ** 2 <= 1;
+        a.ball(hx, hy + 3.4, 6.6, 4.4, K.skin, { clip: inHead, lift: 0.05 });
+        a.ball(hx - 2.7, hy + 0.4, 3.3, 3.2, K.skin, { clip: inHead, lift: 0.05 }); a.ball(hx + 2.7, hy + 0.4, 3.3, 3.2, K.skin, { clip: inHead, lift: 0.05 });
+        eye(a, hx - 4, hy + 1, K.eye); eye(a, hx + 2, hy + 1, K.eye);
+        a.px(hx - 1, hy + 5, rgb('#7a3a26')); a.px(hx, hy + 5, rgb('#7a3a26')); a.px(hx - 1, hy + 4, K.skin[1]);
+      } else if (dir === 'l') {
+        const inHead = (x, y) => ((x + 0.5 - hx) / 9) ** 2 + ((y + 0.5 - hy) / 8.4) ** 2 <= 1;
+        a.ball(hx - 4, hy + 3, 5, 4.3, K.skin, { clip: inHead, lift: 0.05 }); a.ball(hx - 4.5, hy + 0.2, 3.2, 3, K.skin, { clip: inHead, lift: 0.05 });
+        eye(a, hx - 6, hy + 1, K.eye); a.px(hx - 8, hy + 5, rgb('#7a3a26')); a.px(hx - 7, hy + 5, rgb('#7a3a26'));
+      }
+      // 金箍：沿著頭的弧度的一圈金色
+      for (let x = hx - 9; x <= hx + 9; x++) for (const dy of [0, 1]) {
+        const y = hy - 4 + dy + Math.round(Math.abs(x - hx) * Math.abs(x - hx) / 40);
+        if (!a.has(x, y)) continue; a.px(x, y, K.band[dy ? 1 : (x < hx ? 4 : 3)]);
+      }
+      if (dir === 'd') { a.px(hx - 1, hy - 4, rgb('#e8402e')); a.px(hx, hy - 4, rgb('#e8402e')); }
+    } else {
+      // 人：先畫頭髮的大輪廓，再把臉畫上去
+      const face = (x, y) => ((x + 0.5 - hx) / 8.6) ** 2 + ((y + 0.5 - hy) / 8) ** 2 <= 1;
+      if (girl) for (const s of dir === 'l' ? [1] : [-1, 1]) {
+        const bx = dir === 'l' ? hx + 6 : hx + s * 7.5;
+        a.ball(bx, hy - 7, 3.6, 3.4, K.hair, { lift: 0.06 }); // 髮髻
+        a.px(bx - 1, hy - 4, K.band[3]); a.px(bx, hy - 4, K.band[2]); a.px(bx + 1, hy - 4, K.band[2]);
+      }
+      a.ball(hx, hy, 8.6, 8, HAIR);
+      if (dir !== 'u') {
+        const fx = dir === 'l' ? hx - 2.5 : hx, fw = dir === 'l' ? 6.2 : 7.2;
+        // 臉：瀏海下緣做成鋸齒，看起來像一撮一撮的頭髮
+        const fringe = x => hy - 3 + ((x * 7) % 3 === 0 ? 1 : 0) + (dir === 'l' && x > hx ? 2 : 0);
+        a.ball(fx, hy + 2.2, fw, 6.2, K.skin, { clip: (x, y) => face(x, y) && y >= fringe(x) && (dir !== 'l' || x <= hx + 3), lift: 0.08 });
+        if (dir === 'd') {
+          eye(a, hx - 4, hy + 1, K.eye); eye(a, hx + 2, hy + 1, K.eye);
+          if (girl) { a.px(hx - 6, hy + 4, rgb('#ff8aa0')); a.px(hx - 5, hy + 4, rgb('#ff8aa0')); a.px(hx + 4, hy + 4, rgb('#ff8aa0')); a.px(hx + 5, hy + 4, rgb('#ff8aa0')); }
+          a.px(hx - 1, hy + 5, rgb('#b04a3a'));
+        } else {
+          eye(a, hx - 6, hy + 1, K.eye);
+          if (girl) { a.px(hx - 8, hy + 4, rgb('#ff8aa0')); a.px(hx - 7, hy + 4, rgb('#ff8aa0')); }
+          a.px(hx - 8, hy + 5, rgb('#b04a3a'));
+        }
+      }
+      if (girl) for (const s of dir === 'l' ? [1] : [-1, 1]) { const hx2 = dir === 'l' ? hx + 2 : hx + s * 3; a.px(hx2, hy - 8, K.horn[3]); a.px(hx2, hy - 9, K.horn[2]); a.px(hx2 + (s > 0 ? 1 : -1) * 0, hy - 10, K.horn[1]); } // 小龍角
+      if (K.beard && dir !== 'u') {
+        const bx = dir === 'l' ? hx - 3 : hx;
+        a.ball(bx, hy + 7, 4.6, 4.2, K.beard, { lift: 0.1 }); a.ball(bx, hy + 10.5, 2.6, 2.6, K.beard, { lift: 0.05 });
+        a.px(bx - 1, hy + 5, rgb('#b04a3a'));
+      }
+      if (K.hatType === 'cap') { a.ball(hx, hy - 5.5, 7.4, 4, K.hat, { clip: (x, y) => y <= hy - 3 }); for (let x = hx - 7; x <= hx + 6; x++) a.px(x, hy - 3, K.hat[1]); }
+      if (K.hatType === 'straw') {
+        // 斗笠：寬圓錐
+        for (let y = hy - 10; y <= hy - 2; y++) { const t = (y - (hy - 10)) / 8, hw = 1 + t * 12; for (let x = Math.round(hx - hw); x <= Math.round(hx + hw); x++) a.px(x, y, G.pick(K.hat, 0.75 - t * 0.35 - (x - hx) / 40, x, y)); }
+        for (let x = hx - 12; x <= hx + 12; x += 3) a.px(x, hy - 2, K.hat[1]);
+      }
+      if (K.hatType === 'bun' && dir !== 'l') a.ball(hx, hy - 8, 3.4, 2.8, K.hair, { lift: 0.08 });
+    }
+    if (K.staff) { for (let y = hy - 4; y <= base; y++) a.px(CX + 9, y, y < hy - 1 ? rgb('#c0392b') : G.pick(ramp('#7a4a22'), 0.6, CX + 9, y)); a.ball(CX + 9, hy - 5, 2, 2, ramp('#e8c04a')); }
+    a.seams(0.8);
+    return a.outline().canvas();
+  }
+
+  // 主角：spr.hero[角色][方向 0下 1上 2左 3右][影格 0~3]
+  G.spr.hero = HEROES.map(K => {
+    const d = [0, 1, 2, 3].map(f => chibi(K, 'd', f)), u = [0, 1, 2, 3].map(f => chibi(K, 'u', f)), l = [0, 1, 2, 3].map(f => chibi(K, 'l', f));
+    return [d, u, l, l.map(flip)];
+  });
+  G.spr.heroAnchor = [CX, CH - 1];
+  G.spr.npc = {}; for (const k in NPCS) G.spr.npc[k] = [0, 2].map(f => chibi(NPCS[k], 'd', f));
+})();
+
+// ───────────── 敵人、寶箱、道具、介面圖示（和角色一樣的精緻像素畫，尺寸是舊版 16 點圖的 1.5 倍） ─────────────
+(function () {
+  const { Art, ramp, rgb, pick, hash2, flip } = G;
+  const C = {
+    wood: ramp('#9a5a26', 5, 0.34), gold: ramp('#e0aa28', 5, 0.42), ghost: ramp('#c4c8ee', 5, 0.34), imp: ramp('#7a4ec8', 5, 0.4),
+    impB: ramp('#c0a0ee', 4, 0.3), oni: ramp('#c84a36', 5, 0.38), tunic: ramp('#3e54a0', 4, 0.32), bone: ramp('#e8d8a8', 3, 0.2),
+    dirt: ramp('#6e4c30', 4, 0.3), fire: ramp('#f06a1c', 5, 0.5), bolt: ramp('#3a8ee8', 5, 0.5), steel: ramp('#a8b0c0', 4, 0.4),
+    red: ramp('#d0362c', 5, 0.42), paper: ramp('#f0d870', 4, 0.26), orb: ramp('#8a50d8', 5, 0.48), heart: ramp('#e0283a', 5, 0.42),
+    empty: ramp('#4a2a44', 3, 0.16)
+  };
+  const D = rgb('#1c1028');
+  // 依位置做明暗的填色：左上亮、右下暗
+  function fill(a, R, test, x0, y0, x1, y1, o) {
+    o = o || {};
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!test(x, y)) continue;
+      const b = 0.66 - (x - x0) / Math.max(1, x1 - x0) * (o.gx == null ? 0.3 : o.gx) - (y - y0) / Math.max(1, y1 - y0) * (o.gy == null ? 0.25 : o.gy) + (o.lift || 0);
+      a.px(x, y, pick(R, b, x, y));
+    }
+  }
+
+  // ── 寶箱 24x22 ──
+  G.spr.chest = [0, 1].map(open => {
+    const a = new Art(24, 22);
+    fill(a, C.wood, () => true, 2, 10, 21, 20, { lift: -0.05 });
+    for (let x = 2; x <= 21; x++) { a.px(x, 15, C.wood[1]); a.px(x, 16, C.wood[3]); }
+    if (open) {
+      a.rect(3, 6, 18, 4, rgb('#2a160a')); a.rect(4, 8, 16, 2, rgb('#140a04'));
+      for (const [x, y] of [[7, 7], [11, 8], [15, 7], [9, 9], [13, 9]]) { a.px(x, y, C.gold[3]); a.px(x + 1, y, C.gold[4]); }
+      fill(a, C.wood, () => true, 2, 1, 21, 5, { lift: -0.12 }); for (let x = 2; x <= 21; x++) a.px(x, 5, C.wood[1]);
+      for (const bx of [5, 17]) for (let y = 1; y <= 5; y++) { a.px(bx, y, C.gold[2]); a.px(bx + 1, y, C.gold[1]); }
+    } else {
+      a.ball(11.5, 10, 10.5, 7, C.wood, { clip: (x, y) => y < 10, lift: 0.08 });
+      for (let x = 2; x <= 21; x++) { a.px(x, 9, C.gold[1]); a.px(x, 10, C.gold[3]); }
+    }
+    for (const bx of [5, 17]) for (let y = open ? 10 : 3; y <= 20; y++) { if (!a.has(bx, y)) continue; a.px(bx, y, C.gold[y < 11 ? 4 : 3]); a.px(bx + 1, y, C.gold[y < 11 ? 2 : 1]); }
+    if (!open) { a.rect(10, 8, 4, 5, C.gold[3]); a.px(10, 8, C.gold[4]); a.px(13, 12, C.gold[1]); a.px(11, 10, D); a.px(12, 10, D); a.px(11, 11, D); }
+    return a.outline(0.28).canvas();
+  });
+
+  // ── 鬼火小妖（會飄的白色小幽靈）24x26，兩格 ──
+  G.spr.ghost = [0, 1].map(f => {
+    const a = new Art(24, 26);
+    const tail = x => 19 + Math.round(Math.sin((x + f * 2.5) * 0.85) * 1.6);
+    a.ball(12, 10, 8.5, 8.5, C.ghost, { lift: 0.14 });
+    fill(a, C.ghost, (x, y) => y <= tail(x) && !a.has(x, y), 4, 10, 20, 22, { lift: 0.02, gx: 0.36, gy: 0.2 });
+    a.px(2 + f, 13, C.ghost[3]); a.px(3, 13, C.ghost[3]); a.px(3, 14, C.ghost[2]); a.px(21 - f, 12, C.ghost[2]); a.px(20, 12, C.ghost[2]); a.px(20, 13, C.ghost[1]);
+    for (const ex of [8, 14]) { a.rect(ex, 8, 2, 4, rgb('#262448')); a.px(ex, 8, rgb('#5a5890')); }
+    a.px(6, 13, rgb('#f0a0c0')); a.px(7, 13, rgb('#f0a0c0')); a.px(16, 13, rgb('#f0a0c0')); a.px(17, 13, rgb('#f0a0c0'));
+    a.px(11, 14, rgb('#a8344a')); a.px(12, 14, rgb('#a8344a')); a.px(4, 5, C.ghost[4]); a.px(5, 4, C.ghost[4]);
+    return a.outline(0.34).canvas();
+  });
+
+  // ── 地鑽妖：從地洞冒出來吐火 24x26；[0] 冒出、[1] 只剩地洞 ──
+  function hole(a, water) {
+    for (let y = 19; y <= 25; y++) for (let x = 1; x <= 22; x++) {
+      const u = (x + 0.5 - 12) / 10.5, v = (y + 0.5 - 22.5) / 3.2, r = u * u + v * v; if (r > 1) continue;
+      if (water) { if (r > 0.62) a.px(x, y, rgb(y < 22 ? '#d8f0ff' : '#a8d4f0'), 210); else if (r > 0.3) a.px(x, y, rgb('#1a3c6a'), 150); else a.px(x, y, rgb('#0e2448'), 200); }
+      else a.px(x, y, r > 0.55 ? pick(C.dirt, 0.75 - (y - 19) * 0.08, x, y) : rgb(r > 0.3 ? '#2a1a14' : '#140c10'));
+    }
+  }
+  // 在水裡的地鑽妖：先畫水波，再疊上身體，最後把前半圈水波蓋回去
+  function finish(a, water) {
+    a.outline(0.3); if (!water) return a.canvas();
+    const b = new Art(24, 26); hole(b, true);
+    for (let i = 0; i < a.d.length; i += 4) if (a.d[i + 3]) { const y = (i / 4 / 24) | 0; if (y > 22) continue; for (let k = 0; k < 4; k++) b.d[i + k] = a.d[i + k]; }
+    return b.canvas();
+  }
+  function turret(down, water) {
+    const a = new Art(24, 26); if (!water) hole(a);
+    if (down) { a.px(9, 21, C.imp[1]); a.px(14, 21, C.imp[1]); a.px(9, 22, rgb('#ffd84a')); a.px(14, 22, rgb('#ffd84a')); return finish(a, water); }
+    fill(a, C.imp, (x, y) => Math.abs(x + 0.5 - 12) <= 5 - (y > 20 ? 0 : 0), 7, 12, 16, 22, { lift: 0.04 });
+    fill(a, C.impB, (x, y) => Math.abs(x + 0.5 - 12) <= 2.5, 9, 13, 14, 22, { lift: 0.05 });
+    for (let y = 15; y <= 21; y += 2) for (let x = 10; x <= 13; x++) a.px(x, y, C.impB[0]);
+    a.ball(12, 8, 8, 7, C.imp, { lift: 0.1 });
+    for (const [hx, s] of [[6, -1], [17, 1]]) { a.px(hx, 3, C.gold[2]); a.px(hx, 2, C.gold[3]); a.px(hx + s, 1, C.gold[4]); a.px(hx + s, 0, C.gold[4]); a.px(hx + s, 2, C.gold[2]); }
+    for (const ex of [8, 14]) { a.rect(ex, 6, 2, 3, rgb('#ffe85a')); a.px(ex + (ex < 12 ? 1 : 0), 7, D); a.px(ex + (ex < 12 ? 1 : 0), 8, D); }
+    a.rect(8, 11, 8, 2, rgb('#3a1a5a')); a.px(9, 11, rgb('#ffffff')); a.px(14, 11, rgb('#ffffff'));
+    a.seams(0.8);
+    return finish(a, water);
+  }
+  G.spr.turret = [0, 1].map(d => turret(d, false)); G.spr.turretW = [0, 1].map(d => turret(d, true));
+
+  // ── 紅鬼弓手 24x26（[0] 面向左、[1] 面向右） ──
+  const archer = (() => {
+    const a = new Art(24, 26);
+    a.rect(8, 22, 3, 3, rgb('#2a1a14')); a.rect(13, 22, 3, 3, rgb('#2a1a14')); a.px(8, 22, rgb('#4a3020')); a.px(13, 22, rgb('#4a3020'));
+    fill(a, C.tunic, (x, y) => Math.abs(x + 0.5 - 12) <= 4.5 + (y - 14) * 0.2, 7, 14, 17, 21);
+    for (let x = 7; x <= 16; x++) a.px(x, 19, C.gold[x < 10 ? 3 : 2]);
+    fill(a, C.wood, (x, y) => true, 17, 12, 19, 20, { lift: -0.05 }); for (const x of [17, 18, 19]) { a.px(x, 10, C.bone[2]); a.px(x, 11, C.bone[1]); }
+    a.ball(12, 9, 8, 7, C.oni, { lift: 0.1 });
+    for (const [hx, s] of [[7, -1], [16, 1]]) { a.px(hx, 2, C.bone[2]); a.px(hx, 1, C.bone[2]); a.px(hx + s, 0, C.bone[1]); a.px(hx + 1, 2, C.bone[1]); }
+    a.rect(6, 7, 3, 3, rgb('#ffffff')); a.px(6, 8, D); a.px(6, 9, D); a.rect(12, 7, 2, 3, rgb('#ffffff')); a.px(12, 8, D); a.px(12, 9, D);
+    a.px(5, 6, C.oni[0]); a.px(6, 6, C.oni[0]); a.px(7, 6, C.oni[0]); a.px(12, 6, C.oni[0]); a.px(13, 6, C.oni[0]);
+    a.rect(6, 12, 5, 1, rgb('#5a1410')); a.px(6, 13, rgb('#ffffff')); a.px(10, 13, rgb('#ffffff'));
+    for (let y = 5; y <= 21; y++) { const x = 3 - Math.round(Math.sin((y - 5) / 16 * Math.PI) * 2.4); a.px(x, y, C.wood[y < 13 ? 3 : 1]); a.px(x + 1, y, C.wood[y < 13 ? 2 : 0]); }
+    a.line(4, 5, 4, 21, C.bone[2]); a.rect(4, 13, 4, 2, C.oni[2]); a.px(4, 13, C.oni[3]);
+    a.seams(0.8);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.archer = [archer, flip(archer)];
+
+  // ── 投射物 ──
+  function orbShot(R, core) {
+    const a = new Art(14, 14);
+    for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot(x + 0.5 - 7, y + 0.5 - 7); if (d < 6.8 && d >= 5) a.px(x, y, R[2], 110); }
+    a.ball(7, 7, 5, 5, R, { lift: 0.18 }); a.ball(6.5, 6.5, 2.6, 2.6, [rgb(core), rgb(core)]); a.px(5, 5, rgb('#ffffff'));
+    return a.canvas();
+  }
+  G.spr.fire = orbShot(C.fire, '#fff0b0'); G.spr.bolt = orbShot(C.bolt, '#d8f4ff');
+  const arrow = (() => {
+    const a = new Art(18, 7);
+    for (let x = 4; x <= 15; x++) { a.px(x, 3, C.wood[2]); }
+    a.px(0, 3, C.steel[3]); a.px(1, 2, C.steel[3]); a.px(1, 3, C.steel[2]); a.px(1, 4, C.steel[1]); a.px(2, 2, C.steel[2]); a.px(2, 3, C.steel[2]); a.px(2, 4, C.steel[0]); a.px(3, 3, C.steel[1]);
+    for (const [x, y] of [[13, 1], [14, 1], [15, 2], [14, 2], [13, 5], [14, 5], [15, 4], [14, 4], [16, 2], [16, 4]]) a.px(x, y, y < 3 ? rgb('#f4f4f4') : rgb('#c8c8d8'));
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.arrow = [arrow, flip(arrow)];
+
+  // ── 道具 ──
+  G.spr.coin = (() => {
+    const a = new Art(12, 12); a.ball(6, 6, 5.5, 5.5, C.gold, { lift: 0.1 });
+    for (let y = 2; y <= 9; y++) for (let x = 2; x <= 9; x++) { const d = Math.hypot(x + 0.5 - 6, y + 0.5 - 6); if (d > 3.6 && d < 4.4) a.px(x, y, C.gold[1]); }
+    a.rect(5, 5, 2, 2, rgb('#5a3608')); a.px(3, 3, C.gold[4]); a.px(4, 2, C.gold[4]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.tal = (() => {
+    const a = new Art(12, 15); fill(a, C.paper, () => true, 2, 0, 9, 14, { lift: 0.06 });
+    const r = C.red[2]; a.rect(5, 2, 2, 10, r); a.rect(3, 4, 6, 1, r); a.rect(3, 8, 6, 1, r); a.px(4, 11, r); a.px(7, 11, r); a.px(5, 13, C.red[1]); a.px(6, 13, C.red[1]);
+    for (let x = 2; x <= 9; x++) a.px(x, 0, C.paper[0]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.pill = (() => { // 仙丹葫蘆
+    const a = new Art(12, 15);
+    a.ball(6, 10, 4.6, 4.4, C.red, { lift: 0.08 }); a.ball(6, 5, 3.1, 2.9, C.red, { lift: 0.12 });
+    for (let x = 3; x <= 8; x++) a.px(x, 7, C.gold[x < 6 ? 4 : 2]); a.px(5, 8, C.gold[2]); a.px(6, 8, C.gold[2]); a.px(5, 9, C.gold[1]);
+    a.px(6, 1, C.wood[1]); a.px(6, 2, C.wood[2]); a.px(7, 1, C.wood[3]); a.px(4, 9, rgb('#ffb0a0')); a.px(4, 4, rgb('#ffb0a0'));
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.orb = orbShot(C.orb, '#f0e0ff');
+  G.spr.heart = [0, 1, 2].map(mode => {
+    const a = new Art(13, 12), rows = ['..XXX.XXX..', '.XXXXXXXXX.', 'XXXXXXXXXXX', 'XXXXXXXXXXX', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..XXXXXXX..', '...XXXXX...', '....XXX....', '.....X.....'];
+    rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (ch !== 'X') return; const x = i + 1, y = j + 1, full = mode === 2 || (mode === 1 && i < 5);
+      const b = 0.72 - j * 0.06 - (i > 6 ? 0.08 : 0);
+      a.px(x, y, full ? pick(C.heart, b, x, y) : pick(C.empty, b, x, y));
+    }));
+    if (mode) { a.px(3, 3, rgb('#ffd0d8')); a.px(4, 2, rgb('#ffb0bc')); a.px(3, 4, rgb('#ff8a9a')); }
+    return a.outline(0.25).canvas();
+  });
   G.spr.hpick = G.spr.heart[2];
-  G.spr.token = make(12, 14, P => { P.r(2, 0, 8, 12, '#b8322a'); P.r(3, 12, 6, 1, '#b8322a'); P.r(4, 13, 4, 1, '#b8322a'); P.r(3, 1, 6, 10, '#ffd23a'); P.r(5, 2, 2, 8, '#b8322a'); P.r(4, 4, 4, 1, '#b8322a'); P.r(4, 7, 4, 1, '#b8322a'); });
-  G.spr.lantern = make(12, 14, P => { P.r(5, 0, 2, 2, '#5a3a1e'); P.r(3, 2, 6, 1, '#ffd23a'); P.disc(6, 7, 5, '#e23a2c'); P.r(3, 4, 1, 6, '#ff7a5c'); P.r(5, 6, 2, 2, '#ffe066'); P.r(3, 11, 6, 1, '#ffd23a'); P.r(5, 12, 2, 2, '#ffd23a'); });
-  G.spr.lanternHit = make(12, 14, P => { P.disc(6, 7, 5.5, '#fff6c0'); P.disc(6, 7, 3.5, '#ffffff'); });
+  G.spr.token = (() => { // 土地公令牌
+    const a = new Art(18, 21);
+    fill(a, C.red, (x, y) => !(y > 17 && Math.abs(x + 0.5 - 9) > 20 - y), 1, 0, 16, 20, { lift: 0 });
+    fill(a, C.gold, (x, y) => !(y > 15 && Math.abs(x + 0.5 - 9) > 17.5 - y), 3, 2, 14, 17, { lift: 0.08 });
+    const r = C.red[1]; a.rect(8, 4, 2, 11, r); a.rect(5, 6, 8, 1, r); a.rect(5, 10, 8, 1, r); a.rect(6, 13, 6, 1, r);
+    return a.outline(0.3).canvas();
+  })();
+  // 彈弓小遊戲的燈籠靶 18x21
+  G.spr.lantern = (() => {
+    const a = new Art(18, 21);
+    a.rect(8, 0, 2, 2, C.wood[1]); a.rect(5, 2, 8, 2, C.gold[2]); a.px(5, 2, C.gold[3]);
+    a.ball(9, 9.5, 7.5, 6.5, C.red, { lift: 0.14 });
+    for (const x of [5, 9, 13]) for (let y = 4; y <= 15; y++) if (a.has(x, y)) a.px(x, y, C.red[1]);
+    a.rect(6, 7, 3, 3, rgb('#ffd060')); a.px(6, 7, rgb('#fff0b0'));
+    a.rect(5, 16, 8, 2, C.gold[2]); a.rect(8, 18, 2, 3, C.gold[3]); a.px(8, 20, C.red[2]); a.px(9, 20, C.red[2]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.lanternHit = (() => {
+    const a = new Art(18, 21);
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 18; x++) {
+      const dx = x + 0.5 - 9, dy = y + 0.5 - 10, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ray = Math.abs(Math.sin(ang * 4)) > 0.85;
+      if (d < 4) a.px(x, y, rgb('#ffffff')); else if (d < 6.5) a.px(x, y, rgb('#fff2b0')); else if (d < 9 && ray) a.px(x, y, rgb('#ffd060'), 200);
+    }
+    return a.canvas();
+  })();
+
+  // ── 魚 24x15（魚種資料在 maps.js 的 G.fish，用到時才產生） ──
+  G.fishSprite = function (id, F) {
+    const a = new Art(24, 15), c0 = ramp(F.col[0], 5, 0.4), c1 = ramp(F.col[1], 4, 0.3), fin = ramp(F.fin || F.col[0], 4, 0.34);
+    if (id === 'sandal') {
+      fill(a, c0, (x, y) => ((x + 0.5 - 12) / 10.5) ** 2 + ((y + 0.5 - 8) / 4.2) ** 2 <= 1, 1, 3, 22, 12, { lift: 0.05 });
+      for (let y = 4; y <= 12; y++) { a.px(7, y, c1[1]); a.px(15, y, c1[1]); } for (let x = 5; x <= 18; x++) if ((x & 1) && a.has(x, 7)) a.px(x, 7, c1[2]);
+      a.line(9, 3, 13, 6, c1[0]);
+      return a.outline(0.3).canvas();
+    }
+    if (id === 'clam') {
+      a.ball(12, 9.5, 9, 6.5, c0, { clip: (x, y) => y <= 11, lift: 0.1 });
+      for (let x = 4; x <= 20; x++) { a.px(x, 12, c1[1]); a.px(x, 11, c1[3]); }
+      for (const x of [8, 12, 16]) for (let y = 4; y <= 10; y++) if (a.has(x, y)) a.px(x + Math.round((x - 12) * (10 - y) / 18), y, c0[1]);
+      a.px(12, 13, rgb('#ffffff')); a.px(11, 13, rgb('#e0e8f8'));
+      return a.outline(0.3).canvas();
+    }
+    // 尾鰭、背鰭
+    for (let x = 0; x <= 6; x++) { const half = 5.2 - x * 0.62, notch = 2.2 - x * 0.75; for (let y = 2; y <= 12; y++) { const d = Math.abs(y - 7); if (d <= half && d >= notch) a.px(1 + x, y, fin[y < 7 ? 3 : 1]); } }
+    for (let x = 0; x <= 5; x++) for (let y = 0; y <= 2 - Math.floor(x / 3); y++) a.px(9 + x, 1 + y + (x > 3 ? 1 : 0), fin[2]);
+    a.ball(13.5, 7.5, 9, 5, c0, { lift: 0.1 });
+    for (let y = 9; y <= 12; y++) for (let x = 6; x <= 21; x++) if (a.has(x, y) && ((x + 0.5 - 13.5) / 8) ** 2 + ((y + 0.5 - 7.5) / 4.6) ** 2 < 1) a.px(x, y, c1[y > 10 ? 1 : 2]);
+    for (let y = 4; y <= 10; y++) if (a.has(9, y)) a.px(9, y, c0[1]); // 鰓蓋
+    a.px(12, 11, fin[2]); a.px(13, 12, fin[1]); a.px(14, 12, fin[1]);
+    if (id === 'koi') { a.ball(11, 5, 3, 2.2, c1); a.ball(16, 8, 2.4, 2, c1); }
+    if (id === 'catfish') { a.line(21, 9, 23, 12, rgb('#2a2420')); a.line(21, 6, 23, 4, rgb('#2a2420')); }
+    if (id === 'redscale' || id === 'goldfish') for (let y = 5; y <= 9; y += 2) for (let x = 10 + (y & 2); x <= 18; x += 3) if (a.has(x, y)) a.px(x, y, c0[4]);
+    a.px(18, 6, rgb('#ffffff')); a.px(19, 6, rgb('#ffffff')); a.px(19, 7, D); a.px(18, 7, rgb('#ffffff')); a.px(20, 9, c0[0]);
+    return a.outline(0.3).canvas();
+  };
 })();

@@ -2,12 +2,12 @@
 (function () {
   const W = G.W, H = G.H, T = G.T, spr = G.spr, tiles = G.tiles;
   const cv = document.getElementById('game'), sx = cv.getContext('2d'), stageEl = document.getElementById('stage');
-  const buf = G.mk(W, H), bufCtx = buf.getContext('2d');
-  let bx = bufCtx; // 介面繪圖目標：2D 模式畫在 320x200 緩衝；3D 模式直接用高解析度畫在疊加層
-  const R3 = G.r3d; // 3D 渲染層（見 r3d.js）；沒有 WebGL 或網址帶 ?r=2d 時為 undefined，改用 2D 像素畫面
+  // 世界畫面由 world.js 畫成 480x300 的像素圖再放大；介面（文字、選單、HUD）直接用螢幕解析度畫在上面，座標仍用 320x200
+  const bx = sx;
+  const up = G.mk(1, 1), upCtx = up.getContext('2d'); // 放大用的中間畫布：先用整數倍「最近點」放大，再平滑縮到螢幕大小，像素才會清楚又均勻
   const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]]; // 0下 1上 2左 3右
   const HERO = [
-    { name: '孫悟空', speed: 72, desc: '金箍棒橫掃。法術：旋風棍（打擊四周）' },
+    { name: '孫悟空', speed: 72, desc: '金箍棒橫掃，按住舉棍集氣放開迴旋斬。法術：旋風棍' },
     { name: '小龍女', speed: 84, desc: '身手輕快。法術：水龍彈（遠距離）' }
   ];
   const SAVE_KEY = 'kenny_games_adventure_slot';
@@ -15,13 +15,25 @@
   // ───────────── 畫面與文字 ─────────────
   let S = 3; const texts = [];
   function resize() {
-    // 2D：整數倍放大保持像素銳利；3D：填滿視窗並依螢幕像素密度提高解析度
-    const dpr = R3 ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    let k = Math.min(innerWidth / W, innerHeight / H); if (!R3) k = Math.max(1, Math.floor(k));
+    // 填滿視窗（維持 16:10），並依螢幕像素密度提高解析度
+    const dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(innerWidth / W, innerHeight / H);
     const cw = Math.floor(W * k), ch = Math.floor(H * k);
     stageEl.style.width = cw + 'px'; stageEl.style.height = ch + 'px'; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / W;
-    if (R3) R3.resize(cw, ch, dpr);
+    const n = Math.max(1, Math.ceil(cv.width / G.VW)); up.width = G.VW * n; up.height = G.VH * n;
+  }
+  // 把世界畫面（480x300 像素圖）放大貼到螢幕，再蓋上一層暗角
+  let vig = null;
+  function present(img) {
+    upCtx.imageSmoothingEnabled = false; upCtx.drawImage(img, 0, 0, up.width, up.height);
+    sx.setTransform(1, 0, 0, 1, 0, 0); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high';
+    sx.drawImage(up, 0, 0, cv.width, cv.height);
+    if (!vig || vig.w !== cv.width) {
+      const g = sx.createRadialGradient(cv.width / 2, cv.height * 0.46, cv.height * 0.35, cv.width / 2, cv.height / 2, cv.width * 0.62);
+      g.addColorStop(0, 'rgba(10,8,24,0)'); g.addColorStop(1, 'rgba(10,8,24,0.5)'); vig = { w: cv.width, g };
+    }
+    sx.fillStyle = vig.g; sx.fillRect(0, 0, cv.width, cv.height);
+    sx.setTransform(S, 0, 0, S, 0, 0); sx.imageSmoothingEnabled = false;
   }
   addEventListener('resize', resize); resize();
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
@@ -34,35 +46,30 @@
     }
     texts.length = 0;
   }
-  // 圖示：3D 模式用模型拍成的小圖（正方形，依原本像素圖的中心對齊），2D 模式用像素圖
-  const ICON_BOX = { coin: [11, -1.5, -1.5], tal: [13, -2.5, -1.5], pill: [12, -2, -1.5], token: [18, -3, -2] };
-  function icon(name, x, y) { if (R3) { const z = ICON_BOX[name]; bx.drawImage(R3.icon(name), x + z[1], y + z[2], z[0], z[0]); } else bx.drawImage(spr[name], x, y); }
-  function heart(mode, x, y) { if (R3) bx.drawImage(R3.icon('heart' + mode), x - 1, y - 1.5, 11, 11); else bx.drawImage(spr.heart[mode], x, y); }
-  // 魚的圖示：3D 模式是模型拍成的小圖，2D 模式是像素圖；known === false 時畫成剪影（圖鑑裡還沒釣到的魚）
+  // 圖示（像素圖，放大時保持銳利）
+  // 圖示和世界裡的像素圖同一套（解析度是邏輯座標的 1.5 倍），所以畫的時候縮成 1/1.5
+  function pxImg(im, x, y) { bx.imageSmoothingEnabled = false; bx.drawImage(im, x, y, im.width / G.K, im.height / G.K); }
+  function icon(name, x, y) { pxImg(spr[name], x, y); }
+  function heart(mode, x, y) { pxImg(spr.heart[mode], x, y); }
+  // 魚的圖示；known === false 時畫成剪影（圖鑑裡還沒釣到的魚）
   const fishSprCache = {}, silCache = {};
-  function fishImg(id) { return R3 ? R3.icon('fish_' + id) : (fishSprCache[id] || (fishSprCache[id] = G.fishSprite(id, G.fish[id]))); }
+  function fishImg(id) { return fishSprCache[id] || (fishSprCache[id] = G.fishSprite(id, G.fish[id])); }
+  G.fishImg = fishImg;
   function fishIcon(id, x, y, s, known) {
     let im = fishImg(id);
     if (known === false) {
-      const k = (R3 ? '3' : '2') + id;
-      if (!silCache[k]) { const c = G.mk(im.width, im.height), cx = c.getContext('2d'); cx.drawImage(im, 0, 0); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#0c0a1e'; cx.fillRect(0, 0, c.width, c.height); silCache[k] = c; }
-      im = silCache[k];
+      if (!silCache[id]) { const c = G.mk(im.width, im.height), cx = c.getContext('2d'); cx.drawImage(im, 0, 0); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#0c0a1e'; cx.fillRect(0, 0, c.width, c.height); silCache[id] = c; }
+      im = silCache[id];
     }
-    if (R3) bx.drawImage(im, x, y, s, s);
-    else { const sc = Math.max(1, Math.floor(s / 16)), w = im.width * sc, h = im.height * sc; bx.imageSmoothingEnabled = false; bx.drawImage(im, Math.round(x + (s - w) / 2), Math.round(y + (s - h) / 2), w, h); }
+    const sc = Math.max(1, Math.floor(s / 16)) / G.K, w = im.width * sc, h = im.height * sc; bx.imageSmoothingEnabled = false; bx.drawImage(im, x + (s - w) / 2, y + (s - h) / 2, w, h);
   }
   // 世界座標（像素，腳底）＋離地高度（像素）→ 畫面座標（320x200）
-  function toScreen(px, py, h) { return R3 ? R3.toScreen(px, py, h) : { x: px - st.cam.x, y: py - st.cam.y - h }; }
+  function toScreen(px, py, h) { return { x: px - st.cam.x, y: py - st.cam.y - h }; }
   function rr(x, y, w, h, r) { bx.beginPath(); bx.moveTo(x + r, y); bx.arcTo(x + w, y, x + w, y + h, r); bx.arcTo(x + w, y + h, x, y + h, r); bx.arcTo(x, y + h, x, y, r); bx.arcTo(x, y, x + w, y, r); bx.closePath(); }
   function box(x, y, w, h) {
-    if (R3) {
-      const g = bx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(36,48,108,0.92)'); g.addColorStop(1, 'rgba(18,22,58,0.92)');
-      rr(x, y, w, h, 4); bx.fillStyle = g; bx.fill(); bx.lineWidth = 1; bx.strokeStyle = '#ffd23a'; bx.stroke();
-      rr(x + 2, y + 2, w - 4, h - 4, 3); bx.lineWidth = 0.5; bx.strokeStyle = 'rgba(255,210,58,0.4)'; bx.stroke();
-      return;
-    }
-    bx.fillStyle = '#ffd23a'; bx.fillRect(x, y, w, h); bx.fillStyle = '#7a4a1e'; bx.fillRect(x + 1, y + 1, w - 2, h - 2);
-    bx.fillStyle = '#1b2a5c'; bx.fillRect(x + 2, y + 2, w - 4, h - 4); bx.fillStyle = '#24387a'; bx.fillRect(x + 2, y + 2, w - 4, 2);
+    const g = bx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(36,40,84,0.94)'); g.addColorStop(1, 'rgba(20,20,48,0.94)');
+    rr(x, y, w, h, 3); bx.fillStyle = g; bx.fill(); bx.lineWidth = 1; bx.strokeStyle = '#e8c45a'; bx.stroke();
+    rr(x + 2, y + 2, w - 4, h - 4, 2); bx.lineWidth = 0.5; bx.strokeStyle = 'rgba(232,196,90,0.35)'; bx.stroke();
   }
 
   // ───────────── 輸入 ─────────────
@@ -94,7 +101,7 @@
   }
   for (const k in G.maps) for (const ex of G.maps[k].exits) { const d = G.maps[ex.to], c = d.base[ex.ty][ex.tx]; if (tiles[c].solid) d.base[ex.ty][ex.tx] = '.'; }
 
-  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, basket: {} }; }
+  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, basket: {} }; }
 
   function spawn(d) {
     const e = Object.assign({}, d, { x: d.x * T + 8, y: d.y * T + 14, flash: 0, kt: 0, kvx: 0, kvy: 0, t: Math.random() * 3 });
@@ -113,7 +120,7 @@
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     st.ents = d.ents.map(spawn).filter(e => !e.dead);
-    const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0;
+    const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0;
     camTarget(true); st.toast = { s: d.name, t: 2.2 };
   }
   function camTarget(snap) {
@@ -141,7 +148,7 @@
   function say(pages, done, choice) {
     const pg = [];
     for (const s of pages) { const ls = wrap(s, 22); for (let i = 0; i < ls.length; i += 3) pg.push(ls.slice(i, i + 3)); }
-    st.dialog = { pg, i: 0, n: 0, done, choice: !!choice, sel: 0 };
+    st.dialog = { pg, i: 0, n: 0, done, choice: !!choice, sel: 0 }; if (st.p) stopCharge(st.p);
   }
   function ask(pages, cb) { say(pages, cb, true); }
   function updateDialog(dt) {
@@ -258,6 +265,33 @@
     p.atk = 0.3; sfx(700, 0.07, 'triangle', 0.04, -400);
     for (const e of st.ents) if (e.enemy && Math.abs(e.x - cx) < 13 && Math.abs(e.y - 7 - cy) < 13) damage(e, 1, p.x, p.y);
     for (const [ox, oy] of [[0, 0], [-7, -7], [7, -7], [-7, 7], [7, 7]]) cutAt(cx + ox, cy + oy);
+    p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
+  }
+  // ── 集氣旋轉斬：按住攻擊鍵集氣（可以邊走邊轉身），集滿後放開，月牙繞身一圈 ──
+  // 悟空：把棍子舉過頭頂集氣，棍尖發金光；集得比較久、轉得比較慢，但範圍比較大。小龍女：手前青光，出招快
+  const CHARGE = [0.9, 0.75], WHIRL = [0.4, 0.24], WHIRL_R = [34, 30];
+  function stopCharge(p) { p.chg = false; p.charge = 0; p.chargeK = 0; }
+  function updateCharge(p, dt) {
+    if (!p.chg) return;
+    if (down.act) {
+      const need = CHARGE[p.hero], was = p.charge; p.charge += dt; p.chargeK = Math.min(1, p.charge / need);
+      if (was < need && p.charge >= need) { sfx(1320, 0.06, 'triangle', 0.04); setTimeout(() => sfx(1760, 0.1, 'triangle', 0.04), 60); }
+    } else { if (p.charge >= CHARGE[p.hero]) whirl(p); stopCharge(p); }
+  }
+  function whirl(p) {
+    const D = DIRS[p.dir], h = p.hero; p.whirl = p.whirlMax = WHIRL[h]; p.whirlA = Math.atan2(D[1], D[0]); p.atk = 0;
+    if (h === 0) { sfx(260, 0.36, 'sawtooth', 0.04, 420); setTimeout(() => sfx(620, 0.16, 'triangle', 0.03, -250), 160); }
+    else { sfx(420, 0.22, 'sawtooth', 0.035, 700); setTimeout(() => sfx(900, 0.12, 'triangle', 0.03, -300), 90); }
+    for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, (e.y - 7) - (p.y - 7)) < WHIRL_R[h]) damage(e, 2, p.x, p.y);
+    for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
+  }
+  // 卡在轉角時，自動往旁邊滑一點，讓角色順著牆角繞過去
+  function nudge(p, dx, dy) {
+    const step = Math.abs(dx || dy);
+    for (let o = 1; o <= 7; o++) for (const s of [1, -1]) {
+      const ox = dx ? 0 : s * o, oy = dx ? s * o : 0;
+      if (canStand(p, p.x + ox, p.y + oy) && canStand(p, p.x + ox + dx, p.y + oy + dy)) { move(p, dx ? 0 : s * step, dx ? s * step : 0); return; }
+    }
   }
   function magic() {
     const p = st.p; if (p.mp < 25) { sfx(120, 0.08); return; }
@@ -267,7 +301,7 @@
   }
   function hurt(n, fromX, fromY) {
     const p = st.p; if (p.inv > 0) return;
-    p.hp -= n; p.inv = 1.1; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
+    p.hp -= n; p.inv = 1.1; stopCharge(p); const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
     sfx(160, 0.18, 'sawtooth', 0.06, -90);
     if (st.fishing) { if (st.fishing.phase !== 'caught') st.toast = { s: '被打中了，釣線鬆脫了……', t: 2 }; st.fishing = null; }
     if (p.hp <= 0) { p.hp = 0; say(['體力耗盡了……', '回到標題畫面重新來過吧。'], () => startFade(() => { st.mode = 'title'; st.menu = 0; })); }
@@ -277,15 +311,21 @@
   function updatePlay(dt) {
     const p = st.p, hs = HERO[p.hero];
     if (pressed.esc) { st.pause = { sel: 0 }; sfx(440, 0.05); return; }
-    p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); st.freeze = Math.max(0, st.freeze - dt);
+    p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); st.freeze = Math.max(0, st.freeze - dt);
     if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
+    updateCharge(p, dt);
     if (p.kt > 0) { p.kt -= dt; move(p, p.kvx * dt, p.kvy * dt); }
     else if (p.atk > 0) { p.atk -= dt; }
+    else if (p.whirl > 0) { /* 旋轉斬時站定 */ }
     else {
+      // 8 方向移動：斜走時速度乘 0.707；面向只有上下左右，斜走時保持原本的面向（例如先按左再加按上，仍然面向左）
       let dx = (down.right ? 1 : 0) - (down.left ? 1 : 0), dy = (down.down ? 1 : 0) - (down.up ? 1 : 0);
       if (dx || dy) {
-        if (dy > 0) p.dir = 0; else if (dy < 0) p.dir = 1; if (dx < 0) p.dir = 2; else if (dx > 0) p.dir = 3;
-        const k = (dx && dy ? 0.7071 : 1) * hs.speed * dt; move(p, dx * k, dy * k); p.walk += dt * 8;
+        const want = []; if (dy > 0) want.push(0); if (dy < 0) want.push(1); if (dx < 0) want.push(2); if (dx > 0) want.push(3);
+        if (!want.includes(p.dir)) p.dir = dx ? (dx < 0 ? 2 : 3) : (dy > 0 ? 0 : 1);
+        const k = (dx && dy ? 0.7071 : 1) * hs.speed * (p.chg ? 0.85 : 1) * dt;
+        if (!move(p, dx * k, dy * k) && !(dx && dy)) nudge(p, dx * k, dy * k);
+        p.walk += dt * 8;
       } else p.walk = 0;
       if (pressed.act) { if (!tryInteract()) attack(); }
       else if (pressed.magic) magic();
@@ -493,7 +533,7 @@
       if (sl.sel === i) { bx.fillStyle = '#ffd23a'; bx.fillRect(34, y + 4, 3, 32); }
       text('進度 ' + (i + 1), 44, y + 6, { size: 10, color: '#ffe066' });
       if (s) {
-        if (R3) bx.drawImage(R3.icon('hero' + s.hero), 66, y + 6, 32, 32); else bx.drawImage(spr.hero[s.hero][0][0], 46, y + 20);
+        bx.drawImage(spr.hero[s.hero][0][0], 64, y + 8, 28 / 1.5 * 1.4, 36 / 1.5 * 1.4);
         text(HERO[s.hero].name + '　' + G.maps[s.map].name, 100, y + 6, { size: 10 });
         for (let h = 0; h < s.maxHp / 2; h++) heart(s.hp >= (h + 1) * 2 ? 2 : s.hp === h * 2 + 1 ? 1 : 0, 100 + h * 10, y + 24);
         icon('coin', 190, y + 24); text('×' + s.money, 200, y + 22, { size: 9 });
@@ -528,23 +568,24 @@
     if (pressed.up) { st.menu = (st.menu + 2) % 3; sfx(660, 0.04); } if (pressed.down) { st.menu = (st.menu + 1) % 3; sfx(660, 0.04); }
     if (pressed.act) { sfx(784, 0.08); if (st.menu === 0) st.mode = 'select'; else if (st.menu === 1) st.slots = { mode: 'load', sel: 0 }; else st.help = true; }
   }
+  // 標題和選角畫面的背景：雲來鎮廣場一帶，鏡頭緩緩平移
+  function sceneState(cx, cy) {
+    const d = G.maps.hub;
+    return { map: 'hub', grid: d.base, mw: d.w, mh: d.h, ents: [], cam: { x: cx, y: cy }, t: st.t, p: null, freeze: 0 };
+  }
+  // 主角的大圖（像素圖放大 k 倍；x、y 是腳底中心）
+  function bigHero(h, dir, f, x, y, k) { bx.imageSmoothingEnabled = false; const im = spr.hero[h][dir][f], [ax, ay] = spr.heroAnchor, s = k / G.K; bx.drawImage(im, x - ax * s, y - ay * s, im.width * s, im.height * s); }
   function drawTitle() {
-    if (R3) { // 背景是 3D 的雲來鎮與兩位主角（r3d.renderTitle），這裡只加一層漸層讓文字好讀
-      const g = bx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,6,30,0.6)'); g.addColorStop(0.42, 'rgba(8,6,30,0.08)'); g.addColorStop(1, 'rgba(8,6,30,0.4)');
-      bx.fillStyle = g; bx.fillRect(0, 0, W, H);
-    } else {
-      for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) { const c = y < 8 ? '.' : (y === 8 ? '_' : '~'); const t = tiles[c]; bx.drawImage(t.img[t.anim ? Math.floor(st.t * 2 + x) % t.img.length : (x * 7 + y * 13) % t.img.length], x * 16, y * 16); }
-      for (let x = 0; x < 20; x++) if (x < 5 || x > 14) { bx.drawImage(tiles[x % 2 ? 'T' : 'B'].img[0], x * 16, 16); bx.drawImage(tiles['T'].img[0], x * 16, 96); }
-      bx.fillStyle = 'rgba(8,6,30,0.45)'; bx.fillRect(0, 0, W, H);
-      bx.imageSmoothingEnabled = false;
-      const f = [0, 1, 0, 2][Math.floor(st.t * 5) % 4];
-      bx.drawImage(spr.hero[0][3][f], 58, 86, 48, 48); bx.drawImage(spr.hero[1][2][f], 214, 86, 48, 48);
-    }
+    present(G.world.draw(sceneState(170 + Math.sin(st.t * 0.15) * 30, 120 + Math.cos(st.t * 0.11) * 12)));
+    const g = bx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,6,30,0.62)'); g.addColorStop(0.45, 'rgba(8,6,30,0.12)'); g.addColorStop(1, 'rgba(8,6,30,0.5)');
+    bx.fillStyle = g; bx.fillRect(0, 0, W, H);
+    const f = Math.floor(st.t * 5) % 4;
+    bigHero(0, 3, f, 62, 150, 2.5); bigHero(1, 2, f, 258, 150, 2.5);
     text('雲來奇譚', 160, 22, { size: 30, align: 'center', color: '#ffe066' });
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動', 'Z／空白鍵：攻擊、對話、確定', 'X：法術（消耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：法術（消耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
       text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
@@ -558,98 +599,26 @@
     if (pressed.act) { sfx(784, 0.1); startFade(() => { st.flags = {}; st.p = newPlayer(st.heroSel); loadMap('hub', 19, 21, 1); st.mode = 'play'; say(['聽說雲來鎮一帶妖怪作亂，百姓不得安寧。', '先去找廣場上的土地公打聽消息吧。']); }); }
   }
   function drawSelect() {
-    if (R3) { // 主角模型站在 3D 舞台上（r3d.renderSelect），這裡只畫文字
-      text('請選擇主角上場', 160, 16, { size: 14, align: 'center', color: '#ffe066' });
-      for (let i = 0; i < 2; i++) {
-        const on = st.heroSel === i, x = 92 + i * 136;
-        text((on ? '▶ ' : '') + HERO[i].name + (on ? ' ◀' : ''), x, 146, { size: 12, align: 'center', color: on ? '#ffe066' : '#9a9ab8' });
-      }
-      box(36, 162, 248, 18); text(HERO[st.heroSel].desc, 160, 166, { size: 9, align: 'center' });
-      text('← → 選擇　Z 確定　Esc 返回', 160, 186, { size: 9, align: 'center', color: '#c9c9d8' });
-      return;
-    }
-    bx.fillStyle = '#141032'; bx.fillRect(0, 0, W, H);
+    present(G.world.draw(sceneState(160, 150)));
+    bx.fillStyle = 'rgba(10,8,30,0.6)'; bx.fillRect(0, 0, W, H);
     text('請選擇主角上場', 160, 16, { size: 14, align: 'center', color: '#ffe066' });
-    bx.imageSmoothingEnabled = false;
     for (let i = 0; i < 2; i++) {
-      const x = 44 + i * 136; box(x, 46, 96, 104);
-      if (st.heroSel === i) { bx.fillStyle = '#ffd23a'; bx.fillRect(x + 4, 142, 88, 3); }
-      const f = st.heroSel === i ? [0, 1, 0, 2][Math.floor(st.t * 6) % 4] : 0;
-      bx.drawImage(spr.hero[i][0][f], x + 24, 58, 48, 48);
-      text(HERO[i].name, x + 48, 116, { size: 12, align: 'center', color: st.heroSel === i ? '#ffe066' : '#c9c9d8' });
+      const on = st.heroSel === i, x = 44 + i * 136; box(x, 42, 96, 106);
+      if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(x + 3, 45, 90, 100); }
+      bx.fillStyle = 'rgba(10,8,30,0.45)'; bx.fillRect(x + 30, 113, 36, 5); bx.fillRect(x + 26, 114, 44, 3);
+      bigHero(i, 0, on ? Math.floor(st.t * 6) % 4 : 0, x + 48, 116, 3);
+      text((on ? '▶ ' : '') + HERO[i].name + (on ? ' ◀' : ''), x + 48, 126, { size: 12, align: 'center', color: on ? '#ffe066' : '#9a9ab8' });
     }
-    text(HERO[st.heroSel].desc, 160, 160, { size: 9, align: 'center' });
-    text('← → 選擇　Z 確定　Esc 返回', 160, 182, { size: 9, align: 'center', color: '#c9c9d8' });
-  }
-
-  // ───────────── 繪製：遊戲中 ─────────────
-  function drawWorld() {
-    const cx = Math.round(st.cam.x), cy = Math.round(st.cam.y), p = st.p;
-    bx.fillStyle = '#0c0a12'; bx.fillRect(0, 0, W, H);
-    const x0 = Math.floor(cx / T), y0 = Math.floor(cy / T), wf = Math.floor(st.t * 2.5);
-    for (let ty = y0; ty <= y0 + 13; ty++) for (let tx = x0; tx <= x0 + 20; tx++) {
-      const c = tileAt(tx, ty); if (!c) continue; const t = tiles[c];
-      bx.drawImage(t.img[t.anim ? wf % t.img.length : (tx * 7 + ty * 13) % t.img.length], tx * T - cx, ty * T - cy);
-    }
-    const list = st.ents.concat([Object.assign({ isP: true }, p)]).sort((a, b) => (a.type === 'fx' ? 1e6 : a.y) - (b.type === 'fx' ? 1e6 : b.y));
-    for (const e of list) {
-      const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
-      if (x < -24 || y < -24 || x > W + 24 || y > H + 24) continue;
-      if (e.isP) { drawPlayer(x, y); continue; }
-      if (e.flash > 0 && Math.floor(e.flash * 30) % 2) continue;
-      switch (e.type) {
-        case 'npc': bx.drawImage(spr.npc[e.spr], x - 8, y - 15); break;
-        case 'sign': bx.drawImage(spr.sign, x - 8, y - 15); break;
-        case 'chest': bx.drawImage(spr.chest[e.open ? 1 : 0], x - 8, y - 15); break;
-        case 'ghost': bx.globalAlpha = 0.88; bx.drawImage(spr.ghost[Math.floor(e.t * 4) % 2], x - 8, y - 16 + Math.round(Math.sin(e.t * 4) * 1.5)); bx.globalAlpha = 1; break;
-        case 'archer': bx.drawImage(spr.archer[e.face < 0 ? 0 : 1], x - 8, y - 15); break;
-        case 'turret': bx.drawImage(spr.turret[e.up ? 0 : 1], x - 8, y - 15); break;
-        case 'shot': if (e.kind === 'arrow') bx.drawImage(spr.arrow[e.vx < 0 ? 0 : 1], x - 6, y - 2); else bx.drawImage(spr[e.kind], x - 4, y - 4); break;
-        case 'pick': if (e.life > 2 || Math.floor(e.t * 10) % 2) { const im = spr[e.kind]; bx.drawImage(im, x - (im.width >> 1), y - im.height - Math.round(Math.abs(Math.sin(e.t * 5)) * 2)); } break;
-        case 'fx': drawFx(e, x, y); break;
-      }
-    }
-    if (st.freeze > 0) { bx.fillStyle = 'rgba(120,160,255,0.14)'; bx.fillRect(0, 0, W, H); }
-  }
-  function drawFx(e, x, y) {
-    const k = e.t / 0.45;
-    if (e.kind === 'puff') { bx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5, r = 3 + k * 9, s = Math.max(1, 5 - k * 4); bx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y + Math.sin(a) * r - s / 2 - k * 6), s, s); } }
-    else if (e.kind === 'spark') { bx.fillStyle = '#fff6c0'; for (let i = 0; i < 6; i++) { const a = i * 1.047, r = 2 + k * 10; bx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); } }
-    else { bx.fillStyle = '#49a851'; for (let i = 0; i < 7; i++) { const a = i * 0.9, r = 2 + k * 12; bx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + k * k * 8), 2, 1); } }
-  }
-  function drawPlayer(x, y) {
-    const p = st.p; if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;
-    const D = DIRS[p.dir], atk = p.atk > 0, f = atk ? 1 : [0, 1, 0, 2][Math.floor(p.walk) % 4];
-    const weapon = () => { if (!atk && !st.mini) return; for (let i = 3; i <= 12; i++) { bx.fillStyle = p.hero === 0 ? (i > 10 || i < 5 ? '#ffd23a' : '#d8342c') : (i < 5 ? '#ffd23a' : '#e4ecf4'); const sxp = st.mini ? 0 : 1; bx.fillRect(x + D[0] * i + (D[1] ? (p.dir === 0 ? -5 : 4) * sxp : 0), y - 6 + D[1] * i + (D[0] ? 1 : 0), D[0] ? 1 : (p.hero ? 1 : 2), D[1] ? 1 : (p.hero ? 1 : 2)); } };
-    if (p.dir === 1 && !st.mini) weapon();
-    bx.drawImage(spr.hero[p.hero][p.dir][f], x - 8, y - 15);
-    if (p.dir !== 1 && !st.mini) weapon();
-    if (p.atk > 0.12) bx.drawImage(spr.slash[p.dir], x + D[0] * 13 - 12, y - 7 + D[1] * 13 - 12);
-    if (p.spin > 0) { const d = Math.floor(p.spin * 25) % 4, o = [0, 3, 1, 2]; for (let i = 0; i < 2; i++) { const dd = o[(d + i * 2) % 4], E = DIRS[dd]; bx.drawImage(spr.slash[dd], x + E[0] * 17 - 12, y - 7 + E[1] * 17 - 12); } }
-    const fi = st.fishing;
-    if (fi && fi.phase === 'caught') { const im = fishImg(fi.fish); bx.drawImage(im, x - (im.width >> 1), y - 28); }
-    else if (fi) {
-      const tx = x + D[0] * 11 + (D[1] ? 5 : 0), ty = y - 17 + (D[1] > 0 ? 3 : 0);
-      pxLine(x + D[0] * 3 + (D[1] ? 4 : 0), y - 7, tx, ty, '#c9a24a');
-      const fx = Math.round(fi.vx - st.cam.x), fy = Math.round(fi.vy - st.cam.y - fi.vh);
-      pxLine(tx, ty, fx, fy, 'rgba(240,240,240,0.85)');
-      if (fi.phase !== 'cast') { bx.fillStyle = 'rgba(200,230,255,0.7)'; const r = 3 + Math.floor((st.t * (fi.phase === 'wait' ? 3 : 8)) % 3); bx.fillRect(fx - r, Math.round(fi.vy - st.cam.y) + 1, r * 2 + 1, 1); }
-      if (fi.vh > -3) { bx.fillStyle = '#e8402f'; bx.fillRect(fx - 1, fy - 2, 3, 2); bx.fillStyle = '#ffffff'; bx.fillRect(fx - 1, fy, 3, 1); }
-    }
-  }
-  function pxLine(x0, y0, x1, y1, col) {
-    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); bx.fillStyle = col;
-    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx2 = x0 < x1 ? 1 : -1, sy2 = y0 < y1 ? 1 : -1; let e = dx + dy;
-    for (let i = 0; i < 400; i++) { bx.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx2; } if (e2 <= dx) { e += dx; y0 += sy2; } }
+    box(36, 160, 248, 18); text(HERO[st.heroSel].desc, 160, 164, { size: 9, align: 'center' });
+    text('← → 選擇　Z 確定　Esc 返回', 160, 184, { size: 9, align: 'center', color: '#c9c9d8' });
   }
   function drawHud() {
     const p = st.p;
-    if (R3) { const g = bx.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, 'rgba(10,8,30,0.55)'); g.addColorStop(1, 'rgba(10,8,30,0)'); bx.fillStyle = g; bx.fillRect(0, 0, W, 30); }
+    { const g = bx.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, 'rgba(10,8,30,0.55)'); g.addColorStop(1, 'rgba(10,8,30,0)'); bx.fillStyle = g; bx.fillRect(0, 0, W, 30); }
     for (let h = 0; h < p.maxHp / 2; h++) heart(p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0, 6 + h * 10, 4);
     text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
     bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
-    if (R3) box(134, 3, 20, 20);
-    else { bx.fillStyle = '#ffd23a'; bx.fillRect(134, 3, 20, 20); bx.fillStyle = '#7a4a1e'; bx.fillRect(135, 4, 18, 18); bx.fillStyle = '#1b2a5c'; bx.fillRect(136, 5, 16, 16); }
+    box(134, 3, 20, 20);
     if (st.flags.token) icon('token', 138, 6);
     icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
     icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
@@ -702,9 +671,8 @@
   }
   function drawMini() {
     const m = st.mini, cy = Math.round(st.cam.y);
-    if (R3) { text('彈丸 ×' + m.shots + '　看準時機按 Z 發射', 160, 182, { size: 10, align: 'center', color: '#ffe066' }); return; } // 燈籠和彈丸由 3D 場景畫
     bx.fillStyle = '#3a2416'; bx.fillRect(36, 30 - cy, 248, 2);
-    for (const t of m.targets) bx.drawImage(t.hit > 0 ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
+    for (const t of m.targets) pxImg(t.hit > 0 ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
     bx.fillStyle = '#d0d4dc'; for (const s of m.stones) bx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - cy, 3, 3);
     text('彈丸 ×' + m.shots + '　看準時機按 Z 發射', 160, 122, { size: 10, align: 'center', color: '#ffe066' });
   }
@@ -723,21 +691,17 @@
     updatePlay(dt);
   }
   function draw() {
-    if (R3) {
-      // 3D 場景畫在底層的 WebGL 畫布；介面直接以高解析度畫在上層透明畫布
-      if (st.mode === 'title') R3.renderTitle(st); else if (st.mode === 'select') R3.renderSelect(st); else R3.renderPlay(st);
-      sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, cv.width, cv.height);
-      bx = sx; sx.setTransform(S, 0, 0, S, 0, 0); sx.imageSmoothingEnabled = true;
-    }
+    texts.length = 0;
+    sx.setTransform(1, 0, 0, 1, 0, 0); sx.fillStyle = '#0a0818'; sx.fillRect(0, 0, cv.width, cv.height);
+    sx.setTransform(S, 0, 0, S, 0, 0); sx.imageSmoothingEnabled = false;
     if (st.mode === 'title') drawTitle();
     else if (st.mode === 'select') drawSelect();
     else {
-      if (R3) { if (st.freeze > 0) { bx.fillStyle = 'rgba(120,160,255,0.16)'; bx.fillRect(0, 0, W, H); } } else drawWorld();
+      present(G.world.draw(st));
       if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); }
     }
     if (st.slots) { texts.length = 0; drawSlots(); }
-    if (R3) sx.setTransform(1, 0, 0, 1, 0, 0);
-    else { sx.imageSmoothingEnabled = false; sx.drawImage(buf, 0, 0, W * S, H * S); }
+    sx.setTransform(1, 0, 0, 1, 0, 0);
     flushText();
     if (st.fade) { const f = st.fade, a = f.phase === 0 ? f.t / 0.3 : 1 - f.t / 0.3; sx.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; sx.fillRect(0, 0, cv.width, cv.height); }
   }
@@ -756,6 +720,7 @@
     loadMap(q.get('map'), +(q.get('x') || (ex ? ex.tx : 2)), +(q.get('y') || (ex ? ex.ty : 2)), 0); st.mode = 'play';
     if (q.get('atk')) { st.p.dir = +q.get('atk') - 1; st.p.atk = 0.3; }
     if (q.get('mini')) startMini();
+    if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24 }; st.book = true; }
   } else if (q.get('mode')) st.mode = q.get('mode');
   requestAnimationFrame(frame);
 })();

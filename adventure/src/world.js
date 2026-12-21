@@ -1,0 +1,671 @@
+'use strict';
+// 世界畫面：把 G.st（遊戲狀態）畫成 480x300 的精緻像素畫（一格 24 點，是遊戲邏輯座標的 1.5 倍）。
+// 地面整張預先算好（雜訊色塊、自然的草地邊緣、岸邊、崖壁）；樹、房子、角色等依腳底位置前後排序後再畫。
+(function () {
+  const { Art, ramp, rgb, pick, hash2, vnoise } = G;
+  const AT = G.AT, K = G.K, VW = G.VW, VH = G.VH;
+  const buf = G.mk(VW, VH), ctx = buf.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ───────────── 色盤 ─────────────
+  const PAL = {
+    grass: ramp('#4e8a3a', 6, 0.36), grassTop: ramp('#5a9a42', 6, 0.36),
+    sand: ramp('#c8a26a', 5, 0.28), plaza: ramp('#a49a88', 5, 0.34), soil: ramp('#6e4c30', 4, 0.24),
+    wood: ramp('#a8743e', 5, 0.3), stone: ramp('#5e5a6c', 5, 0.28), stoneF: ramp('#5e5a6c', 5, 0.2), floorW: ramp('#a8743e', 5, 0.2), bank: ramp('#6a4a30', 4, 0.28),
+    water: ramp('#2e6aa8', 6, 0.44), cliff: ramp('#94603a', 5, 0.34), wallW: ramp('#5a3820', 5, 0.3), wallS: ramp('#46445a', 5, 0.3), plankW: ramp('#9a6638', 5, 0.34), brickS: ramp('#6a6680', 5, 0.34),
+    trunk: ramp('#7a4c2a', 4, 0.3), leaf: ramp('#3e8a3c', 6, 0.46), leafB: ramp('#4c9a48', 6, 0.44), rock: ramp('#8a8c98', 5, 0.42),
+    red: ramp('#c8402e', 5, 0.36), gold: ramp('#e8b830', 4, 0.36), plaster: ramp('#e6dcc4', 4, 0.2), beam: ramp('#6e4226', 4, 0.26),
+    roof: ramp('#b8402e', 6, 0.4), paper: ramp('#f0e2b4', 3, 0.16), bamboo: ramp('#7cba4a', 5, 0.4), lion: ramp('#9a9ca8', 5, 0.42)
+  };
+
+  // ───────────── 地面材質 ─────────────
+  // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水
+  const MAT = c => '_X'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~='.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwS'.includes(c) ? 6 : 1;
+  const NATURAL = m => m === 1 || m === 2;
+
+  function buildGround(grid, mw, mh) {
+    const w = mw * AT, h = mh * AT, mat = new Uint8Array(w * h);
+    const tileMat = (tx, ty) => MAT(grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)]);
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      let m = tileMat(px / AT | 0, py / AT | 0);
+      if (NATURAL(m)) { // 草地和沙地的交界做成彎彎曲曲的自然邊緣
+        const wx = (vnoise(px / 11, py / 11, 11) - 0.5) * 12, wy = (vnoise(px / 11, py / 11, 12) - 0.5) * 12;
+        const m2 = tileMat(Math.floor((px + wx) / AT), Math.floor((py + wy) / AT)); if (NATURAL(m2)) m = m2;
+      }
+      mat[py * w + px] = m;
+    }
+    // 水池的外角修圓（只影響畫面，碰撞仍以格子為準）
+    for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
+      if (tileMat(tx, ty) !== 7) continue;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const nx = tileMat(tx + sx, ty), ny = tileMat(tx, ty + sy);
+        if (nx === 7 || ny === 7 || tx + sx < 0 || ty + sy < 0 || tx + sx >= mw || ty + sy >= mh) continue;
+        const R = 10, ccx = tx * AT + (sx < 0 ? R : AT - R), ccy = ty * AT + (sy < 0 ? R : AT - R);
+        for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+          const px = sx < 0 ? tx * AT + i : tx * AT + AT - 1 - i, py = sy < 0 ? ty * AT + j : ty * AT + AT - 1 - j;
+          if ((px + 0.5 - ccx) ** 2 + (py + 0.5 - ccy) ** 2 > R * R) mat[py * w + px] = sy < 0 ? ny : nx;
+        }
+      }
+    }
+    // 每個水面點到岸邊的距離：up＝往上到陸地（上岸有土堤），side＝往左、右、下到陸地
+    const wUp = new Uint8Array(w * h), wSide = new Uint8Array(w * h);
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const q = py * w + px; if (mat[q] !== 7) continue;
+      for (let k = 1; k <= 12; k++) { const y = py - k; if (y >= 0 && mat[y * w + px] !== 7) { wUp[q] = k; break; } }
+      let s = 0; for (let k = 1; k <= 6 && !s; k++) {
+        if (px - k >= 0 && mat[q - k] !== 7) s = k; else if (px + k < w && mat[q + k] !== 7) s = k; else if (py + k < h && mat[q + k * w] !== 7) s = k;
+        else if (px - k >= 0 && py + k < h && mat[q + k * w - k] !== 7 && k <= 4) s = k + 1; else if (px + k < w && py + k < h && mat[q + k * w + k] !== 7 && k <= 4) s = k + 1;
+      }
+      wSide[q] = s;
+    }
+    const M = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : mat[y * w + x];
+    const a = new Art(w, h);
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const m = mat[py * w + px];
+      const n1 = vnoise(px / 60, py / 60, 1), n2 = vnoise(px / 17, py / 17, 2), n3 = hash2(px, py, 3);
+      if (m === 1) {
+        let v = 0.5 + (n1 - 0.5) * 0.55 + (n2 - 0.5) * 0.26 + (n3 - 0.5) * 0.05;
+        const below = M(px, py + 1), above = M(px, py - 1), side = M(px - 1, py) !== 1 || M(px + 1, py) !== 1;
+        if (below !== 1 && below) { a.px(px, py, PAL.grass[0]); continue; }         // 草地邊緣的深色描邊
+        if (M(px, py + 2) !== 1 && M(px, py + 2)) v -= 0.22;
+        if (side && M(px - 1, py) !== 0 && M(px + 1, py) !== 0) { a.px(px, py, PAL.grass[0]); continue; }
+        if (above !== 1 && above) v += 0.25;                                           // 上緣受光
+        a.px(px, py, pick(PAL.grass, v, px, py));
+      } else if (m === 2) {
+        let v = 0.52 + (n1 - 0.5) * 0.36 + (n2 - 0.5) * 0.2 + (n3 - 0.5) * 0.1;
+        for (let k = 1; k <= 3; k++) if (M(px, py - k) === 1) { v -= 0.34 - k * 0.07; break; } // 草地邊緣投下的影子
+        a.px(px, py, pick(PAL.sand, v, px, py));
+      } else if (m === 3) {
+        // 廣場石板：大小交錯的石板，每塊色調略有不同；左上受光、右下陰影；縫裡偶爾長青苔
+        const row = py / 12 | 0, off = (row & 1) * 10 + (hash2(row, 0, 9) * 4 | 0), col = (px + off) / 20 | 0, jx = (px + off) % 20, jy = py % 12, sv = hash2(col, row, 9), tint = hash2(col, row, 19);
+        if (jx === 0 || jy === 0) {
+          if (vnoise(px / 9, py / 9, 23) > 0.68 && hash2(px, py, 24) < 0.7) a.px(px, py, pick(PAL.grass, 0.35 + hash2(px, py, 25) * 0.3, px, py));
+          else a.px(px, py, PAL.plaza[0]);
+          continue;
+        }
+        let v = 0.5 + (sv - 0.5) * 0.36 + (n1 - 0.5) * 0.18 + (n3 - 0.5) * 0.08;
+        if (jy === 1 || jx === 1) v += 0.22; else if (jy === 11 || jx === 19) v -= 0.2;
+        if (hash2(col, row, 26) < 0.05 && Math.abs(jx - 4 - jy * 0.9) < 0.6 && jy > 2 && jy < 10) v -= 0.4; // 裂痕
+        let c = pick(PAL.plaza, v, px, py);
+        if (tint > 0.7) c = [c[0] + 8, c[1] + 4, c[2] - 4]; else if (tint < 0.25) c = [c[0] - 5, c[1] - 1, c[2] + 6];
+        a.px(px, py, c);
+      } else if (m === 4) {
+        let edge = 9; for (let k = 1; k <= 3 && edge === 9; k++) if (M(px - k, py) !== 4 || M(px + k, py) !== 4 || M(px, py - k) !== 4 || M(px, py + k) !== 4) edge = k;
+        if (edge === 1) a.px(px, py, PAL.plaza[1]);
+        else if (edge <= 3) a.px(px, py, pick(PAL.plaza, edge === 2 ? 0.85 : 0.6, px, py)); // 花圃的石頭邊框
+        else a.px(px, py, pick(PAL.soil, 0.45 + (n3 - 0.5) * 0.5 + (n2 - 0.5) * 0.3, px, py));
+      } else if (m === 5) {
+        // 木地板：每片木板一個色階（不混雜點），上緣亮、下緣暗，偶爾有木節
+        const row = py / 8 | 0, jy = py % 8, len = 40 + (hash2(row, 0, 5) * 24 | 0), jx = (px + row * 17) % len, pid = (px + row * 17) / len | 0;
+        if (jy === 0 || jx === 0) { a.px(px, py, PAL.wood[0]); continue; }
+        let i = 2 + (hash2(row, pid, 6) < 0.18 ? -1 : hash2(row, pid, 6) > 0.9 ? 1 : 0);
+        if (jy === 1) i++; else if (jy === 7) i--;
+        if (jy === 4 && vnoise(px / 6, row * 3, 7) > 0.66) i--;   // 木紋
+        if (hash2(pid, row, 62) < 0.25 && jx === (hash2(pid, row, 63) * (len - 8) | 0) + 4 && jy > 2 && jy < 6) i -= 2;  // 木節
+        a.px(px, py, PAL.floorW[clamp(i, 0, 4)]);
+      } else if (m === 6) {
+        // 石地板：每塊石板一個色階，上緣與左緣亮、下緣暗，少量裂紋小點
+        const row = py / 24 | 0, off = (row & 1) * 12, jx = (px + off) % 24, jy = py % 24, sid = (px + off) / 24 | 0, sv = hash2(sid, row, 8);
+        if (jx === 0 || jy === 0) { a.px(px, py, PAL.stone[0]); continue; }
+        let i = 2 + (sv < 0.15 ? -1 : sv > 0.9 ? 1 : 0);
+        if (jy === 1 || jx === 1) i++; else if (jy === 23 || jx === 23) i--;
+        if (hash2(px >> 1, py >> 1, 13) < 0.012) i--;
+        if (hash2(sid, row, 64) < 0.08 && Math.abs(jx - 6 - (jy * 0.7 | 0)) < 1 && jy > 4 && jy < 18) i = 0; // 裂痕
+        a.px(px, py, PAL.stoneF[clamp(i, 0, 4)]);
+      } else if (m === 7) {
+        // 水：上岸往下看得到一段土堤；其他岸邊是淺灘的亮色；水面本身留空（另外畫，會動）
+        const q = py * w + px, up = wUp[q], sd = wSide[q];
+        if (up >= 1 && up <= 4) {
+          let v = 0.66 - up * 0.1 + (hash2(px >> 1, py, 4) - 0.5) * 0.12 + ((py + (vnoise(px / 8, 0, 4) * 3 | 0)) % 3 === 0 ? -0.1 : 0);
+          a.px(px, py, up === 1 ? PAL.bank[3] : up === 4 ? PAL.bank[0] : pick(PAL.bank, v, px, py));
+        } else if (sd === 1) a.px(px, py, [30, 54, 70]);
+        else if (up >= 5 && up <= 10) a.px(px, py, [6, 18, 40], 120 - (up - 5) * 18);   // 土堤在水面的倒影
+        else if (sd >= 2 && sd <= 4) a.px(px, py, [150, 220, 220], [0, 0, 90, 55, 28][sd]); // 淺灘
+      }
+    }
+    // 草地上的小花、小草叢、石子（依格子撒點，位置固定）
+    for (let cy = 0; cy < h; cy += 8) for (let cx = 0; cx < w; cx += 8) {
+      const r = hash2(cx, cy, 31), x = cx + (hash2(cx, cy, 32) * 7 | 0), y = cy + (hash2(cx, cy, 33) * 7 | 0);
+      const here = M(x, y); let ok = true; for (const [dx, dy] of [[-2, -3], [3, -3], [-2, 2], [3, 2]]) if (M(x + dx, y + dy) !== here) ok = false;
+      if (!ok) continue;
+      if (here === 1 && r < 0.2) { // 小草叢：兩三片葉子，亮尖暗底
+        const c0 = PAL.grass[0], c1 = PAL.grass[2], c2 = PAL.grass[4];
+        a.px(x, y, c0); a.px(x + 2, y, c0); a.px(x, y - 1, c1); a.px(x + 2, y - 1, c1); a.px(x - 1, y - 2, c2); a.px(x + 3, y - 2, c2); a.px(x + 1, y - 1, c1); a.px(x + 1, y - 2, c2);
+      } else if (here === 1 && r < 0.235) {
+        const fc = rgb(['#f4f0e0', '#ffd84a', '#ff9ab8', '#c8a8ff'][hash2(cx, cy, 34) * 4 | 0]);
+        a.px(x, y, fc); a.px(x - 1, y, fc); a.px(x + 1, y, fc); a.px(x, y - 1, fc); a.px(x, y + 1, fc); a.px(x, y, rgb('#ffe066')); a.px(x, y + 2, PAL.grass[0]);
+      } else if (here === 2 && r < 0.08) { a.px(x, y, PAL.sand[0]); a.px(x + 1, y, PAL.sand[1]); a.px(x, y - 1, PAL.sand[4]); }
+    }
+    return { art: a, mat, w, h, wUp, wSide };
+  }
+
+  // 崖壁（#）與室內牆（W 木牆、w 石牆）：直接畫進地面，上面一段是頂面、下面一段是正面
+  // 室內牆：最下面兩格的牆會露出約一格半高的正面，看起來比較有高度；地圖外圍算作牆，所以最底下那排牆只看得到頂面
+  function bakeRaised(a, grid, mw, mh) {
+    const inb = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh;
+    const is = (x, y, set) => inb(x, y) && set.includes(grid[y][x]);
+    const solidW = (x, y) => !inb(x, y) || 'Ww'.includes(grid[y][x]);
+    for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
+      const c = grid[ty][tx]; if (!'#Ww'.includes(c)) continue;
+      const cliff = c === '#', set = cliff ? '#' : 'Ww', above = is(tx, ty - 1, set), left = is(tx - 1, ty, set), right = is(tx + 1, ty, set);
+      let below, faceTop, faceStart, faceEnd;
+      if (cliff) { below = is(tx, ty + 1, set); faceTop = below ? 99 : 8; }
+      else {
+        below = solidW(tx, ty + 1);
+        if (!below) { faceTop = above ? 0 : 8; faceStart = above ? (ty - 1) * AT + 12 : ty * AT + 8; faceEnd = (ty + 1) * AT; }
+        else if (inb(tx, ty + 2) && !solidW(tx, ty + 2)) { faceTop = 12; faceStart = ty * AT + 12; faceEnd = (ty + 2) * AT; }
+        else faceTop = 99;
+      }
+      const top = cliff ? PAL.grassTop : c === 'W' ? PAL.wallW : PAL.wallS, face = cliff ? PAL.cliff : c === 'W' ? PAL.plankW : PAL.brickS;
+      for (let j = 0; j < AT; j++) for (let i = 0; i < AT; i++) {
+        const px = tx * AT + i, py = ty * AT + j, lip = cliff ? 1 + (hash2(px, ty, 21) * 3 | 0) : 0, ftop = cliff && faceTop < 99 ? faceTop + lip : faceTop;
+        if (j < ftop) {
+          let v = cliff ? 0.56 + (vnoise(px / 17, py / 17, 2) - 0.5) * 0.3 + (hash2(px, py, 3) - 0.5) * 0.06 : 0.42 + (vnoise(px / 6, py / 6, 3) - 0.5) * 0.16;
+          if ((!above && j === 0) || (!left && i === 0) || (!right && i === AT - 1) || j === ftop - 1) { a.px(px, py, cliff ? PAL.grass[0] : top[0]); continue; }
+          if ((!above && j === 1) || j === ftop - 2) v += 0.3;
+          a.px(px, py, pick(top, v, px, py));
+        } else if (cliff) {
+          const d = j - ftop, depth = AT - ftop;
+          let v = 0.62 - d / depth * 0.36 + (hash2(px, py, 5) - 0.5) * 0.08;
+          if ((py + (vnoise(px / 9, ty, 6) * 3 | 0)) % 5 === 0) v -= 0.18; if (d === 0) v -= 0.3;
+          if (!left && i < 2) v -= 0.2; if (!right && i > AT - 3) v -= 0.25;
+          if (j === AT - 1 || (!left && i === 0) || (!right && i === AT - 1)) { a.px(px, py, face[0]); continue; }
+          a.px(px, py, pick(face, v, px, py));
+        } else {
+          const d = py - faceStart, depth = faceEnd - faceStart, k = d / depth;
+          let v = 0.66 - k * 0.3;
+          if (d < 2) v -= 0.32;                        // 頂面邊緣下的陰影
+          if (depth - d <= 3) v -= 0.2 + (3 - (depth - d)) * 0.06; // 牆腳
+          if (c === 'W') {
+            const plank = (px + 2) % 7, rail = d === Math.round(depth * 0.62);
+            if (plank === 0) v -= 0.3; else if (plank === 1) v += 0.1;
+            v += (hash2((px + 2) / 7 | 0, 0, 44) - 0.5) * 0.14 + (vnoise(px / 3, py / 9, 45) - 0.5) * 0.1;
+            if (rail || d === Math.round(depth * 0.62) + 1) { a.px(px, py, rail ? PAL.beam[2] : PAL.beam[0]); continue; }
+            if (d >= 2 && d < 5) { a.px(px, py, pick(PAL.beam, d === 2 ? 0.75 : 0.4, px, py)); continue; }
+          } else {
+            const row = d / 6 | 0, off = (row & 1) * 6, bx = (px + off) % 12, by = d % 6;
+            if (by === 0 || bx === 0) { a.px(px, py, face[0]); continue; }
+            v += (hash2((px + off) / 12 | 0, row, 46) - 0.5) * 0.22 + (by === 1 ? 0.14 : by === 5 ? -0.1 : 0) + (vnoise(px / 5, py / 5, 47) - 0.5) * 0.08;
+            if (hash2((px + off) / 12 | 0, row, 48) < 0.06 && by > 1) { a.px(px, py, pick(PAL.grass, 0.3 + (bx & 1) * 0.2, px, py)); continue; } // 青苔
+          }
+          if (!left && i < 2) v -= 0.2; if (!right && i > AT - 3) v -= 0.25;
+          a.px(px, py, pick(face, v, px, py));
+        }
+      }
+      // 正面底下的地面投影
+      if (!below && ty + 1 < mh) for (let j = 0; j < (cliff ? 4 : 6); j++) for (let i = 0; i < AT; i++) {
+        const px = tx * AT + i, py = (ty + 1) * AT + j, q = (py * a.w + px) * 4, k = (cliff ? 0.6 : 0.5) + j * (cliff ? 0.1 : 0.08);
+        a.d[q] *= k; a.d[q + 1] *= k; a.d[q + 2] = a.d[q + 2] * k + 8;
+      }
+    }
+  }
+
+  // ───────────── 會動的水 ─────────────
+  const WATER = [0, 1, 2, 3].map(f => {
+    // 水面：大片柔和的深淺起伏＋少量亮色波光，四格動畫循環
+    const a = new Art(96, 96), T2 = Math.PI * 2, ph = f * Math.PI / 2;
+    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+      const s = Math.sin(T2 * (x / 96 + 2 * y / 96) + ph) * 0.5 + Math.sin(T2 * (2 * x / 96 - y / 96) - ph) * 0.35 + Math.sin(T2 * (3 * x / 96 + 3 * y / 96) + ph * 2) * 0.15;
+      a.px(x, y, pick(PAL.water, 0.4 + s * 0.08, x, y));
+    }
+    for (let i = 0; i < 12; i++) { // 波光：一長一短的亮線，下方一點深色
+      const len = 3 + (hash2(i, 0, 8) * 5 | 0), x0 = (hash2(i, 1, 8) * 96 | 0) + Math.round(Math.sin(ph + i) * 2), y0 = hash2(i, 2, 8) * 96 | 0, on = (f + i) % 4 !== 0;
+      if (!on) continue;
+      for (let k = 0; k < len; k++) { const x = (x0 + k + 96) % 96; a.px(x, y0, PAL.water[k === 0 || k === len - 1 ? 4 : 5]); a.px(x, (y0 + 1) % 96, PAL.water[2]); }
+      if (len > 4) for (let k = 1; k < len - 2; k++) a.px((x0 + k + 2 + 96) % 96, (y0 + 3) % 96, PAL.water[4]);
+    }
+    return a.canvas();
+  });
+
+  // ───────────── 物件圖 ─────────────
+  const SPR = {};
+  function once(key, fn) { return SPR[key] || (SPR[key] = fn()); }
+  function tree(seed, blossom) {
+    const a = new Art(48, 60), cx = 24, base = 57, L = blossom ? PAL.leafB : PAL.leaf;
+    // 樹幹：底部略寬，有樹根
+    for (let y = base - 16; y <= base; y++) { const hw = y > base - 3 ? 3 : 2; for (let x = cx - hw; x <= cx + hw - 1; x++) a.px(x, y, PAL.trunk[x < cx - 1 ? 3 : x < cx + 1 ? 2 : 1]); }
+    a.px(cx - 4, base, PAL.trunk[1]); a.px(cx + 3, base, PAL.trunk[0]);
+    // 樹冠：好幾團葉叢疊在一起，後面的暗、前面的亮
+    const r = G.rng(seed), j = () => (r() - 0.5) * 3;
+    const clumps = [[0, -27, 13, 11, -0.18], [-10, -22, 10, 9, -0.1], [10, -22, 10, 9, -0.12], [-6, -34, 9, 8, 0.02], [6, -34, 9, 8, 0], [0, -40, 8, 7, 0.08], [-12, -30, 7, 6, 0.04], [12, -30, 7, 6, 0.0], [0, -20, 11, 7, -0.04]];
+    for (const [dx, dy, rx, ry, lift] of clumps) a.ball(cx + dx + j(), base + dy + j(), rx, ry, L, { lift, noise: 0.1, seed });
+    // 葉子的細節：亮面撒一些更亮的小點，暗面撒一些深色小點
+    const t = a.d.slice();
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+      if (!t[(y * a.w + x) * 4 + 3] || y > base - 16) continue; const hsh = hash2(x, y, seed);
+      if (hsh < 0.05) a.px(x, y, L[5]); else if (hsh > 0.95) a.px(x, y, L[0]);
+    }
+    if (blossom) for (let i = 0; i < 14; i++) {
+      const x = cx - 14 + (r() * 28 | 0), y = base - 46 + (r() * 26 | 0); if (!a.has(x, y) || !a.has(x + 1, y + 1)) continue;
+      const p = rgb(i % 3 ? '#ff9ab8' : '#ffe0ea'); a.px(x, y, p); a.px(x + 1, y, p); a.px(x, y + 1, p); a.px(x + 1, y + 1, rgb('#d8607e'));
+    }
+    a.seams(0.78);
+    return a.outline().canvas();
+  }
+  function bush(seed) {
+    const a = new Art(30, 26), r = G.rng(seed);
+    for (const [x, y, rx, ry, l] of [[15, 15, 11, 8, -0.15], [9, 13, 6, 6, 0], [21, 13, 6, 6, -0.02], [15, 9, 7, 6, 0.08]]) a.ball(x + (r() - 0.5) * 2, y, rx, ry, PAL.leaf, { lift: l, noise: 0.1, seed });
+    for (let i = 0; i < 5; i++) { const x = 6 + (r() * 18 | 0), y = 8 + (r() * 12 | 0); if (!a.has(x, y)) continue; a.px(x, y, rgb('#e8402e')); a.px(x + 1, y, rgb('#b02a20')); a.px(x, y - 1, rgb('#ff9a8a')); }
+    a.seams(0.8); return a.outline().canvas();
+  }
+  function rock(seed) {
+    const a = new Art(28, 22), r = G.rng(seed);
+    a.ball(14, 12, 11, 8.5, PAL.rock, { noise: 0.12, seed }); a.ball(8 + r() * 3, 8, 6, 5, PAL.rock, { lift: 0.1, noise: 0.1, seed });
+    a.ball(22, 16, 4, 3.2, PAL.rock, { lift: -0.05 });
+    a.line(12, 9, 15, 13, PAL.rock[0]); a.line(15, 13, 14, 16, PAL.rock[1]);
+    for (let i = 0; i < 6; i++) { const x = 6 + (r() * 16 | 0), y = 12 + (r() * 6 | 0); if (a.has(x, y)) a.px(x, y, rgb('#5a8a3a')); } // 青苔
+    return a.outline().canvas();
+  }
+  function lantern() {
+    const a = new Art(20, 44);
+    a.slab(5, 40, 8, 3, PAL.plaza); a.rect(8, 8, 2, 33, PAL.beam[1]); a.rect(8, 8, 1, 33, PAL.beam[2]);
+    a.rect(8, 7, 9, 2, PAL.beam[1]); a.px(15, 9, PAL.beam[0]);
+    a.slab(12, 10, 6, 2, PAL.gold); a.ball(15, 17, 4.6, 6, PAL.red, { lift: 0.18 }); a.slab(12, 22, 6, 2, PAL.gold); a.px(15, 24, PAL.gold[2]); a.px(15, 25, PAL.gold[1]);
+    for (let y = 13; y < 22; y += 3) a.px(13, y, PAL.red[1]);
+    return a.outline().canvas();
+  }
+  function fence() {
+    const a = new Art(26, 24);
+    for (const y of [10, 16]) a.slab(0, y, 26, 3, PAL.wood, { gy: 0.5 });
+    for (const x of [2, 20]) { a.slab(x, 4, 4, 18, PAL.wood, { gx: 0.5, lift: -0.05 }); a.px(x + 1, 3, PAL.wood[3]); a.px(x + 2, 3, PAL.wood[2]); }
+    return a.outline().canvas();
+  }
+  function grave(v) {
+    const a = new Art(22, 26);
+    a.slab(3, 20, 16, 4, PAL.rock, { lift: -0.1 });
+    a.slab(5, 5, 12, 16, PAL.rock, { clip: (x, y) => y > 7 || Math.hypot(x + 0.5 - 11, y + 0.5 - 9) < 6.5, lift: 0.08 });
+    for (let y = 9; y < 18; y += 3) a.rect(8, y, v ? 6 : 5, 1, PAL.rock[0]);
+    a.px(6, 18, rgb('#5a8a3a')); a.px(7, 19, rgb('#5a8a3a')); a.px(15, 19, rgb('#5a8a3a'));
+    return a.outline().canvas();
+  }
+  function lion(face) {
+    const a = new Art(30, 34), R = PAL.lion;
+    a.slab(2, 24, 26, 8, R, { lift: -0.12 }); a.rect(2, 24, 26, 1, R[3]);
+    a.ball(15, 20, 9, 6, R, { lift: -0.05 }); a.ball(8, 23, 3, 3, R); a.ball(22, 23, 3, 3, R);
+    a.ball(15, 11, 9, 8, R, { lift: 0.02, noise: 0.16, seed: 4 }); // 鬃毛
+    a.ball(15 + face, 12, 5.6, 5, R, { lift: 0.14 });
+    for (const s of [-1, 1]) { a.px(15 + face + s * 2, 11, rgb('#e83a2e')); a.px(15 + face + s * 2 - (s > 0 ? 0 : 1), 11, rgb('#e83a2e')); a.ball(15 + s * 7, 4, 2.2, 2, R, { lift: 0.1 }); }
+    a.rect(13 + face, 15, 5, 1, R[0]); a.px(14 + face, 16, rgb('#f4f4f4')); a.px(16 + face, 16, rgb('#f4f4f4'));
+    a.seams(0.8); return a.outline().canvas();
+  }
+  function bamboo(seed) {
+    // 一叢三根竹子：竹竿左亮右暗、竹節一圈亮一圈暗；上半部長出一簇簇斜垂的細長竹葉（後面的葉子暗、前面的亮）
+    const a = new Art(36, 78), r = G.rng(seed), Bm = PAL.bamboo, base = 76;
+    const st = [0, 1, 2].map(k => ({ x: 5 + k * 10 + (r() * 3 | 0), top: 6 + (r() * 16 | 0), lean: (r() - 0.5) * 0.06 }));
+    const leaf = (x0, y0, dir, len, slope, R, lv) => {
+      for (let t = 0; t < len; t++) {
+        const x = x0 + dir * t, y = y0 + Math.round(t * slope), w = t === 0 || t >= len - 2 ? 1 : 2;
+        for (let j = 0; j < w; j++) a.px(x, y + j, R[Math.max(0, Math.min(R.length - 1, lv - j + (t < 2 ? 1 : 0)))]);
+      }
+    };
+    const sprays = (front) => st.forEach((s, k) => {
+      for (let i = 0; i < 5; i++) {
+        const y = s.top + 2 + i * 6 + (r() * 3 | 0), x = s.x + 1 + Math.round((base - y) * s.lean), dir = (i + k) % 2 ? 1 : -1;
+        if (front !== (i % 2 === 0)) continue;
+        const L = front ? PAL.leafB : PAL.leaf, lv = front ? 4 : 2;
+        leaf(x + dir, y, dir, 7 + (r() * 4 | 0), 0.45, L, lv); leaf(x + dir, y + 1, dir, 5 + (r() * 3 | 0), 0.9, L, lv - 1);
+        if (i === 0) leaf(x, y - 1, -dir, 6, 0.6, L, lv);
+      }
+    });
+    sprays(false);
+    for (const s of st) for (let y = s.top; y <= base; y++) {
+      const x = s.x + Math.round((base - y) * s.lean), node = (y - s.top) % 13;
+      const cols = node === 0 ? [Bm[0], Bm[1], Bm[0], Bm[0]] : node === 1 ? [Bm[3], Bm[4], Bm[3], Bm[2]] : [Bm[3], Bm[4], Bm[2], Bm[1]];
+      cols.forEach((c, i) => a.px(x + i, y, c));
+      if (y === s.top) { a.px(x + 1, y - 1, Bm[3]); a.px(x + 2, y - 1, Bm[2]); }
+    }
+    sprays(true);
+    a.seams(0.8);
+    return a.outline().canvas();
+  }
+  function counter() {
+    // 櫃台：淺色檯面＋深色正面，正面有內嵌的方框和金色收邊
+    const a = new Art(26, 26);
+    a.slab(0, 9, 26, 15, PAL.red, { lift: -0.22, gx: 0.05 });
+    for (let x = 3; x < 23; x++) { a.px(x, 12, PAL.gold[1]); a.px(x, 21, PAL.gold[2]); } for (let y = 12; y < 22; y++) { a.px(3, y, PAL.gold[2]); a.px(22, y, PAL.gold[1]); }
+    a.slab(0, 3, 26, 6, PAL.wood, { lift: 0.22, gx: 0.05, gy: 0.3 }); for (let x = 0; x < 26; x++) { a.px(x, 3, PAL.wood[4]); a.px(x, 9, PAL.gold[1]); }
+    return a.outline().canvas();
+  }
+  function sign() {
+    const a = new Art(26, 30);
+    a.rect(11, 16, 3, 13, PAL.beam[2]); a.rect(13, 16, 1, 13, PAL.beam[1]);
+    a.slab(2, 4, 22, 14, PAL.wood, { lift: 0.12 }); a.rect(2, 4, 22, 1, PAL.wood[4]); a.rect(2, 17, 22, 1, PAL.wood[0]);
+    for (const [y, w2] of [[8, 14], [11, 11], [14, 13]]) a.rect(6, y, w2, 1, PAL.beam[0]);
+    return a.outline().canvas();
+  }
+  function stump() { const a = new Art(20, 16); a.slab(4, 6, 12, 8, PAL.trunk, { gx: 0.5 }); a.ball(10, 6, 6, 3, PAL.wood, { lift: 0.25 }); a.px(10, 6, PAL.wood[0]); a.px(9, 5, PAL.wood[1]); return a.outline().canvas(); }
+  function bridgeTile(cap) {
+    const a = new Art(AT, AT);
+    for (let j = 0; j < AT; j++) for (let i = 0; i < AT; i++) { const plank = j % 6, v = 0.6 - (plank === 5 ? 0.35 : plank === 0 ? -0.15 : 0) + (hash2(i >> 2, j / 6 | 0, 4) - 0.5) * 0.2; a.px(i, j, pick(PAL.wood, v, i, j)); }
+    if (cap & 1) a.rect(0, 0, 3, AT, PAL.beam[1]); if (cap & 2) a.rect(AT - 3, 0, 3, AT, PAL.beam[1]);
+    return a.canvas();
+  }
+  function stairs(up) {
+    const a = new Art(AT, AT); a.rect(0, 0, AT, AT, PAL.stone[0]);
+    for (let i = 0; i < 4; i++) { const y = up ? 16 - i * 5 : 3 + i * 5, w2 = AT - 4 - i * 3; a.slab(2 + i * 1.5 | 0, y, w2, 4, PAL.stone, { lift: up ? 0.2 - i * 0.12 : 0.1 - i * 0.15 }); }
+    return a.canvas();
+  }
+  function rug() {
+    const a = new Art(AT, AT); a.slab(2, 3, 20, 18, PAL.red, { lift: 0.05 }); a.rect(4, 5, 16, 1, PAL.gold[2]); a.rect(4, 18, 16, 1, PAL.gold[2]); a.rect(4, 5, 1, 14, PAL.gold[2]); a.rect(19, 5, 1, 14, PAL.gold[2]);
+    for (let k = 0; k < 4; k++) { a.px(11 - k, 8 + k, PAL.gold[3]); a.px(12 + k, 8 + k, PAL.gold[3]); a.px(11 - k, 15 - k, PAL.gold[3]); a.px(12 + k, 15 - k, PAL.gold[3]); }
+    return a.canvas();
+  }
+  // 房子：依地圖上 R（屋頂）、H（牆）、D（門）圍成的範圍，畫成一整張
+  function house(Wd, nR, nH, doors) {
+    const ow = 6, oh = 12, w = Wd * AT + ow * 2, h = (nR + nH) * AT + oh, a = new Art(w, h);
+    const wallTop = oh + nR * AT - 6, wallBot = h - 1;
+    // 牆
+    a.slab(ow + 2, wallTop, Wd * AT - 4, wallBot - wallTop - 4, PAL.plaster, { gx: 0.1, gy: 0.3, noise: 0.05 });
+    a.slab(ow, wallBot - 4, Wd * AT, 5, PAL.plaza, { lift: -0.05 }); a.rect(ow, wallBot - 4, Wd * AT, 1, PAL.plaza[4]);
+    for (let k = 0; k <= Wd; k += Math.max(1, Math.floor(Wd / 3))) { const x = ow + Math.min(Wd * AT - 4, k * AT); a.rect(x, wallTop, 4, wallBot - wallTop - 4, PAL.beam[k ? 1 : 2]); a.rect(x, wallTop, 1, wallBot - wallTop - 4, PAL.beam[3]); }
+    a.rect(ow + Wd * AT - 4, wallTop, 4, wallBot - wallTop - 4, PAL.beam[1]);
+    a.rect(ow, wallTop + 6, Wd * AT, 3, PAL.beam[1]);
+    for (let tx = 0; tx < Wd; tx++) {
+      const x = ow + tx * AT;
+      if (doors.includes(tx)) { // 門：深色門洞，外面一圈木框，上方掛一塊紅匾
+        a.slab(x + 3, wallTop + 12, 18, wallBot - wallTop - 16, PAL.beam, { lift: -0.3 }); a.rect(x + 5, wallTop + 14, 14, wallBot - wallTop - 18, rgb('#20140c'));
+        a.rect(x + 11, wallTop + 14, 2, wallBot - wallTop - 18, rgb('#3a2414')); a.slab(x + 4, wallTop + 9, 16, 4, PAL.red, { lift: 0.1 });
+      } else if (tx % 2 === 1 || Wd < 4) { // 窗：木框＋窗紙＋格子
+        const wy = wallTop + 14; a.rect(x + 4, wy, 16, 13, PAL.beam[0]); a.slab(x + 5, wy + 1, 14, 11, PAL.paper);
+        for (let i = 0; i < 14; i += 4) a.rect(x + 5 + i, wy + 1, 1, 11, PAL.beam[1]); a.rect(x + 5, wy + 6, 14, 1, PAL.beam[1]);
+      }
+    }
+    // 屋頂：一排排筒瓦，上亮下暗；屋簷兩端微微上翹
+    const roofBot = oh + nR * AT + 2;
+    for (let y = 2; y <= roofBot; y++) {
+      const t = (y - 2) / (roofBot - 2), curl = y > roofBot - 6 ? (y - (roofBot - 6)) : 0;
+      for (let x = 0; x < w; x++) {
+        const edge = Math.min(x, w - 1 - x); if (edge < curl * 1.2 - (y > roofBot - 3 ? 0 : 99)) continue;
+        if (y < 6 && (x < 6 || x > w - 7)) continue;
+        const row = (y - 2) % 6, col = (x + ((y - 2) / 6 | 0) % 2 * 3) % 6;
+        let v = 0.62 - t * 0.28 - (row === 5 ? 0.3 : row === 0 ? -0.12 : 0) - (col === 0 ? 0.16 : col === 1 ? -0.08 : 0);
+        if (y >= roofBot - 2) v = 0.18;
+        a.px(x, y, pick(PAL.roof, v, x, y));
+      }
+    }
+    a.slab(4, 0, w - 8, 6, PAL.roof, { lift: -0.18 }); a.rect(4, 0, w - 8, 1, PAL.roof[3]);
+    for (const x of [3, w - 6]) a.slab(x, 0, 3, 4, PAL.gold, { lift: 0.1 });
+    a.seams(0.85);
+    return a.outline().canvas();
+  }
+
+  // 刀光（月牙斬）：依方向畫一道弧
+  // 旋轉斬的月牙：16 個角度預先畫好。月牙頭（angle 方向）最粗，往後收細成尾巴；尾巴漸淡
+  // 小龍女：外緣白、中間青、內緣藍；悟空：外緣白、中間金、內緣橘，而且半徑大一點（棍子比劍長）
+  const crescents = (C1, C2, R) => Array.from({ length: 16 }, (_, i) => {
+    const a = new Art(64, 64), head = i / 16 * Math.PI * 2, span = 1.7, c = 32;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy);
+      let d = Math.atan2(dy, dx) - head; d = ((d % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI; // -π..π
+      if (d < -0.12 || d > span) continue;                       // 逆時針轉，尾巴在角度較大的那一側
+      const u = Math.max(0, d) / span, th = d < 0 ? 5.5 * (1 - (-d / 0.12) ** 2) : 6.5 * Math.pow(1 - u, 0.8);
+      if (r > R || r < R - th) continue;
+      const k = (R - r) / Math.max(1, th), al = Math.round(255 * (1 - u * 0.75));
+      a.px(x, y, rgb(k < 0.22 ? '#ffffff' : k < 0.6 ? C1 : C2), al);
+    }
+    return a.canvas();
+  });
+  const CRESCENT = [crescents('#ffe066', '#ff9a20', 29), crescents('#8af4ff', '#3aa8e8', 26)]; // 依角色：0 悟空、1 小龍女
+  // 悟空集氣時把棍子直直舉過頭頂（畫在身體後面，只露出頭上那一截）
+  function raisedStaff(x, top, bot) {
+    for (let yy = top; yy <= bot; yy++) {
+      ctx.fillStyle = 'rgba(20,10,30,0.6)'; ctx.fillRect(x - 1, yy, 4, 1);
+      ctx.fillStyle = yy < top + 3 || yy > bot - 3 ? '#ffd23a' : '#c8302a'; ctx.fillRect(x, yy, 2, 1);
+    }
+    ctx.fillStyle = 'rgba(20,10,30,0.6)'; ctx.fillRect(x, top - 1, 2, 1);
+  }
+  // 集氣的光點：未集滿是小小的閃光，集滿後變大、外圈多一圈光環；兩格交替閃爍
+  // 依角色：0 悟空（棍尖的金光）、1 小龍女（手前的青光）
+  const GLOW = [['#ffe066', '#ff9a20'], ['#8af4ff', '#3aa8e8']].map(([C1, C2]) => [0, 1].map(full => [0, 1].map(f => {
+    const a = new Art(15, 15), c = 7, W = rgb('#ffffff'), C = rgb(C1), B = rgb(C2);
+    if (f === 0) { const L = full ? 6 : 4; for (let k = -L; k <= L; k++) { const col = Math.abs(k) < 2 ? W : Math.abs(k) < L - 1 ? C : B; a.px(c + k, c, col); a.px(c, c + k, col); } }
+    else { const r0 = full ? 4.5 : 3; for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) { const r = Math.hypot(x - c, y - c); if (Math.abs(r - r0) < 0.7) a.px(x, y, C); } }
+    a.px(c, c, W); a.px(c - 1, c, W); a.px(c + 1, c, W); a.px(c, c - 1, W); a.px(c, c + 1, W);
+    if (full) for (const [sx, sy] of [[2, 2], [12, 3], [3, 12], [12, 11]]) if ((sx + f) & 1) a.px(sx, sy, W);
+    return a.canvas();
+  })));
+  const SLASH = [0, 1, 2, 3].map(dir => {
+    const a = new Art(40, 40);
+    for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) {
+      const u = i - 19.5, v = j - 19.5; let p, q;
+      if (dir === 3) { p = u; q = v; } else if (dir === 2) { p = -u; q = v; } else if (dir === 0) { p = v; q = u; } else { p = -v; q = u; }
+      const d1 = Math.hypot(p + 6, q), d2 = Math.hypot(p + 14, q);
+      if (d1 <= 18 && d2 > 19 && p > -3) a.px(i, j, rgb(d1 > 16 ? '#fffbe0' : d1 > 12.5 ? '#ffe066' : '#ffb020'));
+    }
+    return a.canvas();
+  });
+
+  // ───────────── 地圖快取 ─────────────
+  const maps = {};
+  function mapOf(name) {
+    if (maps[name]) return maps[name];
+    const d = G.maps[name], grid = d.base, mw = d.w, mh = d.h;
+    const g = buildGround(grid, mw, mh); bakeRaised(g.art, grid, mw, mh);
+    // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
+    const foam = [0, 1].map(f => {
+      const a = new Art(g.w, g.h);
+      for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+        const q = y * g.w + x; if (g.mat[q] !== 7) continue;
+        const sd = g.wSide[q], up = g.wUp[q], d = Math.min(sd || 99, up >= 5 ? up - 3 : 99), want = 2 + (vnoise(x / 5, y / 5, 40 + f) > 0.5 ? 1 : 0);
+        if (d === want && hash2(x >> 1, y >> 1, 50 + f) < 0.75) a.px(x, y, [230, 246, 255], 200);
+        else if (d === want + 1 && hash2(x, y, 52 + f) < 0.25) a.px(x, y, [200, 236, 255], 120);
+      }
+      return a.canvas();
+    });
+    // 房子
+    const houses = [], seen = new Set(), isH = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh && 'RHD'.includes(grid[y][x]);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+      if (!isH(x, y) || seen.has(x + ',' + y)) continue;
+      let x1 = x, y1 = y; while (isH(x1 + 1, y)) x1++; while (isH(x, y1 + 1)) y1++;
+      for (let j = y; j <= y1; j++) for (let i = x; i <= x1; i++) seen.add(i + ',' + j);
+      let nR = 0; while (grid[y + nR][x] === 'R') nR++;
+      const doors = []; for (let i = x; i <= x1; i++) if (grid[y1][i] === 'D') doors.push(i - x);
+      houses.push({ x0: x, y0: y, x1, y1, img: house(x1 - x + 1, nR, y1 - y + 1 - nR, doors) });
+    }
+    return (maps[name] = { ground: g.art.canvas(), mat: g.mat, foam, houses, mw, mh });
+  }
+
+  // 圖塊代號 → 要畫的物件 [圖, 錨點x, 錨點y, 影子半徑x, 影子半徑y]
+  function objAt(c, tx, ty, at) {
+    const v = hash2(tx, ty, 77);
+    switch (c) {
+      case 'T': { const s = once('tree' + (v * 4 | 0), () => tree(17 + (v * 4 | 0) * 31, false)); return [s, 24 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 57, 14, 5]; }
+      case 'Y': { const s = once('treeY' + (v * 2 | 0), () => tree(301 + (v * 2 | 0) * 7, true)); return [s, 24, 57, 14, 5]; }
+      case 'b': return [once('bush' + (v * 3 | 0), () => bush(50 + (v * 3 | 0))), 15, 22, 11, 4];
+      case 'o': return [once('rock' + (v * 3 | 0), () => rock(70 + (v * 3 | 0))), 14, 19, 11, 4];
+      case 'L': return [once('lantern', lantern), 9, 42, 6, 2];
+      case 'f': return [once('fence', fence), 13, 21, 0, 0];
+      case 'G': return [once('grave' + (v * 2 | 0), () => grave(v * 2 | 0)), 11, 24, 9, 3];
+      case 'X': { const f = at(tx - 1, ty) === 'X' ? -2 : at(tx + 1, ty) === 'X' ? 2 : 0; return [once('lion' + f, () => lion(f)), 15, 32, 13, 4]; }
+      case 'B': return [once('bamboo' + (v * 3 | 0), () => bamboo(90 + (v * 3 | 0))), 17, 76, 12, 3];
+      case 'c': return [once('counter', counter), 13, 23, 0, 0];
+    }
+    return null;
+  }
+  function flatAt(c, tx, ty, at) {
+    switch (c) {
+      case '=': { const cap = (at(tx, ty - 1) === '=' ? 0 : 0) | (at(tx - 1, ty) === '=' ? 0 : 1) | (at(tx + 1, ty) === '=' ? 0 : 2); return once('bridge' + cap, () => bridgeTile(cap)); }
+      case 'S': return once('stairsDown', () => stairs(false));
+      case 'u': return once('stairsUp', () => stairs(true));
+      case 's': return once('stump', stump);
+      case '^': return once('rug', rug);
+    }
+    return null;
+  }
+
+  // 影子：像素化的橢圓，兩層（外淡內濃）
+  const shadowCache = {};
+  function shadow(rx, ry) {
+    const k = rx + ',' + ry; if (shadowCache[k]) return shadowCache[k];
+    const a = new Art(rx * 2 + 1, ry * 2 + 1);
+    for (let y = 0; y <= ry * 2; y++) for (let x = 0; x <= rx * 2; x++) {
+      const u = (x - rx) / (rx + 0.5), v = (y - ry) / (ry + 0.5), r2 = u * u + v * v;
+      if (r2 <= 1) a.px(x, y, [18, 22, 44], r2 < 0.45 ? 110 : 72);
+    }
+    return (shadowCache[k] = a.canvas());
+  }
+
+  // ───────────── 飄落的粒子 ─────────────
+  const parts = [];
+  function particles(st, kind, camX, camY) {
+    if (!kind) return;
+    while (parts.length < 26) parts.push({ x: Math.random() * VW, y: Math.random() * VH, p: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
+    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : ['#fff6d8', '#e8e0ff'];
+    parts.forEach((q, i) => {
+      const t = st.t * q.s;
+      let x = q.x + t * (kind === 'dust' ? 3 : 14) + Math.sin(t * 1.7 + q.p) * 6 - camX * 0.15, y = q.y + t * (kind === 'dust' ? -2 : 9) + Math.cos(t * 1.3 + q.p) * 3 - camY * 0.15;
+      x = ((x % VW) + VW) % VW; y = ((y % VH) + VH) % VH;
+      ctx.fillStyle = col[i % col.length]; ctx.globalAlpha = kind === 'dust' ? 0.35 + Math.sin(t * 2 + q.p) * 0.25 : 0.9;
+      ctx.fillRect(x | 0, y | 0, kind === 'dust' ? 1 : 2, 1); if (kind !== 'dust' && Math.sin(t * 3 + q.p) > 0) ctx.fillRect((x | 0) + 1, (y | 0) + 1, 1, 1);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ───────────── 每幀繪製 ─────────────
+  const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
+  function draw(st, opt) {
+    opt = opt || {};
+    const M = mapOf(st.map), grid = st.grid, mw = st.mw, mh = st.mh, indoor = !!G.maps[st.map].indoor;
+    const at = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh ? grid[y][x] : null;
+    const camX = Math.round(st.cam.x * K), camY = Math.round(st.cam.y * K), A = v => Math.round(v * K);
+    ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, VW, VH);
+    const x0 = Math.floor(camX / AT), y0 = Math.floor(camY / AT), x1 = x0 + Math.ceil(VW / AT), y1 = y0 + Math.ceil(VH / AT);
+    // 1. 水（在地面底下，地面在水的位置是透明的）
+    const wf = Math.floor(st.t * 3) % 4;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const c = at(tx, ty); if (c !== '~' && c !== '=') continue;
+      ctx.drawImage(WATER[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT);
+    }
+    // 2. 地面、浪花、貼地的東西（橋、樓梯、樹樁、地毯）
+    ctx.drawImage(M.ground, -camX, -camY);
+    ctx.globalAlpha = 0.75; ctx.drawImage(M.foam[Math.floor(st.t * 2.2) % 2], -camX, -camY); ctx.globalAlpha = 1;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const f = flatAt(at(tx, ty), tx, ty, at); if (f) ctx.drawImage(f, tx * AT - camX + ((AT - f.width) >> 1), ty * AT - camY + ((AT - f.height) >> 1)); }
+    // 3. 收集要排序的東西：地圖物件、房子、角色
+    const list = [];
+    for (let ty = y0 - 1; ty <= y1 + 3; ty++) for (let tx = x0 - 2; tx <= x1 + 2; tx++) {
+      const o = objAt(at(tx, ty), tx, ty, at); if (!o) continue;
+      const bx = tx * AT + 12, by = ty * AT + 21;
+      list.push({ y: by, img: o[0], x: bx - o[1], yy: by - o[2], sh: o[3] ? [bx, by, o[3], o[4]] : null });
+    }
+    for (const hs of M.houses) {
+      const x = hs.x0 * AT - 6, y = (hs.y1 + 1) * AT - hs.img.height; if (x > camX + VW || x + hs.img.width < camX || y > camY + VH || (hs.y1 + 1) * AT < camY) continue;
+      list.push({ y: (hs.y1 + 1) * AT - 2, img: hs.img, x, yy: y, sh: null });
+    }
+    for (const e of st.ents) {
+      const ex = A(e.x), ey = A(e.y);
+      if (ex < camX - 40 || ex > camX + VW + 40 || ey < camY - 20 || ey > camY + VH + 60) continue;
+      list.push({ y: e.type === 'fx' ? 1e9 : ey, e, ex, ey });
+    }
+    if (st.p && !opt.noPlayer) list.push({ y: A(st.p.y), e: st.p, player: true, ex: A(st.p.x), ey: A(st.p.y) });
+    list.sort((a, b) => a.y - b.y);
+    // 4. 影子先畫（全部在物件底下）
+    for (const it of list) {
+      let s = it.sh;
+      if (it.e) { const t = it.e.type; if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
+    }
+    // 5. 依前後順序畫
+    for (const it of list) {
+      if (it.img) { ctx.drawImage(it.img, it.x - camX, it.yy - camY); continue; }
+      const e = it.e, x = it.ex - camX, y = it.ey - camY;
+      if (it.player) { drawPlayer(st, x, y, camX, camY); continue; }
+      if (e.flash > 0 && Math.floor(e.flash * 30) % 2) continue;
+      drawEnt(st, e, x, y);
+    }
+    // 6. 燈籠的光暈、飄落的粒子、定身符的藍光
+    ctx.globalCompositeOperation = 'lighter';
+    for (let ty = y0 - 1; ty <= y1 + 1; ty++) for (let tx = x0 - 1; tx <= x1 + 1; tx++) {
+      if (at(tx, ty) !== 'L') continue; const gx = tx * AT + 15 - camX, gy = ty * AT + 2 - camY, r = 16 + Math.sin(st.t * 3 + tx) * 1.5;
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,150,70,0.35)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    particles(st, indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
+    if (st.map === 'forest') { // 迷霧竹林：幾團慢慢飄動的白霧
+      for (let i = 0; i < 6; i++) {
+        const t = st.t * (0.08 + i * 0.013), mx = ((i * 157 + t * 420 - camX * 0.6) % (VW + 240) + VW + 240) % (VW + 240) - 120, my = ((i * 97 + Math.sin(t + i) * 30 - camY * 0.6) % (VH + 160) + VH + 160) % (VH + 160) - 80, r = 90 + (i % 3) * 30;
+        const g = ctx.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, 'rgba(226,236,246,0.22)'); g.addColorStop(1, 'rgba(226,236,246,0)'); ctx.fillStyle = g; ctx.fillRect(mx - r, my - r, r * 2, r * 2);
+      }
+    }
+    if (st.freeze > 0) { ctx.fillStyle = 'rgba(120,160,255,0.16)'; ctx.fillRect(0, 0, VW, VH); }
+    return buf;
+  }
+
+  function drawEnt(st, e, x, y) {
+    const S = G.spr;
+    const put = (im, ax, ay) => ctx.drawImage(im, x - ax, y - ay);
+    switch (e.type) {
+      case 'npc': { const im = S.npc[e.spr][Math.floor(e.t * 1.6) % 2]; put(im, 14, im.height - 1); break; }
+      case 'sign': put(once('sign', sign), 13, 29); break;
+      case 'chest': { const im = S.chest[e.open ? 1 : 0]; put(im, im.width >> 1, im.height - 2); break; }
+      case 'ghost': { const im = S.ghost[Math.floor(e.t * 4) % 2]; ctx.globalAlpha = 0.9; put(im, im.width >> 1, im.height + 2 - Math.round(Math.sin(e.t * 4) * 2)); ctx.globalAlpha = 1; break; }
+      case 'archer': { const im = S.archer[e.face < 0 ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
+      case 'turret': { const row = st.grid[Math.floor(e.y / G.T)], wet = row && '~='.includes(row[Math.floor(e.x / G.T)]), im = (wet ? S.turretW : S.turret)[e.up ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
+      case 'shot': { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
+      case 'pick': if (e.life > 2 || Math.floor(e.t * 10) % 2) { const im = S[e.kind]; put(im, im.width >> 1, im.height + Math.round(Math.abs(Math.sin(e.t * 5)) * 3)); } break;
+      case 'fx': drawFx(e, x, y); break;
+    }
+  }
+  function drawFx(e, x, y) {
+    const k = e.t / 0.45;
+    if (e.kind === 'puff') { ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, r = 4 + k * 14, s = Math.max(1, 7 - k * 6) | 0; ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y + Math.sin(a) * r - s / 2 - k * 9), s, s); } }
+    else if (e.kind === 'spark') { ctx.fillStyle = '#fff6c0'; for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 3 + k * 15; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } }
+    else { const cols = ['#4c9a48', '#7cc060', '#2f6a34']; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 3 + k * 18; ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + k * k * 12), 3, 2); } }
+  }
+  function line(x0, y0, x1, y1, col) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); ctx.fillStyle = col;
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (let i = 0; i < 600; i++) { ctx.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  }
+  function drawPlayer(st, x, y, camX, camY) {
+    const p = st.p; if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;
+    const D = DIRS[p.dir], atk = p.atk > 0, f = atk ? 1 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
+    const weapon = () => {
+      if (!atk) return;
+      const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 7) : 0), hy = y - 11, len = p.hero === 0 ? 22 : 18;
+      for (let i = 0; i < len; i++) {
+        const px = hx + D[0] * i, py = hy + D[1] * i;
+        ctx.fillStyle = p.hero === 0 ? (i > len - 4 || i < 3 ? '#ffd23a' : '#c8302a') : (i < 5 ? '#ffd23a' : i === len - 1 ? '#ffffff' : '#d8e4f0');
+        ctx.fillRect(px, py, D[0] ? 1 : 2, D[1] ? 1 : 2); ctx.fillStyle = 'rgba(20,10,30,0.5)'; ctx.fillRect(px + (D[1] ? 2 : 0), py + (D[0] ? 2 : 0), D[0] ? 1 : 1, D[1] ? 1 : 1);
+      }
+    };
+    // 旋轉斬：月牙繞身一圈（逆時針），角色跟著轉向
+    let wA = null, show = p.dir;
+    if (p.whirl > 0) { wA = p.whirlA - (1 - p.whirl / p.whirlMax) * Math.PI * 2; const q = ((Math.round(wA / (Math.PI / 2)) % 4) + 4) % 4; show = [3, 0, 2, 1][q]; }
+    const im2 = G.spr.hero[p.hero][show][wA === null ? f : 1];
+    // 集氣：小龍女的光點拿在手前方（面向上時在身體後面）；悟空把棍子舉過頭頂，光點在棍尖
+    const charging = p.chg && p.atk <= 0;
+    const glow = () => {
+      if (!charging || p.chargeK <= 0.15) return;
+      const g = GLOW[p.hero][p.chargeK >= 1 ? 1 : 0][Math.floor(st.t * 20) % 2], o = p.hero === 0 ? [[0, -52], [0, -52], [-2, -52], [2, -52]][p.dir] : [[3, -7], [-3, -20], [-12, -12], [12, -12]][p.dir];
+      ctx.drawImage(g, x + o[0] - 7, y + o[1] - 7);
+    };
+    const staffX = x - 1 + [0, 0, -2, 2][p.dir];
+    if (charging && p.hero === 0) raisedStaff(staffX, y - 50, y - 24);
+    const glowBehind = p.dir === 1 || p.hero === 0;
+    if (p.dir === 1) weapon();
+    if (glowBehind) glow();
+    ctx.drawImage(im2, x - ax, y - ay);
+    if (p.dir !== 1) weapon();
+    if (!glowBehind) glow();
+    if (wA !== null) {
+      const C = CRESCENT[p.hero], idx = ((Math.round(wA / (Math.PI * 2) * 16) % 16) + 16) % 16, prev = (idx + 1) % 16;
+      ctx.globalAlpha = 0.35; ctx.drawImage(C[prev], x - 32, y - 14 - 32); ctx.globalAlpha = 1;
+      ctx.drawImage(C[idx], x - 32, y - 14 - 32);
+    }
+    if (p.atk > 0.12) ctx.drawImage(SLASH[p.dir], x + D[0] * 20 - 20, y - 11 + D[1] * 20 - 20);
+    if (p.spin > 0) { const d = Math.floor(p.spin * 25) % 4, o = [0, 3, 1, 2]; for (let i = 0; i < 2; i++) { const dd = o[(d + i * 2) % 4], E = DIRS[dd]; ctx.drawImage(SLASH[dd], x + E[0] * 25 - 20, y - 11 + E[1] * 25 - 20); } }
+    const fi = st.fishing;
+    if (fi && fi.phase === 'caught') { const fim = G.fishImg(fi.fish); ctx.drawImage(fim, x - (fim.width >> 1), y - 50 + Math.round(Math.sin(st.t * 4))); }
+    else if (fi) {
+      const tx = x + D[0] * 16 + (D[1] ? 8 : 0), ty = y - 28 + (D[1] > 0 ? 4 : 0);
+      line(x + D[0] * 4 + (D[1] ? 6 : 0), y - 11, tx, ty, '#c9a24a');
+      const fx = Math.round(fi.vx * K) - camX, fy = Math.round((fi.vy - fi.vh) * K) - camY;
+      line(tx, ty, fx, fy, 'rgba(240,240,240,0.8)');
+      if (fi.phase !== 'cast') { ctx.fillStyle = 'rgba(210,235,255,0.75)'; const r = 4 + Math.floor((st.t * (fi.phase === 'wait' ? 3 : 8)) % 3) * 2, wy = Math.round(fi.vy * K) - camY + 2; ctx.fillRect(fx - r, wy, r * 2 + 1, 1); ctx.fillRect(fx - r + 2, wy + 1, r * 2 - 3, 1); }
+      if (fi.vh > -3) { ctx.fillStyle = '#e8402f'; ctx.fillRect(fx - 2, fy - 3, 4, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - 2, fy, 4, 2); ctx.fillStyle = '#1a1020'; ctx.fillRect(fx - 1, fy - 5, 1, 2); }
+    }
+  }
+
+  G.world = { draw, buf };
+})();
