@@ -535,6 +535,13 @@
       const bw = weapon(back); bw.scale.setScalar(k ? 0.9 : 0.75); bw.rotation.z = k ? 2.6 : 0.8; bw.position.set(k ? 0.14 : 0.3, k ? 0.18 : -0.26, 0);
       const sw = P.wSwing = grp(body, 0, 0.4, 0); sw.visible = false;
       const iw = weapon(sw); iw.rotation.x = PI / 2; iw.position.z = 0.05;
+      // 竹釣竿：釣魚時才出現，握在右手往前上方伸出；rodTip 是釣線的起點
+      const rod = P.rod = grp(body, -0.2, 0.3, 0.12); rod.rotation.x = 0.85; rod.visible = false;
+      part(rod, GEO.cyl, '#5a3a1e', 0, 0.1, 0, 0.026, 0.24, 0.026);
+      part(rod, GEO.cyl, '#c9a24a', 0, 0.78, 0, 0.014, 1.14, 0.014);
+      for (let y = 0.4; y < 1.3; y += 0.28) part(rod, GEO.cyl, '#a8823a', 0, y, 0, 0.019, 0.025, 0.019);
+      const rl = part(rod, GEO.cyl, '#3a3a44', 0.035, 0.18, 0, 0.045, 0.03, 0.045); rl.rotation.z = PI / 2;
+      P.rodTip = grp(rod, 0, 1.35, 0);
       g.userData.P = P; g.userData.k = k; g.userData.yaw = 0;
       return g;
     }
@@ -552,13 +559,25 @@
         P.body.rotation.y = -0.35 + 0.7 * e;
       } else { P.wSwing.visible = false; P.wBack.visible = true; }
       if (P.tail) P.tail.rotation.y = Math.sin(a.t * 3) * 0.12;
+      // 釣魚姿勢：拿竿（收線時身體後仰、會被魚拉得晃動）；釣到時雙手把魚舉過頭
+      P.rod.visible = !!a.fish && a.fish !== 'caught'; P.body.rotation.x = 0;
+      if (a.fish === 'caught') { P.armL.rotation.x = P.armR.rotation.x = -2.9; P.armL.rotation.z = 0.35; P.armR.rotation.z = -0.35; }
+      else {
+        P.armL.rotation.z = 0.15; P.armR.rotation.z = -0.15;
+        if (a.fish) {
+          P.armR.rotation.x = -0.95; P.armL.rotation.x = -0.7;
+          if (a.fish === 'reel') { P.body.rotation.x = -0.14 + (a.strug ? Math.sin(a.t * 40) * 0.05 : 0); P.rod.rotation.x = 0.55 + (a.strug ? Math.sin(a.t * 33) * 0.12 : 0); }
+          else P.rod.rotation.x = a.fish === 'bite' ? 0.7 : 0.85;
+        }
+      }
     }
 
     function npcModel(kind) {
       const cfg = {
         elder: { robe: '#e8b923', trim: '#b8322a', hat: '#b8322a' },
         villager: { robe: '#3f6fb5', trim: '#f4f4f4', hat: '#2a1a10' },
-        owner: { robe: '#b8322a', trim: '#ffd23a', hat: '#1f5e2a' }
+        owner: { robe: '#b8322a', trim: '#ffd23a', hat: '#1f5e2a' },
+        fisher: { robe: '#8a6a44', trim: '#3a6a8a', hat: '#d8b060' }
       }[kind];
       const g = new T3.Group(), body = grp(g, 0, 0, 0, 'body');
       part(body, taper(0.5), cfg.robe, 0, 0.27, 0, 0.27, 0.5, 0.25);
@@ -576,6 +595,15 @@
         for (const s of [-1, 1]) { part(head, GEO.sph, '#f4f4f4', s * 0.06, -0.07, 0.18, 0.06, 0.025, 0.03); part(head, GEO.sph, '#f4f4f4', s * 0.075, 0.06, 0.18, 0.04, 0.015, 0.015); }
         part(body, GEO.cyl, '#8a5a2e', -0.27, 0.5, 0.06, 0.025, 1.0, 0.025);
         part(body, GEO.sph, '#e8a23a', -0.27, 1.04, 0.06, 0.07); part(body, GEO.sph, '#e8a23a', -0.27, 0.95, 0.06, 0.09);
+      } else if (kind === 'fisher') {
+        // 老漁翁：斗笠、白鬍子、背著魚簍、手拿釣竿
+        part(head, GEO.cone, cfg.hat, 0, 0.2, 0, 0.36, 0.2, 0.36, { flat: true });
+        part(head, GEO.cyl, '#b8904a', 0, 0.1, 0, 0.37, 0.02, 0.37);
+        const bd = part(head, GEO.cone, '#f4f4f4', 0, -0.17, 0.12, 0.1, 0.22, 0.07); bd.rotation.x = PI;
+        for (const s of [-1, 1]) part(head, GEO.sph, '#f4f4f4', s * 0.06, -0.06, 0.18, 0.055, 0.022, 0.03);
+        part(body, taper(1.25), '#b8904a', 0, 0.42, -0.24, 0.13, 0.26, 0.11, { flat: true });
+        part(body, GEO.torus, '#8a6a3a', 0, 0.55, -0.24, 0.13, 0.11, 0.3).rotation.x = PI / 2;
+        const rd = part(body, GEO.cyl, '#c9a24a', -0.24, 0.75, 0.15, 0.014, 1.2, 0.014); rd.rotation.x = 0.5;
       } else if (kind === 'villager') {
         part(head, GEO.cap, cfg.hat, 0, 0.0, -0.01, 0.215, 0.215, 0.215).rotation.x = 0.3;
         part(head, GEO.sph, cfg.hat, 0, 0.2, -0.05, 0.07);
@@ -686,6 +714,38 @@
         HEART_GEO = HEART_GEO || heartGeo();
         part(g, HEART_GEO, kind === 'heart2' ? '#e8283a' : '#3a2a44', 0, 0, 0, 1, 1, 1, { r: 0.35, e: kind === 'heart2' ? '#600010' : '#000000', ei: 0.4 });
       }
+      return g;
+    }
+    // 魚（側面沿 x 軸，頭朝 +x）；草鞋和河蚌是特殊造型
+    function fishModel(id) {
+      const F = G.fish[id], g = new T3.Group(), c0 = F.col[0], c1 = F.col[1], fin = F.fin || c0;
+      if (id === 'sandal') {
+        part(g, GEO.box, c0, 0, 0.03, 0, 0.52, 0.05, 0.2, { flat: true });
+        for (const x of [-0.12, 0.1]) { const s = part(g, GEO.torus, c1, x, 0.06, 0, 0.09, 0.09, 0.35); s.rotation.y = PI / 2; }
+        part(g, GEO.box, c1, 0.2, 0.07, 0, 0.04, 0.06, 0.12);
+        return g;
+      }
+      if (id === 'clam') {
+        part(g, GEO.sph, c0, 0, 0.05, 0, 0.22, 0.08, 0.18, { r: 0.5 });
+        const top = part(g, GEO.sph, c0, -0.03, 0.1, 0, 0.22, 0.08, 0.18, { r: 0.5 }); top.rotation.z = 0.45;
+        for (const z of [-0.1, 0, 0.1]) part(g, GEO.box, c1, -0.02, 0.15, z, 0.2, 0.012, 0.012);
+        part(g, GEO.sph, '#ffffff', 0.08, 0.08, 0, 0.05, 0.05, 0.05, { r: 0.15, m: 0.3, e: '#ffffff', ei: 0.2 });
+        return g;
+      }
+      const shiny = { r: 0.4, m: id === 'redscale' || id === 'goldfish' ? 0.3 : 0.1 };
+      part(g, GEO.sph, c0, 0, 0, 0, 0.3, 0.14, 0.095, shiny);
+      part(g, GEO.sph, c1, 0.02, -0.05, 0, 0.25, 0.08, 0.088, shiny);
+      const tail = part(g, GEO.cone, fin, -0.38, 0, 0, 0.13, 0.17, 0.025); tail.rotation.z = -PI / 2;
+      part(g, GEO.cone, fin, -0.02, 0.15, 0, 0.09, 0.12, 0.015);
+      for (const s of [-1, 1]) {
+        const pf = part(g, GEO.cone, fin, 0.08, -0.07, s * 0.07, 0.04, 0.09, 0.01); pf.rotation.x = s * 0.9;
+        part(g, GEO.sph, '#ffffff', 0.2, 0.035, s * 0.065, 0.032, 0.032, 0.02);
+        part(g, GEO.sph, '#111111', 0.212, 0.035, s * 0.078, 0.018, 0.018, 0.01);
+      }
+      if (id === 'koi') for (const [x, y, s] of [[0.08, 0.08, 0.1], [-0.1, 0.07, 0.09], [0.2, 0.06, 0.05]]) part(g, GEO.sph, c1, x, y, 0, s, s * 0.55, 0.09);
+      if (id === 'catfish') for (const s of [-1, 1]) for (const a of [0.3, -0.2]) { const w = part(g, GEO.cyl, '#2a2420', 0.34, -0.03, s * 0.05, 0.006, 0.2, 0.006); w.rotation.z = -PI / 2 + a; w.rotation.y = s * 0.5; }
+      if (id === 'redscale') part(g, GEO.cone, fin, -0.02, 0.17, 0, 0.12, 0.15, 0.02, shiny);
+      part(g, GEO.box, '#5a2a2a', 0.29, -0.02, 0, 0.02, 0.012, 0.05);
       return g;
     }
     function shotModel(kind) {
@@ -882,6 +942,42 @@
       });
     }
 
+    // 釣魚：釣線（會下垂的曲線）、浮標、水波；釣到時把魚舉在主角頭上
+    const fishGrp = grp(playerLayer), bobber = grp(fishGrp);
+    part(bobber, GEO.sph, '#e8402f', 0, 0.05, 0, 0.065, 0.06, 0.065, { r: 0.35 });
+    part(bobber, GEO.sph, '#ffffff', 0, 0.0, 0, 0.062, 0.05, 0.062, { r: 0.35 });
+    part(bobber, GEO.cyl8, '#333333', 0, 0.14, 0, 0.007, 0.12, 0.007);
+    const bobRip = new T3.Mesh(GEO.ring, M('#e8f4ff', { basic: true, op: 0.7 })); bobRip.rotation.x = PI / 2; fishGrp.add(bobRip);
+    const LINE_N = 20, lineGeo = new T3.BufferGeometry();
+    lineGeo.setAttribute('position', new T3.Float32BufferAttribute(new Float32Array((LINE_N + 1) * 3), 3));
+    const fline = new T3.Line(lineGeo, new T3.LineBasicMaterial({ color: '#f4f4f4', transparent: true, opacity: 0.9 })); fline.frustumCulled = false; fishGrp.add(fline);
+    const held = grp(fishGrp); let heldId = null;
+    const _tip = new T3.Vector3(), _bp = new T3.Vector3();
+    function syncFishing(f, P) {
+      fishGrp.visible = !!f; if (!f) return;
+      const caught = f.phase === 'caught';
+      bobber.visible = fline.visible = !caught; bobRip.visible = !caught && f.phase !== 'cast'; held.visible = caught;
+      if (caught) {
+        if (heldId !== f.fish) { held.clear(); held.add(tpl('fish_' + f.fish, () => fishModel(f.fish))); heldId = f.fish; held.scale.setScalar(1.5); }
+        held.position.set(P.position.x, P.position.y + 1.62 + Math.sin(clock * 4) * 0.03, P.position.z); held.rotation.set(0, Math.sin(clock * 1.5) * 0.4, 0);
+        return;
+      }
+      P.updateMatrixWorld(true); P.userData.P.rodTip.getWorldPosition(_tip);
+      if (f.phase === 'cast') { const k = Math.min(1, f.t / 0.45); _bp.set(f.bx / 16, -0.15, f.by / 16).lerp(_tip, 1 - k); _bp.y += Math.sin(k * PI) * 1.2; }
+      else _bp.set(f.vx / 16, -0.15 + f.vh / 16, f.vy / 16);
+      bobber.position.copy(_bp);
+      const busy = f.phase === 'bite' || f.strug, s = busy ? 0.22 + ((clock * 3) % 1) * 0.35 : 0.12 + ((clock * 0.8) % 1) * 0.2;
+      bobRip.position.set(_bp.x, -0.16, _bp.z); bobRip.scale.setScalar(s); bobRip.material.opacity = 0.75 * (1 - (s - 0.12) / 0.6);
+      const sag = f.phase === 'wait' ? 0.45 : f.phase === 'cast' ? 0.15 : 0.04, pos = lineGeo.attributes.position;
+      for (let i = 0; i <= LINE_N; i++) {
+        const t = i / LINE_N;
+        pos.setXYZ(i, _tip.x + (_bp.x - _tip.x) * t, _tip.y + (_bp.y + 0.06 - _tip.y) * t - sag * 4 * t * (1 - t), _tip.z + (_bp.z - _tip.z) * t);
+      }
+      pos.needsUpdate = true;
+    }
+    const _sv = new T3.Vector3();
+    function toScreen(px, py, h) { _sv.set(px / 16, h / 16, (py - 4) / 16).project(camera); return { x: (_sv.x + 1) / 2 * G.W, y: (1 - _sv.y) / 2 * G.H }; }
+
     function groundY(st, x, y) { const c = st.grid && st.grid[Math.floor(y / 16)] && st.grid[Math.floor(y / 16)][Math.floor(x / 16)]; return c === '=' ? 0.1 : 0; }
     const DIR_YAW = [0, PI, -PI / 2, PI / 2];
     const LEAN = -0.26; // 角色整體微微朝鏡頭後仰，讓斜俯視時也看得到臉
@@ -906,7 +1002,9 @@
       P.position.set(p.x / 16, groundY(st, p.x, p.y - 4), (p.y - 4) / 16);
       const ud = P.userData; ud.yaw = approachYaw(ud.yaw, DIR_YAW[p.dir], dt * 16);
       P.rotation.y = ud.yaw + (p.spin > 0 ? (1 - p.spin / 0.32) * PI * 4 : 0); P.rotation.x = LEAN;
-      animHero(P, { walk: p.walk, atk: p.atk, t: clock });
+      const fi = st.fishing;
+      animHero(P, { walk: p.walk, atk: p.atk, t: clock, fish: fi && fi.phase, strug: fi && fi.strug });
+      syncFishing(fi, P);
       slashGrp.visible = p.atk > 0.1;
       if (slashGrp.visible) {
         const k = 1 - (p.atk - 0.1) / 0.2;
@@ -993,6 +1091,7 @@
       }
       let obj;
       if (name === 'hero0' || name === 'hero1') { obj = heroModel(+name[4]); obj.rotation.y = 0.35; }
+      else if (name.startsWith('fish_')) { obj = fishModel(name.slice(5)); obj.rotation.set(0.25, 0.3, 0.1); }
       else { obj = pickModel(name); if (!/^heart/.test(name)) obj.rotation.y = name === 'coin' ? 0.5 : 0.4; }
       iconScene.add(obj); obj.updateMatrixWorld(true);
       const box = new T3.Box3().setFromObject(obj), ctr = box.getCenter(new T3.Vector3()), size = box.getSize(new T3.Vector3());
@@ -1010,7 +1109,7 @@
       return (iconCache[name] = out);
     }
 
-    G.r3d = { canvas: renderer.domElement, resize, renderPlay, renderTitle, renderSelect, icon };
+    G.r3d = { canvas: renderer.domElement, resize, renderPlay, renderTitle, renderSelect, icon, toScreen };
     const stageEl = document.getElementById('stage');
     stageEl.insertBefore(renderer.domElement, stageEl.firstChild);
   }

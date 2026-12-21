@@ -17,10 +17,24 @@
     return m;
   }
 
+  // ── 魚種（釣魚系統）──
+  // spot：在哪種水域出現（地圖的 fishSpot）；w：出現權重；val：賣價（0 = 賣不掉）；size：長度範圍（公分）
+  // pow：力氣（越大越難收線）；win：上鉤後可以拉竿的秒數；col：[身體色, 腹部／點綴色]；fin：鰭的顏色
+  G.fish = {
+    crucian: { name: '小鯽魚', spot: 'pond', w: 50, val: 8, size: [8, 16], pow: 0.8, win: 0.8, col: ['#9aa3ad', '#dfe4ea'], fin: '#7d8792' },
+    goldfish: { name: '金魚', spot: 'pond', w: 25, val: 25, size: [6, 12], pow: 0.7, win: 0.6, col: ['#ff8a2a', '#ffd23a'], fin: '#ffb060' },
+    koi: { name: '錦鯉', spot: 'pond', w: 9, val: 90, size: [30, 60], pow: 1.35, win: 0.55, col: ['#f4f4f4', '#e23a2c'], fin: '#f4f4f4', rare: true },
+    sandal: { name: '破草鞋', spot: 'pond', w: 16, val: 0, size: [22, 26], pow: 0.3, win: 0.9, col: ['#c9a86a', '#8a6a3a'] },
+    grass: { name: '草魚', spot: 'river', w: 45, val: 15, size: [30, 60], pow: 1.0, win: 0.75, col: ['#8aa05a', '#e0e0b0'], fin: '#6a8040' },
+    catfish: { name: '大鯰魚', spot: 'river', w: 24, val: 45, size: [50, 110], pow: 1.55, win: 0.65, col: ['#5a5048', '#c8b8a0'], fin: '#463e38' },
+    redscale: { name: '赤鱗鯉', spot: 'river', w: 7, val: 150, size: [40, 85], pow: 1.9, win: 0.5, col: ['#e0402c', '#ffd23a'], fin: '#ffd23a', rare: true },
+    clam: { name: '河蚌', spot: 'river', w: 24, val: 30, size: [8, 15], pow: 0.4, win: 0.9, col: ['#6a7a9a', '#d8e0f0'] }
+  };
+
   G.maps = {
     // ── 樞紐：雲來鎮 ──
     hub: {
-      name: '雲來鎮',
+      name: '雲來鎮', fishSpot: 'pond',
       build() {
         const m = M(40, 30, '.').frame('T');
         m.rect(1, 14, 39, 2, '_').rect(19, 6, 2, 24, '_');
@@ -38,7 +52,8 @@
       ents: [
         { type: 'npc', id: 'tudi', spr: 'elder', x: 21, y: 13 },
         { type: 'npc', id: 'villager', spr: 'villager', x: 11, y: 16 },
-        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河', '西北：彈弓屋'] }
+        { type: 'npc', id: 'fisher', spr: 'fisher', x: 27, y: 20 },
+        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河', '西北：彈弓屋　　東南：釣魚池'] }
       ],
       exits: [
         { x: 39, y: 14, w: 1, h: 2, to: 'forest', tx: 1, ty: 13, dir: 3 },
@@ -92,7 +107,7 @@
 
     // ── 南：赤沙河 ──
     river: {
-      name: '赤沙河',
+      name: '赤沙河', fishSpot: 'river',
       build() {
         const m = M(40, 30, '.').frame('T');
         m.rect(19, 0, 2, 29, '_').rect(1, 11, 38, 1, '_').rect(1, 17, 38, 1, '_');

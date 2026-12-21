@@ -38,6 +38,21 @@
   const ICON_BOX = { coin: [11, -1.5, -1.5], tal: [13, -2.5, -1.5], pill: [12, -2, -1.5], token: [18, -3, -2] };
   function icon(name, x, y) { if (R3) { const z = ICON_BOX[name]; bx.drawImage(R3.icon(name), x + z[1], y + z[2], z[0], z[0]); } else bx.drawImage(spr[name], x, y); }
   function heart(mode, x, y) { if (R3) bx.drawImage(R3.icon('heart' + mode), x - 1, y - 1.5, 11, 11); else bx.drawImage(spr.heart[mode], x, y); }
+  // 魚的圖示：3D 模式是模型拍成的小圖，2D 模式是像素圖；known === false 時畫成剪影（圖鑑裡還沒釣到的魚）
+  const fishSprCache = {}, silCache = {};
+  function fishImg(id) { return R3 ? R3.icon('fish_' + id) : (fishSprCache[id] || (fishSprCache[id] = G.fishSprite(id, G.fish[id]))); }
+  function fishIcon(id, x, y, s, known) {
+    let im = fishImg(id);
+    if (known === false) {
+      const k = (R3 ? '3' : '2') + id;
+      if (!silCache[k]) { const c = G.mk(im.width, im.height), cx = c.getContext('2d'); cx.drawImage(im, 0, 0); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#0c0a1e'; cx.fillRect(0, 0, c.width, c.height); silCache[k] = c; }
+      im = silCache[k];
+    }
+    if (R3) bx.drawImage(im, x, y, s, s);
+    else { const sc = Math.max(1, Math.floor(s / 16)), w = im.width * sc, h = im.height * sc; bx.imageSmoothingEnabled = false; bx.drawImage(im, Math.round(x + (s - w) / 2), Math.round(y + (s - h) / 2), w, h); }
+  }
+  // 世界座標（像素，腳底）＋離地高度（像素）→ 畫面座標（320x200）
+  function toScreen(px, py, h) { return R3 ? R3.toScreen(px, py, h) : { x: px - st.cam.x, y: py - st.cam.y - h }; }
   function rr(x, y, w, h, r) { bx.beginPath(); bx.moveTo(x + r, y); bx.arcTo(x + w, y, x + w, y + h, r); bx.arcTo(x + w, y + h, x, y + h, r); bx.arcTo(x, y + h, x, y, r); bx.arcTo(x, y, x + w, y, r); bx.closePath(); }
   function box(x, y, w, h) {
     if (R3) {
@@ -52,7 +67,7 @@
 
   // ───────────── 輸入 ─────────────
   const down = {}, pressed = {};
-  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'tal', KeyV: 'pill', Escape: 'esc' };
+  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'tal', KeyV: 'pill', KeyF: 'fish', KeyL: 'fish', Escape: 'esc' };
   addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); if (!down[k]) pressed[k] = true; down[k] = true; });
   addEventListener('keyup', e => { const k = KEY[e.code]; if (k) down[k] = false; });
 
@@ -68,7 +83,7 @@
   }
 
   // ───────────── 狀態 ─────────────
-  const st = { mode: 'title', menu: 0, heroSel: 0, p: null, map: null, grid: null, mw: 0, mh: 0, ents: [], cam: { x: 0, y: 0 }, dialog: null, fade: null, flags: {}, freeze: 0, pause: null, slots: null, mini: null, t: 0, toast: null, help: false };
+  const st = { mode: 'title', menu: 0, heroSel: 0, p: null, map: null, grid: null, mw: 0, mh: 0, ents: [], cam: { x: 0, y: 0 }, dialog: null, fade: null, flags: {}, freeze: 0, pause: null, slots: null, mini: null, t: 0, toast: null, help: false, fishing: null, book: false };
   G.st = st;
 
   // 建好每張地圖的底圖，並確保物件與出口落點不會被隨機散佈的樹擋住
@@ -79,7 +94,7 @@
   }
   for (const k in G.maps) for (const ex of G.maps[k].exits) { const d = G.maps[ex.to], c = d.base[ex.ty][ex.tx]; if (tiles[c].solid) d.base[ex.ty][ex.tx] = '.'; }
 
-  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0 }; }
+  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, basket: {} }; }
 
   function spawn(d) {
     const e = Object.assign({}, d, { x: d.x * T + 8, y: d.y * T + 14, flash: 0, kt: 0, kvx: 0, kvy: 0, t: Math.random() * 3 });
@@ -94,7 +109,7 @@
 
   function loadMap(name, tx, ty, dir) {
     const d = G.maps[name];
-    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null;
+    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null; st.fishing = null;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     st.ents = d.ents.map(spawn).filter(e => !e.dead);
@@ -161,7 +176,31 @@
       else if (!f.gateOpen) say(['找到令牌了！快拿去給南邊的石獅看吧。', '元氣已經替你補滿了。'], healAll);
       else say(['赤沙河的水妖會從水裡探頭吐火，等牠探出頭來再打。', '元氣已經替你補滿了。'], healAll);
     },
-    villager() { say(['廣場上的告示牌畫著附近的方位，迷路時可以去看看。', '西北邊那間紅屋頂的是彈弓屋，手癢的話可以去試試身手。']); },
+    villager() { say(['廣場上的告示牌畫著附近的方位，迷路時可以去看看。', '西北邊那間紅屋頂的是彈弓屋，手癢的話可以去試試身手。', '東南邊池塘旁的老漁翁，最愛拉著人聊釣魚了。']); },
+    fisher() {
+      const f = st.flags, p = st.p, kinds = Object.keys(G.fish), n = Object.keys(f.book || {}).length;
+      if (!f.rod) {
+        f.rod = true; sfx(523, 0.1); setTimeout(() => sfx(784, 0.2), 100);
+        say(['老漁翁：小兄弟，看你閒著，要不要試試釣魚？這根舊竹竿送你吧。', '得到了「竹釣竿」！', '面向水邊按 F 拋竿。浮標猛地一沉、頭上冒出「！」時，馬上按 Z 拉竿。', '接著按住 Z 收線。魚一掙扎，線就會繃緊——張力太高要先放開，不然線會斷。', '池塘和南邊的赤沙河住著不一樣的魚。釣到的魚可以拿來賣我。']);
+        return;
+      }
+      const after = () => {
+        if (n >= kinds.length && !f.goldHook) {
+          f.goldHook = true; sfx(523, 0.1); setTimeout(() => sfx(659, 0.1), 100); setTimeout(() => sfx(988, 0.25), 200);
+          say(['這一帶的魚你全都釣過一輪了！老夫佩服。', '這只「金魚鉤」送你。魚比較好上鉤，稀有的魚也更常出現，線也沒那麼容易斷。']);
+        } else {
+          const tips = ['赤沙河的赤鱗鯉力氣奇大，收線要有耐心，牠一掙扎就先放手。', '錦鯉很少見，常常要等上好一陣子才肯咬鉤。', '浮標輕輕抖一下只是魚在試探，別急著拉。', '聽說有人從池塘裡釣起過草鞋，哈哈。'];
+          say([`魚類圖鑑：${n}／${kinds.length} 種。按 Esc 打開選單可以看圖鑑。`, tips[Math.floor(Math.random() * tips.length)]]);
+        }
+      };
+      let cnt = 0, val = 0; for (const k in p.basket) { cnt += p.basket[k]; val += p.basket[k] * G.fish[k].val; }
+      if (!cnt) return after();
+      ask([`魚簍裡有 ${cnt} 條魚，老夫出 ${val} 兩收購，賣不賣？`], yes => {
+        if (!yes) return after();
+        p.money += val; p.basket = {}; sfx(988, 0.06); setTimeout(() => sfx(1319, 0.12), 60);
+        say([`成交！這是 ${val} 兩。`], after);
+      });
+    },
     owner() {
       ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 20 兩。', '玩一次 30 兩，客倌要不要試試？'], yes => {
         if (!yes) return say(['歡迎下次再來。']);
@@ -230,6 +269,7 @@
     const p = st.p; if (p.inv > 0) return;
     p.hp -= n; p.inv = 1.1; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
     sfx(160, 0.18, 'sawtooth', 0.06, -90);
+    if (st.fishing) { if (st.fishing.phase !== 'caught') st.toast = { s: '被打中了，釣線鬆脫了……', t: 2 }; st.fishing = null; }
     if (p.hp <= 0) { p.hp = 0; say(['體力耗盡了……', '回到標題畫面重新來過吧。'], () => startFade(() => { st.mode = 'title'; st.menu = 0; })); }
   }
 
@@ -238,6 +278,7 @@
     const p = st.p, hs = HERO[p.hero];
     if (pressed.esc) { st.pause = { sel: 0 }; sfx(440, 0.05); return; }
     p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); st.freeze = Math.max(0, st.freeze - dt);
+    if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
     if (p.kt > 0) { p.kt -= dt; move(p, p.kvx * dt, p.kvy * dt); }
     else if (p.atk > 0) { p.atk -= dt; }
     else {
@@ -248,6 +289,7 @@
       } else p.walk = 0;
       if (pressed.act) { if (!tryInteract()) attack(); }
       else if (pressed.magic) magic();
+      else if (pressed.fish) startFishing();
       else if (pressed.tal) { if (p.tal > 0) { p.tal--; st.freeze = 3; st.toast = { s: '定身符！妖怪動彈不得', t: 1.5 }; sfx(880, 0.3, 'sine', 0.05, -600); } else sfx(120, 0.08); }
       else if (pressed.pill) { if (p.pill > 0 && p.hp < p.maxHp) { p.pill--; p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.15, 'triangle', 0.05, 300); } else sfx(120, 0.08); }
     }
@@ -259,6 +301,100 @@
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => loadMap(ex.to, ex.tx, ex.ty, ex.dir)); return;
     }
     updateEnts(dt); camTarget(false);
+  }
+
+  // ───────────── 釣魚 ─────────────
+  // 流程：cast（拋竿）→ wait（等浮標下沉，偶爾輕抖是假動作）→ bite（上鉤，限時按 Z）→ reel（按住 Z 收線、看張力）→ caught（展示漁獲）
+  // f.vx / f.vy：浮標所在的地面位置（像素）；f.vh：浮標離水面的高度（像素，負的代表沉下去）。2D、3D 畫面都讀這三個值。
+  function toast(s, t) { st.toast = { s, t: t || 1.8 }; }
+  function startFishing() {
+    const p = st.p, spot = G.maps[st.map].fishSpot, D = DIRS[p.dir];
+    if (!st.flags.rod) { toast('還沒有釣竿。雲來鎮池塘邊的老漁翁好像有多的。', 2.4); sfx(120, 0.08); return; }
+    if (!spot) { toast('這裡沒有能釣魚的地方。'); sfx(120, 0.08); return; }
+    for (const d of [36, 28, 44, 20, 52]) {
+      const x = p.x + D[0] * d, y = p.y - 6 + D[1] * d;
+      if (tileAt(Math.floor(x / T), Math.floor(y / T)) !== '~') continue;
+      st.fishing = { phase: 'cast', t: 0, bx: x, by: y, nib: 0, vx: p.x, vy: p.y, vh: 12 };
+      sfx(600, 0.18, 'triangle', 0.04, -420); return;
+    }
+    toast('要面向水邊才能拋竿。'); sfx(120, 0.08);
+  }
+  function endFishing(msg) { st.fishing = null; toast(msg, 2.2); sfx(260, 0.12, 'triangle', 0.03, -120); }
+  function pickFish() {
+    const spot = G.maps[st.map].fishSpot, gold = st.flags.goldHook, list = Object.keys(G.fish).filter(k => G.fish[k].spot === spot);
+    const w = list.map(k => G.fish[k].w * (gold && G.fish[k].rare ? 1.8 : 1)), tot = w.reduce((a, b) => a + b, 0);
+    let r = Math.random() * tot; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; }
+    return list[0];
+  }
+  function catchFish() {
+    const f = st.fishing, F = G.fish[f.fish], p = st.p, book = st.flags.book || (st.flags.book = {});
+    const size = Math.round(F.size[0] + Math.pow(Math.random(), 1.6) * (F.size[1] - F.size[0]));
+    f.first = !book[f.fish]; f.newRec = !f.first && size > book[f.fish];
+    book[f.fish] = Math.max(book[f.fish] || 0, size);
+    if (F.val > 0) p.basket[f.fish] = (p.basket[f.fish] || 0) + 1;
+    f.phase = 'caught'; f.t = 0; f.size = size;
+    [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 3 ? 0.3 : 0.1, 'square', 0.04), i * 90));
+  }
+  function updateFishing(dt) {
+    const f = st.fishing, p = st.p, gold = st.flags.goldHook, D = DIRS[p.dir];
+    const hit = pressed.act || pressed.fish, hold = down.act || down.fish, moved = down.up || down.down || down.left || down.right;
+    f.t += dt;
+    switch (f.phase) {
+      case 'cast':
+        if (f.t >= 0.45) { f.phase = 'wait'; f.t = 0; f.wait = (gold ? 1.2 : 1.6) + Math.random() * 3.4; sfx(300, 0.08, 'sine', 0.05, -150); }
+        break;
+      case 'wait':
+        if (f.nib > 0) f.nib -= dt;
+        else if (Math.random() < dt * 0.55 && f.t < f.wait - 0.5) { f.nib = 0.3; sfx(500, 0.04, 'sine', 0.025); }
+        if (hit || moved) return endFishing(f.nib > 0 ? '太早拉竿，魚被嚇跑了。' : '收起了釣竿。');
+        if (f.t >= f.wait) {
+          f.phase = 'bite'; f.t = 0; f.fish = pickFish(); f.win = G.fish[f.fish].win * (gold ? 1.5 : 1);
+          sfx(880, 0.06, 'square', 0.05); setTimeout(() => sfx(1175, 0.1, 'square', 0.05), 70);
+        }
+        break;
+      case 'bite':
+        if (hit) { f.phase = 'reel'; f.t = 0; f.prog = 0.3; f.ten = 0.15; f.strug = false; f.sT = 0.8 + Math.random(); sfx(700, 0.1, 'triangle', 0.05, 300); }
+        else if (f.t > f.win) return endFishing('魚跑掉了……浮標一沉就要馬上拉竿！');
+        break;
+      case 'reel': {
+        const P = G.fish[f.fish].pow, name = G.fish[f.fish].name;
+        f.sAge = (f.sAge || 0) + dt;
+        f.sT -= dt;
+        if (f.sT <= 0) {
+          f.strug = !f.strug; f.sAge = 0;
+          f.sT = f.strug ? (0.4 + Math.random() * 0.5) * Math.min(1.4, P) : 1.2 + Math.random() * 1.5;
+          if (f.strug) sfx(200, 0.15, 'sawtooth', 0.035, 80);
+        }
+        if (hold) {
+          f.prog += (f.strug ? 0 : 0.3 / Math.sqrt(P)) * dt;
+          f.ten += (f.strug && f.sAge > 0.2 ? 0.9 : 0.25) * P * (gold ? 0.75 : 1) * dt; // 掙扎剛開始的 0.2 秒是反應時間，張力還不會暴衝
+          f.click = (f.click || 0) + dt; if (f.click > 0.12) { f.click = 0; sfx(1400, 0.015, 'square', 0.015); }
+        } else {
+          f.ten = Math.max(0, f.ten - 0.85 * dt);
+          f.prog -= (f.strug ? 0.07 : 0.04) * P * dt;
+        }
+        if (f.ten >= 1) { sfx(1800, 0.05, 'square', 0.05, -1500); return endFishing(`啪！釣線斷了，${name}逃走了。`); }
+        if (f.prog <= 0) return endFishing(`${name}掙脫了魚鉤……`);
+        if (f.prog >= 1) catchFish();
+        break;
+      }
+      case 'caught':
+        if (f.t > 0.4 && hit) { st.fishing = null; return; }
+        break;
+    }
+    // 浮標的位置與高度（給畫面用）
+    if (f.phase === 'cast') {
+      const k = Math.min(1, f.t / 0.45), ox = p.x + D[0] * 8, oy = p.y - 4 + D[1] * 8;
+      f.vx = ox + (f.bx - ox) * k; f.vy = oy + (f.by - oy) * k; f.vh = Math.sin(k * Math.PI) * 20 + (1 - k) * 14;
+    } else if (f.phase !== 'caught') {
+      const pull = f.phase === 'reel' ? f.prog * 0.35 : 0;
+      f.vx = f.bx + (p.x - f.bx) * pull; f.vy = f.by + (p.y - 6 - f.by) * pull;
+      if (f.phase === 'wait') f.vh = f.nib > 0 ? -2.5 : Math.sin(f.t * 3) * 0.6;
+      else if (f.phase === 'bite') f.vh = -4.5 + Math.sin(f.t * 40) * 0.8;
+      else f.vh = -1 + (Math.random() - 0.5) * (f.strug ? 3 : 1.2);
+      // 收線時浮標不能被拉上岸：停在最後一格水面上
+      if (tileAt(Math.floor(f.vx / T), Math.floor(f.vy / T)) !== '~') { f.vx = f.lx == null ? f.bx : f.lx; f.vy = f.ly == null ? f.by : f.ly; } else { f.lx = f.vx; f.ly = f.vy; }
+    }
   }
 
   function updateEnts(dt) {
@@ -333,11 +469,11 @@
   function readSlot(i) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + i)); } catch (e) { return null; } }
   function writeSlot(i) {
     const p = st.p;
-    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, flags: st.flags })); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
   }
   function loadSlot(i) {
     const s = readSlot(i); if (!s) return false;
-    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill });
+    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill, basket: s.basket || {} });
     loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
   }
   function updateSlots() {
@@ -367,21 +503,22 @@
   }
 
   // ───────────── 暫停選單 ─────────────
-  const PAUSE = ['繼續遊戲', '儲存進度', '回到標題'];
+  const PAUSE = ['繼續遊戲', '釣魚圖鑑', '儲存進度', '回到標題'];
   function updatePause() {
     const pz = st.pause;
-    if (pressed.up) { pz.sel = (pz.sel + 2) % 3; sfx(660, 0.04); } if (pressed.down) { pz.sel = (pz.sel + 1) % 3; sfx(660, 0.04); }
+    const n = PAUSE.length; if (pressed.up) { pz.sel = (pz.sel + n - 1) % n; sfx(660, 0.04); } if (pressed.down) { pz.sel = (pz.sel + 1) % n; sfx(660, 0.04); }
     if (pressed.esc) { st.pause = null; return; }
     if (pressed.act) {
       if (pz.sel === 0) st.pause = null;
-      else if (pz.sel === 1) st.slots = { mode: 'save', sel: 0 };
+      else if (pz.sel === 1) st.book = true;
+      else if (pz.sel === 2) st.slots = { mode: 'save', sel: 0 };
       else { st.pause = null; startFade(() => { st.mode = 'title'; st.menu = 0; }); }
     }
   }
   function drawPause() {
-    bx.fillStyle = 'rgba(8,6,20,0.6)'; bx.fillRect(0, 0, W, H); box(100, 54, 120, 92);
-    text('— 暫停 —', 160, 62, { size: 10, align: 'center', color: '#ffe066' });
-    PAUSE.forEach((s, i) => text((st.pause.sel === i ? '▶ ' : '　') + s, 122, 84 + i * 18, { size: 10, color: st.pause.sel === i ? '#ffe066' : '#fff' }));
+    bx.fillStyle = 'rgba(8,6,20,0.6)'; bx.fillRect(0, 0, W, H); box(100, 46, 120, 108);
+    text('— 暫停 —', 160, 54, { size: 10, align: 'center', color: '#ffe066' });
+    PAUSE.forEach((s, i) => text((st.pause.sel === i ? '▶ ' : '　') + s, 122, 74 + i * 18, { size: 10, color: st.pause.sel === i ? '#ffe066' : '#fff' }));
   }
 
   // ───────────── 標題與選角 ─────────────
@@ -406,9 +543,9 @@
     text('雲來奇譚', 160, 22, { size: 30, align: 'center', color: '#ffe066' });
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
-      box(40, 70, 240, 112);
-      ['方向鍵／WASD：移動', 'Z／空白鍵：攻擊、對話、確定', 'X：法術（消耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'Esc：暫停選單（可儲存進度）'].forEach((s, i) => text(s, 54, 80 + i * 17, { size: 10 }));
-      text('按 Z 返回', 160, 166, { size: 9, align: 'center', color: '#c9c9d8' });
+      box(40, 68, 240, 118);
+      ['方向鍵／WASD：移動', 'Z／空白鍵：攻擊、對話、確定', 'X：法術（消耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
       MENU.forEach((s, i) => text((st.menu === i ? '▶ ' : '　') + s, 116, 108 + i * 18, { size: 11, color: st.menu === i ? '#ffe066' : '#fff' }));
@@ -489,6 +626,21 @@
     if (p.dir !== 1 && !st.mini) weapon();
     if (p.atk > 0.12) bx.drawImage(spr.slash[p.dir], x + D[0] * 13 - 12, y - 7 + D[1] * 13 - 12);
     if (p.spin > 0) { const d = Math.floor(p.spin * 25) % 4, o = [0, 3, 1, 2]; for (let i = 0; i < 2; i++) { const dd = o[(d + i * 2) % 4], E = DIRS[dd]; bx.drawImage(spr.slash[dd], x + E[0] * 17 - 12, y - 7 + E[1] * 17 - 12); } }
+    const fi = st.fishing;
+    if (fi && fi.phase === 'caught') { const im = fishImg(fi.fish); bx.drawImage(im, x - (im.width >> 1), y - 28); }
+    else if (fi) {
+      const tx = x + D[0] * 11 + (D[1] ? 5 : 0), ty = y - 17 + (D[1] > 0 ? 3 : 0);
+      pxLine(x + D[0] * 3 + (D[1] ? 4 : 0), y - 7, tx, ty, '#c9a24a');
+      const fx = Math.round(fi.vx - st.cam.x), fy = Math.round(fi.vy - st.cam.y - fi.vh);
+      pxLine(tx, ty, fx, fy, 'rgba(240,240,240,0.85)');
+      if (fi.phase !== 'cast') { bx.fillStyle = 'rgba(200,230,255,0.7)'; const r = 3 + Math.floor((st.t * (fi.phase === 'wait' ? 3 : 8)) % 3); bx.fillRect(fx - r, Math.round(fi.vy - st.cam.y) + 1, r * 2 + 1, 1); }
+      if (fi.vh > -3) { bx.fillStyle = '#e8402f'; bx.fillRect(fx - 1, fy - 2, 3, 2); bx.fillStyle = '#ffffff'; bx.fillRect(fx - 1, fy, 3, 1); }
+    }
+  }
+  function pxLine(x0, y0, x1, y1, col) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); bx.fillStyle = col;
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx2 = x0 < x1 ? 1 : -1, sy2 = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (let i = 0; i < 400; i++) { bx.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx2; } if (e2 <= dx) { e += dx; y0 += sy2; } }
   }
   function drawHud() {
     const p = st.p;
@@ -502,7 +654,51 @@
     icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
     icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
     icon('coin', 250, 6); text('×' + p.money, 260, 5, { size: 9 });
+    let fishN = 0; for (const k in p.basket) fishN += p.basket[k];
+    if (fishN) { fishIcon('crucian', 247, 15, 13); text('×' + fishN, 260, 17, { size: 9 }); }
     if (st.toast) text(st.toast.s, 160, 32, { size: 11, align: 'center', color: '#ffe066' });
+  }
+  function bar(x, y, w, h, v, col) {
+    bx.fillStyle = '#1a1020'; bx.fillRect(x - 1, y - 1, w + 2, h + 2); bx.fillStyle = '#3a2a4a'; bx.fillRect(x, y, w, h);
+    bx.fillStyle = col; bx.fillRect(x, y, Math.max(0, Math.min(1, v)) * w, h); bx.fillStyle = 'rgba(255,255,255,0.35)'; bx.fillRect(x, y, Math.max(0, Math.min(1, v)) * w, 1);
+  }
+  function drawFishUI() {
+    const f = st.fishing, p = st.p;
+    if (f.phase === 'cast' || f.phase === 'wait') text('靜待浮標下沉……（按 Z 收竿）', 160, 184, { size: 9, align: 'center', color: '#c9e8ff' });
+    else if (f.phase === 'bite') {
+      const s = toScreen(p.x, p.y, 30), big = 16 + Math.abs(Math.sin(st.t * 20)) * 4;
+      text('！', s.x, s.y - big, { size: big, align: 'center', color: '#ff5a3a' });
+      text('上鉤了！快按 Z 拉竿！', 160, 176, { size: 12, align: 'center', color: '#ffe066' });
+    } else if (f.phase === 'reel') {
+      box(70, 150, 180, 44);
+      const tc = f.ten < 0.6 ? '#6ad86a' : f.ten < 0.85 ? '#ffd23a' : (Math.floor(st.t * 12) % 2 ? '#ff4a3a' : '#ff9a8a');
+      text('張力', 80, 156, { size: 9 }); bar(106, 159, 132, 6, f.ten, tc);
+      text('收線', 80, 172, { size: 9 }); bar(106, 175, 132, 6, f.prog, '#5ad0ff');
+      text(f.strug ? '魚在掙扎！先放開 Z！' : '按住 Z 收線', 160, 132, { size: 11, align: 'center', color: f.strug ? '#ff6a5a' : '#ffffff' });
+    } else if (f.phase === 'caught') {
+      const F = G.fish[f.fish];
+      box(56, 130, 208, 62);
+      fishIcon(f.fish, 64, 137, 46);
+      text(`釣到了「${F.name}」！`, 118, 137, { size: 11, color: '#ffe066' });
+      text(`長 ${f.size} 公分　` + (F.val ? `可賣 ${F.val} 兩` : '賣不了錢……'), 118, 153, { size: 9 });
+      if (f.first || f.newRec) text(f.first ? '★ 新種類！已記入圖鑑' : '★ 刷新最大紀錄！', 118, 167, { size: 9, color: '#8dff9a' });
+      if (f.t > 0.4) text('Z 繼續', 254, 179, { size: 8, align: 'right', color: '#c9c9d8' });
+    }
+  }
+  function drawBook() {
+    const book = st.flags.book || {}, kinds = Object.keys(G.fish), n = kinds.filter(k => book[k]).length;
+    bx.fillStyle = 'rgba(8,6,20,0.85)'; bx.fillRect(0, 0, W, H);
+    text(`釣魚圖鑑　${n}／${kinds.length}`, 160, 8, { size: 12, align: 'center', color: '#ffe066' });
+    text('Z／Esc 返回', 312, 10, { size: 8, align: 'right', color: '#c9c9d8' });
+    kinds.forEach((k, i) => {
+      const F = G.fish[k], x = 10 + (i % 4) * 76, y = 28 + Math.floor(i / 4) * 76, cx = x + 36, got = !!book[k];
+      box(x, y, 72, 72);
+      fishIcon(k, cx - 18, y + 5, 36, got);
+      text(got ? F.name : '？？？', cx, y + 42, { size: 9, align: 'center', color: got ? (F.rare ? '#ffd23a' : '#ffffff') : '#8f8fa8' });
+      text(got ? `最大 ${book[k]} 公分` : (F.spot === 'pond' ? '雲來鎮池塘' : '赤沙河'), cx, y + 56, { size: 8, align: 'center', color: '#c9c9d8' });
+    });
+    const status = !st.flags.rod ? '還沒有釣竿：去找雲來鎮池塘邊的老漁翁' : st.flags.goldHook ? '已持有「金魚鉤」' : '全部釣到後，去找老漁翁看看';
+    text(status, 160, 184, { size: 9, align: 'center', color: '#c9e8ff' });
   }
   function drawMini() {
     const m = st.mini, cy = Math.round(st.cam.y);
@@ -518,6 +714,7 @@
     st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; }
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.slots) return updateSlots();
+    if (st.book) { if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
     if (st.mode === 'title') return updateTitle();
     if (st.mode === 'select') return updateSelect();
     if (st.dialog) return updateDialog(dt);
@@ -536,7 +733,7 @@
     else if (st.mode === 'select') drawSelect();
     else {
       if (R3) { if (st.freeze > 0) { bx.fillStyle = 'rgba(120,160,255,0.16)'; bx.fillRect(0, 0, W, H); } } else drawWorld();
-      if (st.mini) drawMini(); drawHud(); if (st.dialog) drawDialog(); if (st.pause) drawPause();
+      if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); }
     }
     if (st.slots) { texts.length = 0; drawSlots(); }
     if (R3) sx.setTransform(1, 0, 0, 1, 0, 0);

@@ -151,7 +151,21 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   G.spr.npc = {
     elder: npc('#e8b923', '#b8322a', true, '#b8322a'),
     villager: npc('#3f6fb5', '#2a1a10', false, '#f4f4f4'),
-    owner: npc('#b8322a', '#1f5e2a', false, '#ffd23a')
+    owner: npc('#b8322a', '#1f5e2a', false, '#ffd23a'),
+    fisher: (() => { const c = npc('#8a6a44', '#d8b060', true, '#3a6a8a'), x = c.getContext('2d'); x.fillStyle = '#d8b060'; x.fillRect(1, 2, 14, 1); x.fillStyle = '#b8904a'; x.fillRect(0, 3, 16, 1); return c; })()
+  };
+  // 魚的像素圖（16x10），魚種資料在 maps.js 的 G.fish，所以用到時才產生
+  G.fishSprite = function (id, F) {
+    return make(16, 10, P => {
+      const [c0, c1] = F.col, fin = F.fin || c0;
+      if (id === 'sandal') { P.r(2, 3, 12, 5, c0); P.r(1, 4, 14, 3, c0); P.r(4, 2, 1, 7, c1); P.r(9, 2, 1, 7, c1); P.r(3, 4, 8, 1, c1); return; }
+      if (id === 'clam') { P.disc(8, 7, 6, c0); P.x.clearRect(0, 8, 16, 2); P.r(2, 7, 12, 1, c1); for (let i = 5; i < 12; i += 3) P.r(i, 3, 1, 4, c1); P.p(8, 8, '#ffffff'); return; }
+      P.r(0, 2, 3, 6, fin); P.r(1, 3, 2, 4, fin);
+      P.r(3, 3, 11, 4, c0); P.r(4, 2, 8, 6, c0); P.r(5, 1, 4, 1, fin); P.r(5, 6, 8, 1, c1); P.r(13, 4, 2, 2, c0);
+      if (id === 'koi') { P.r(6, 2, 3, 2, c1); P.r(10, 4, 2, 2, c1); }
+      if (id === 'catfish') { P.r(14, 6, 2, 1, '#2a2420'); P.r(14, 3, 2, 1, '#2a2420'); }
+      P.p(12, 3, '#ffffff'); P.p(12, 4, '#111111');
+    });
   };
   G.spr.sign = make(16, 16, P => { P.r(7, 9, 2, 6, '#6b4423'); P.r(5, 15, 6, 1, 'rgba(0,0,0,0.28)'); P.r(2, 2, 12, 8, '#c99a62'); P.r(2, 2, 12, 1, '#e8c48c'); P.r(2, 9, 12, 1, '#8a5a2e'); P.r(4, 4, 8, 1, '#6b4423'); P.r(4, 6, 6, 1, '#6b4423'); });
   G.spr.chest = [0, 1].map(open => make(16, 16, P => {
