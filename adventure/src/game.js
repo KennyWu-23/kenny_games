@@ -7,8 +7,8 @@
   const up = G.mk(1, 1), upCtx = up.getContext('2d'); // 放大用的中間畫布：先用整數倍「最近點」放大，再平滑縮到螢幕大小，像素才會清楚又均勻
   const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]]; // 0下 1上 2左 3右
   const HERO = [
-    { name: '孫悟空', speed: 72, desc: '金箍棒橫掃，按住舉棍集氣放開迴旋斬。法術：旋風棍' },
-    { name: '小龍女', speed: 84, desc: '身手輕快。法術：水龍彈（遠距離）' }
+    { name: '孫悟空', speed: 72, desc: '金箍棒橫掃，按住集氣放開迴旋斬，範圍大' },
+    { name: '小龍女', speed: 84, desc: '身手輕快，集氣快、迴旋斬出招快' }
   ];
   const SAVE_KEY = 'kenny_games_adventure_slot';
 
@@ -101,7 +101,7 @@
   }
   for (const k in G.maps) for (const ex of G.maps[k].exits) { const d = G.maps[ex.to], c = d.base[ex.ty][ex.tx]; if (tiles[c].solid) d.base[ex.ty][ex.tx] = '.'; }
 
-  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, basket: {} }; }
+  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, basket: {} }; }
 
   function spawn(d) {
     const e = Object.assign({}, d, { x: d.x * T + 8, y: d.y * T + 14, flash: 0, kt: 0, kvx: 0, kvy: 0, t: Math.random() * 3 });
@@ -266,7 +266,13 @@
     for (const e of st.ents) if (e.enemy && Math.abs(e.x - cx) < 13 && Math.abs(e.y - 7 - cy) < 13) damage(e, 1, p.x, p.y);
     for (const [ox, oy] of [[0, 0], [-7, -7], [7, -7], [-7, 7], [7, 7]]) cutAt(cx + ox, cy + oy);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
+    // 悟空的飛行月牙：體力 5 顆心（含）以上時，揮棍會往前射出一道月牙，撞牆才消失；畫面上最多同時 2 道
+    if (p.hero === 0 && p.hp >= CRESCENT_HP && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
+      st.ents.push({ type: 'shot', kind: 'crescent', friendly: true, dmg: 1, dir: p.dir, x: p.x + D[0] * 10, y: p.y - 7 + D[1] * 10, vx: D[0] * 230, vy: D[1] * 230, life: 1.6, t: 0 });
+      sfx(1100, 0.12, 'triangle', 0.03, -600);
+    }
   }
+  const CRESCENT_HP = 10; // 體力以半顆心為單位，10 = 5 顆心
   // ── 集氣旋轉斬：按住攻擊鍵集氣（可以邊走邊轉身），集滿後放開，月牙繞身一圈 ──
   // 悟空：把棍子舉過頭頂集氣，棍尖發金光；集得比較久、轉得比較慢，但範圍比較大。小龍女：手前青光，出招快
   const CHARGE = [0.9, 0.75], WHIRL = [0.4, 0.24], WHIRL_R = [34, 30];
@@ -293,11 +299,17 @@
       if (canStand(p, p.x + ox, p.y + oy) && canStand(p, p.x + ox + dx, p.y + oy + dy)) { move(p, dx ? 0 : s * step, dx ? s * step : 0); return; }
     }
   }
-  function magic() {
-    const p = st.p; if (p.mp < 25) { sfx(120, 0.08); return; }
-    p.mp -= 25;
-    if (p.hero === 0) { p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, e.y - 7 - (p.y - 7)) < 32) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); }
-    else { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); }
+  // ── X 鍵：使用畫面上方中間框框裡的道具 ──
+  // 身上沒有裝備道具時，X 完全沒有作用，也不扣法力；只有會消耗法力的道具才會扣
+  // （目前這兩樣還沒有放到地圖上，之後決定在哪裡拿到；開發用 ?item=whirl 可以直接帶著）
+  const ITEMS = {
+    whirl: { name: '旋風棍', mp: 25, use(p) { p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, e.y - 7 - (p.y - 7)) < 32) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
+    water: { name: '水龍珠', mp: 25, use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } }
+  };
+  function useItem() {
+    const p = st.p, it = ITEMS[p.item]; if (!it) return; // 沒有道具：什麼事都不會發生
+    if (it.mp) { if (p.mp < it.mp) { sfx(120, 0.08); return; } p.mp -= it.mp; }
+    it.use(p);
   }
   function hurt(n, fromX, fromY) {
     const p = st.p; if (p.inv > 0) return;
@@ -328,7 +340,7 @@
         p.walk += dt * 8;
       } else p.walk = 0;
       if (pressed.act) { if (!tryInteract()) attack(); }
-      else if (pressed.magic) magic();
+      else if (pressed.magic) useItem();
       else if (pressed.fish) startFishing();
       else if (pressed.tal) { if (p.tal > 0) { p.tal--; st.freeze = 3; st.toast = { s: '定身符！妖怪動彈不得', t: 1.5 }; sfx(880, 0.3, 'sine', 0.05, -600); } else sfx(120, 0.08); }
       else if (pressed.pill) { if (p.pill > 0 && p.hp < p.maxHp) { p.pill--; p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.15, 'triangle', 0.05, 300); } else sfx(120, 0.08); }
@@ -456,8 +468,13 @@
       }
       if (e.type === 'shot') {
         e.x += e.vx * dt; e.y += e.vy * dt; e.life -= dt;
-        if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; continue; }
-        if (e.friendly) { for (const o of st.ents) if (o.enemy && !o.dead && Math.abs(o.x - e.x) < 9 && Math.abs(o.y - 7 - e.y) < 10 && !(o.type === 'turret' && !o.up)) { damage(o, 2, e.x - e.vx, e.y - e.vy); e.dead = true; break; } }
+        if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if (e.kind === 'crescent' && e.life > 0) fx_(e.x, e.y, 'spark'); continue; }
+        if (e.friendly) {
+          for (const o of st.ents) if (o.enemy && !o.dead && Math.abs(o.x - e.x) < 9 && Math.abs(o.y - 7 - e.y) < 10 && !(o.type === 'turret' && !o.up)) {
+            if (e.kind === 'crescent' && o.flash > 0) continue; // 剛被棍子打到的敵人，月牙直接穿過去，不會白白消失
+            damage(o, e.dmg || 2, e.x - e.vx, e.y - e.vy); e.dead = true; break;
+          }
+        }
         else if (Math.abs(e.x - p.x) < 6 && Math.abs(e.y - (p.y - 7)) < 8) { e.dead = true; hurt(1, e.x - e.vx, e.y - e.vy); }
         continue;
       }
@@ -509,11 +526,11 @@
   function readSlot(i) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + i)); } catch (e) { return null; } }
   function writeSlot(i) {
     const p = st.p;
-    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, item: p.item, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
   }
   function loadSlot(i) {
     const s = readSlot(i); if (!s) return false;
-    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill, basket: s.basket || {} });
+    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill, item: s.item || null, basket: s.basket || {} });
     loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
   }
   function updateSlots() {
@@ -585,7 +602,7 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：法術（消耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
       text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
@@ -619,7 +636,8 @@
     text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
     bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
     box(134, 3, 20, 20);
-    if (st.flags.token) icon('token', 138, 6);
+    if (ITEMS[p.item]) text(ITEMS[p.item].name[0], 144, 7, { size: 11, align: 'center', color: '#ffe066' }); // 裝備中的道具（還沒畫圖示，先用字代替）
+    else if (st.flags.token) icon('token', 138, 6);
     icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
     icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
     icon('coin', 250, 6); text('×' + p.money, 260, 5, { size: 9 });
@@ -719,6 +737,7 @@
     st.p = newPlayer(+q.get('hero') || 0); st.p.mp = 100; if (q.get('flags')) q.get('flags').split(',').forEach(f => st.flags[f] = true);
     loadMap(q.get('map'), +(q.get('x') || (ex ? ex.tx : 2)), +(q.get('y') || (ex ? ex.ty : 2)), 0); st.mode = 'play';
     if (q.get('atk')) { st.p.dir = +q.get('atk') - 1; st.p.atk = 0.3; }
+    if (q.get('item')) st.p.item = q.get('item');
     if (q.get('mini')) startMini();
     if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24 }; st.book = true; }
   } else if (q.get('mode')) st.mode = q.get('mode');

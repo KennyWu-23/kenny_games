@@ -407,14 +407,18 @@
     return a.canvas();
   });
   const CRESCENT = [crescents('#ffe066', '#ff9a20', 29), crescents('#8af4ff', '#3aa8e8', 26)]; // 依角色：0 悟空、1 小龍女
-  // 悟空集氣時把棍子直直舉過頭頂（畫在身體後面，只露出頭上那一截）
-  function raisedStaff(x, top, bot) {
-    for (let yy = top; yy <= bot; yy++) {
-      ctx.fillStyle = 'rgba(20,10,30,0.6)'; ctx.fillRect(x - 1, yy, 4, 1);
-      ctx.fillStyle = yy < top + 3 || yy > bot - 3 ? '#ffd23a' : '#c8302a'; ctx.fillRect(x, yy, 2, 1);
+  // 悟空的飛行月牙：凸面朝前的白色月牙，內緣帶金色；依上下左右 4 個方向各畫一張
+  const CRESCENT_SHOT = [0, 1, 2, 3].map(dir => {
+    const a = new Art(26, 26);
+    for (let j = 0; j < 26; j++) for (let i = 0; i < 26; i++) {
+      const u = i - 12.5, v = j - 12.5; let p, q;
+      if (dir === 3) { p = u; q = v; } else if (dir === 2) { p = -u; q = v; } else if (dir === 0) { p = v; q = u; } else { p = -v; q = u; }
+      const d1 = Math.hypot(p + 2, q), d2 = Math.hypot(p + 7.5, q * 0.92);
+      if (d1 > 11 || d2 <= 11) continue;
+      a.px(i, j, rgb(d1 > 9.6 ? '#ffffff' : d2 > 12.6 ? '#fff6cf' : '#ffd23a')); // 外緣白、中間淡黃、內緣金
     }
-    ctx.fillStyle = 'rgba(20,10,30,0.6)'; ctx.fillRect(x, top - 1, 2, 1);
-  }
+    return a.outline(0.55).canvas();
+  });
   // 集氣的光點：未集滿是小小的閃光，集滿後變大、外圈多一圈光環；兩格交替閃爍
   // 依角色：0 悟空（棍尖的金光）、1 小龍女（手前的青光）
   const GLOW = [['#ffe066', '#ff9a20'], ['#8af4ff', '#3aa8e8']].map(([C1, C2]) => [0, 1].map(full => [0, 1].map(f => {
@@ -601,7 +605,10 @@
       case 'ghost': { const im = S.ghost[Math.floor(e.t * 4) % 2]; ctx.globalAlpha = 0.9; put(im, im.width >> 1, im.height + 2 - Math.round(Math.sin(e.t * 4) * 2)); ctx.globalAlpha = 1; break; }
       case 'archer': { const im = S.archer[e.face < 0 ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
       case 'turret': { const row = st.grid[Math.floor(e.y / G.T)], wet = row && '~='.includes(row[Math.floor(e.x / G.T)]), im = (wet ? S.turretW : S.turret)[e.up ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
-      case 'shot': { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
+      case 'shot': if (e.kind === 'crescent') { // 飛行月牙：後面拖一道淡淡的殘影
+        const im = CRESCENT_SHOT[e.dir], tx = Math.round(e.vx * K * 0.03), ty = Math.round(e.vy * K * 0.03);
+        ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
+      } { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
       case 'pick': if (e.life > 2 || Math.floor(e.t * 10) % 2) { const im = S[e.kind]; put(im, im.width >> 1, im.height + Math.round(Math.abs(Math.sin(e.t * 5)) * 3)); } break;
       case 'fx': drawFx(e, x, y); break;
     }
@@ -620,9 +627,11 @@
   function drawPlayer(st, x, y, camX, camY) {
     const p = st.p; if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;
     const D = DIRS[p.dir], atk = p.atk > 0, f = atk ? 1 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
+    // 集氣：小龍女的光點拿在手前方；悟空把棍子往面向的方向伸出去拿著，光點在棍尖。面向上時都畫在身體後面
+    const charging = p.chg && p.atk <= 0;
+    const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 7) : 0), hy = y - 11, len = p.hero === 0 ? 22 : 18;
     const weapon = () => {
-      if (!atk) return;
-      const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 7) : 0), hy = y - 11, len = p.hero === 0 ? 22 : 18;
+      if (!atk && !(charging && p.hero === 0)) return;
       for (let i = 0; i < len; i++) {
         const px = hx + D[0] * i, py = hy + D[1] * i;
         ctx.fillStyle = p.hero === 0 ? (i > len - 4 || i < 3 ? '#ffd23a' : '#c8302a') : (i < 5 ? '#ffd23a' : i === len - 1 ? '#ffffff' : '#d8e4f0');
@@ -633,21 +642,15 @@
     let wA = null, show = p.dir;
     if (p.whirl > 0) { wA = p.whirlA - (1 - p.whirl / p.whirlMax) * Math.PI * 2; const q = ((Math.round(wA / (Math.PI / 2)) % 4) + 4) % 4; show = [3, 0, 2, 1][q]; }
     const im2 = G.spr.hero[p.hero][show][wA === null ? f : 1];
-    // 集氣：小龍女的光點拿在手前方（面向上時在身體後面）；悟空把棍子舉過頭頂，光點在棍尖
-    const charging = p.chg && p.atk <= 0;
     const glow = () => {
       if (!charging || p.chargeK <= 0.15) return;
-      const g = GLOW[p.hero][p.chargeK >= 1 ? 1 : 0][Math.floor(st.t * 20) % 2], o = p.hero === 0 ? [[0, -52], [0, -52], [-2, -52], [2, -52]][p.dir] : [[3, -7], [-3, -20], [-12, -12], [12, -12]][p.dir];
-      ctx.drawImage(g, x + o[0] - 7, y + o[1] - 7);
+      const g = GLOW[p.hero][p.chargeK >= 1 ? 1 : 0][Math.floor(st.t * 20) % 2];
+      if (p.hero === 0) ctx.drawImage(g, hx + D[0] * (len + 1) + (D[1] ? 1 : 0) - 7, hy + D[1] * (len + 1) + (D[0] ? 1 : 0) - 7);
+      else { const o = [[3, -7], [-3, -20], [-12, -12], [12, -12]][p.dir]; ctx.drawImage(g, x + o[0] - 7, y + o[1] - 7); }
     };
-    const staffX = x - 1 + [0, 0, -2, 2][p.dir];
-    if (charging && p.hero === 0) raisedStaff(staffX, y - 50, y - 24);
-    const glowBehind = p.dir === 1 || p.hero === 0;
-    if (p.dir === 1) weapon();
-    if (glowBehind) glow();
+    if (p.dir === 1) { weapon(); glow(); }
     ctx.drawImage(im2, x - ax, y - ay);
-    if (p.dir !== 1) weapon();
-    if (!glowBehind) glow();
+    if (p.dir !== 1) { weapon(); glow(); }
     if (wA !== null) {
       const C = CRESCENT[p.hero], idx = ((Math.round(wA / (Math.PI * 2) * 16) % 16) + 16) % 16, prev = (idx + 1) % 16;
       ctx.globalAlpha = 0.35; ctx.drawImage(C[prev], x - 32, y - 14 - 32); ctx.globalAlpha = 1;
