@@ -127,7 +127,8 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
 // ───────────── 地圖圖塊（只有碰撞等屬性；長相由 world.js 依圖塊代號畫） ─────────────
 (function () {
   const t = (ch, o) => { G.tiles[ch] = Object.assign({ solid: false, shot: false }, o); };
-  t('.'); t('_'); t('P'); t('F'); t('k'); t('s'); t('S'); t('^'); t('u'); t('=');
+  t('.'); t('_'); t('P'); t('F'); t('k'); t('s'); t('S'); t('^'); t('u'); t('='); t('h');
+  for (const c of 'nNq') t(c, { solid: true, shot: true, door: true }); // 迷宮的門：n 小鑰匙門、N 魔王大門、q 關上的柵門（h 是打開的柵門）
   t('~', { solid: true, water: true });
   for (const c of '#TYBHRWwGoX') t(c, { solid: true, shot: true });
   t('D', { shot: true });
@@ -451,6 +452,46 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     fill(a, C.red, (x, y) => !(y > 17 && Math.abs(x + 0.5 - 9) > 20 - y), 1, 0, 16, 20, { lift: 0 });
     fill(a, C.gold, (x, y) => !(y > 15 && Math.abs(x + 0.5 - 9) > 17.5 - y), 3, 2, 14, 17, { lift: 0.08 });
     const r = C.red[1]; a.rect(8, 4, 2, 11, r); a.rect(5, 6, 8, 1, r); a.rect(5, 10, 8, 1, r); a.rect(6, 13, 6, 1, r);
+    return a.outline(0.3).canvas();
+  })();
+  // ── 迷宮用：小鑰匙、大鑰匙、罐子 ──
+  G.spr.key = (() => { // 小鑰匙 10x16：圓環握柄＋鑰匙齒
+    const a = new Art(10, 16);
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 10; x++) { const d = Math.hypot(x + 0.5 - 5, y + 0.5 - 3.5); if (d < 3.6 && d > 1.6) a.px(x, y, pick(C.gold, 0.75 - y * 0.06 - (x > 5 ? 0.15 : 0), x, y)); }
+    for (let y = 7; y < 15; y++) { a.px(4, y, C.gold[3]); a.px(5, y, C.gold[1]); }
+    a.rect(6, 11, 2, 1, C.gold[2]); a.rect(6, 13, 3, 1, C.gold[2]); a.px(6, 14, C.gold[1]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.bigkey = (() => { // 大鑰匙 14x22：大圓環中間嵌紅寶石
+    const a = new Art(14, 22);
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot(x + 0.5 - 7, y + 0.5 - 5.5); if (d < 5.6 && d > 2.4) a.px(x, y, pick(C.gold, 0.8 - y * 0.05 - (x > 7 ? 0.15 : 0), x, y)); }
+    a.ball(7, 5.5, 2.2, 2.2, C.red, { lift: 0.2 }); a.px(6, 4, rgb('#ffd0c8'));
+    for (let y = 11; y < 21; y++) { a.px(6, y, C.gold[3]); a.px(7, y, C.gold[2]); a.px(8, y, C.gold[1]); }
+    a.rect(9, 14, 3, 2, C.gold[2]); a.rect(9, 17, 4, 2, C.gold[2]); a.px(9, 19, C.gold[1]); a.rect(5, 11, 5, 1, C.gold[4]);
+    return a.outline(0.3).canvas();
+  })();
+  // 罐子 20x20：[0] 藍罐（打得破）、[1] 灰罐（打不破）
+  G.spr.pot = [['#3a72c8', '#e8eef8'], ['#7c7a86', '#bcbac4']].map(([body, rim]) => {
+    const a = new Art(20, 20), B = ramp(body, 5, 0.4), R = ramp(rim, 3, 0.2);
+    a.ball(10, 12.5, 8, 6.8, B, { lift: 0.08 });
+    for (let x = 5; x <= 14; x++) { a.px(x, 4, R[2]); a.px(x, 5, R[1]); } a.rect(6, 6, 8, 1, B[0]); a.rect(7, 3, 6, 1, R[1]);
+    for (let x = 4; x <= 15; x++) if (a.has(x, 11)) a.px(x, 11, B[x < 9 ? 4 : 3]);
+    for (let x = 4; x <= 15; x++) if (a.has(x, 13)) a.px(x, 13, B[1]);
+    a.px(6, 9, rgb('#ffffff')); a.px(6, 10, R[2]); a.px(7, 8, R[2]);
+    return a.outline(0.3).canvas();
+  });
+  // 道具框的圖示：旋風棍（繞著旋風的金箍棍）、水龍珠（裡面有一道浪的藍珠）
+  G.spr.itemWhirl = (() => {
+    const a = new Art(16, 18);
+    for (let i = 0; i < 15; i++) { const x = 2 + i * 0.8 | 0, y = 16 - i; a.px(x, y, i < 3 || i > 11 ? C.gold[3] : C.red[2]); a.px(x + 1, y, i < 3 || i > 11 ? C.gold[1] : C.red[1]); }
+    for (let k = 0; k < 26; k++) { const t = k / 26 * Math.PI * 3.2, r = 2 + k * 0.22, x = Math.round(8 + Math.cos(t) * r), y = Math.round(9 + Math.sin(t) * r * 0.7); a.px(x, y, rgb(k < 9 ? '#ffffff' : k < 18 ? '#bdf6ff' : '#5ec8f0')); }
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.itemWater = (() => {
+    const a = new Art(16, 16);
+    a.ball(8, 8, 6.6, 6.6, C.bolt, { lift: 0.12 });
+    for (let x = 3; x <= 12; x++) { const y = Math.round(9 + Math.sin(x * 0.9) * 1.4); if (a.has(x, y)) a.px(x, y, rgb('#d8f4ff')); }
+    a.px(5, 4, rgb('#ffffff')); a.px(6, 4, rgb('#ffffff')); a.px(5, 5, rgb('#d8f4ff'));
     return a.outline(0.3).canvas();
   })();
   // 彈弓小遊戲的燈籠靶 18x21

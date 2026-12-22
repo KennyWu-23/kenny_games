@@ -21,12 +21,12 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水
-  const MAT = c => '_X'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~='.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwS'.includes(c) ? 6 : 1;
+  const MAT = c => '_X'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~='.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwShnNq'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2;
 
-  function buildGround(grid, mw, mh) {
+  function buildGround(grid, mw, mh, indoor) {
     const w = mw * AT, h = mh * AT, mat = new Uint8Array(w * h);
-    const tileMat = (tx, ty) => MAT(grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)]);
+    const tileMat = (tx, ty) => { const m = MAT(grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)]); return indoor && m === 1 ? 6 : m; }; // 室內：物件底下一律是石地板
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
       let m = tileMat(px / AT | 0, py / AT | 0);
       if (NATURAL(m)) { // 草地和沙地的交界做成彎彎曲曲的自然邊緣
@@ -445,7 +445,7 @@
   function mapOf(name) {
     if (maps[name]) return maps[name];
     const d = G.maps[name], grid = d.base, mw = d.w, mh = d.h;
-    const g = buildGround(grid, mw, mh); bakeRaised(g.art, grid, mw, mh);
+    const g = buildGround(grid, mw, mh, d.indoor); bakeRaised(g.art, grid, mw, mh);
     // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
     const foam = [0, 1].map(f => {
       const a = new Art(g.w, g.h);
@@ -470,6 +470,44 @@
     return (maps[name] = { ground: g.art.canvas(), mat: g.mat, foam, houses, mw, mh });
   }
 
+  // 迷宮的門（寬兩格）：n 上鎖的木門（掛金鎖）、N 魔王大門（紅漆金釘）、q 關上的鐵柵
+  // 先畫橫的（嵌在上下牆裡），左右牆上的門把橫的那張轉 90 度
+  function door(kind, vertical) {
+    const W = 48, H = 28, a = new Art(W, H), dark = rgb('#160e14');
+    for (let y = 5; y < H; y++) for (let x = 5; x < W - 5; x++) {
+      if (kind === 'n') { // 木板門：每片木板一個色階，兩道鐵條、鉚釘
+        const pl = (x - 5) % 6, v = 0.52 + (hash2((x - 5) / 6 | 0, 0, 81) - 0.5) * 0.25 - (y - 5) / 23 * 0.22;
+        a.px(x, y, pl === 0 ? PAL.wood[0] : pick(PAL.wood, v + (pl === 1 ? 0.12 : 0), x, y));
+        if (y === 9 || y === 22) a.px(x, y, PAL.rock[1]); else if (y === 10 || y === 23) a.px(x, y, PAL.rock[0]);
+        if ((y === 9 || y === 22) && pl === 3) a.px(x, y, PAL.rock[4]);
+      } else if (kind === 'N') { // 魔王大門：紅漆雙開門，滿滿的金色門釘
+        const v = 0.55 - (y - 5) / 23 * 0.25 - (x > 23 ? 0.08 : 0);
+        a.px(x, y, x === 23 || x === 24 ? dark : pick(PAL.red, v, x, y));
+        if ((x - 8) % 6 === 0 && (y - 8) % 5 === 0 && Math.abs(x - 23.5) > 7) { a.px(x, y, PAL.gold[3]); a.px(x + 1, y, PAL.gold[1]); }
+      } else { // 鐵柵：後面是暗的，前面一根根鐵條，底下有尖刺
+        a.px(x, y, dark);
+        const bx = (x - 5) % 5;
+        if (bx === 2 || bx === 3) a.px(x, y, pick(PAL.rock, (bx === 2 ? 0.75 : 0.45) - (y - 5) / 23 * 0.3, x, y));
+        if (y === 13 || y === 14) a.px(x, y, PAL.rock[y === 13 ? 3 : 1]);
+      }
+    }
+    // 石門框：上面的門楣、左右的門柱
+    a.slab(0, 0, W, 5, PAL.stone, { lift: 0.2 }); a.slab(0, 4, 5, H - 4, PAL.stone, { lift: 0.08 }); a.slab(W - 5, 4, 5, H - 4, PAL.stone, { lift: -0.12 });
+    if (kind === 'n') { // 金鎖
+      for (let y = 9; y < 14; y++) for (let x = 20; x < 28; x++) { const d = Math.hypot(x + 0.5 - 24, y + 0.5 - 13.5); if (d < 3.8 && d > 2.2) a.px(x, y, PAL.rock[3]); }
+      a.slab(20, 13, 8, 8, PAL.gold, { lift: 0.15 }); a.rect(23, 15, 2, 2, dark); a.px(23, 17, dark); a.px(24, 17, dark); a.px(23, 18, dark);
+    } else if (kind === 'N') { // 中間的金色圓紋＋大鎖孔
+      for (let y = 8; y < 26; y++) for (let x = 14; x < 34; x++) { const d = Math.hypot(x + 0.5 - 24, y + 0.5 - 16.5); if (d < 7.5) a.px(x, y, pick(PAL.gold, 0.75 - d / 7.5 * 0.4 - (y - 8) / 18 * 0.2, x, y)); if (d < 4.4 && d > 3.4) a.px(x, y, PAL.red[1]); }
+      a.rect(23, 14, 2, 3, dark); a.rect(22, 17, 4, 2, dark);
+      a.slab(5, 5, W - 10, 2, PAL.gold, { lift: 0.1 });
+    }
+    a.outline(0.3);
+    if (!vertical) return a.canvas();
+    const b = new Art(H, W); // 轉 90 度：門楣在左邊（靠牆那側）
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = (x * H + y) * 4; for (let k = 0; k < 4; k++) b.d[j + k] = a.d[i + k]; }
+    return b.canvas();
+  }
+
   // 圖塊代號 → 要畫的物件 [圖, 錨點x, 錨點y, 影子半徑x, 影子半徑y]
   function objAt(c, tx, ty, at) {
     const v = hash2(tx, ty, 77);
@@ -484,6 +522,10 @@
       case 'X': { const f = at(tx - 1, ty) === 'X' ? -2 : at(tx + 1, ty) === 'X' ? 2 : 0; return [once('lion' + f, () => lion(f)), 15, 32, 13, 4]; }
       case 'B': return [once('bamboo' + (v * 3 | 0), () => bamboo(90 + (v * 3 | 0))), 17, 76, 12, 3];
       case 'c': return [once('counter', counter), 13, 23, 0, 0];
+      case 'n': case 'N': case 'q': { // 門寬兩格：只在第一格（最左或最上那格）畫整扇門
+        if (at(tx - 1, ty) === c || at(tx + 1, ty) === c) { if (at(tx - 1, ty) === c) return null; return [once('door' + c, () => door(c, false)), 12, 25, 0, 0]; }
+        if (at(tx, ty - 1) === c) return null; return [once('doorV' + c, () => door(c, true)), 14, 21, 0, 0];
+      }
     }
     return null;
   }
@@ -557,6 +599,7 @@
       list.push({ y: (hs.y1 + 1) * AT - 2, img: hs.img, x, yy: y, sh: null });
     }
     for (const e of st.ents) {
+      if (e.hidden) continue; // 還沒出現的寶箱（清房後才出現）
       const ex = A(e.x), ey = A(e.y);
       if (ex < camX - 40 || ex > camX + VW + 40 || ey < camY - 20 || ey > camY + VH + 60) continue;
       list.push({ y: e.type === 'fx' ? 1e9 : ey, e, ex, ey });
@@ -566,7 +609,7 @@
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
@@ -602,6 +645,7 @@
       case 'npc': { const im = S.npc[e.spr][Math.floor(e.t * 1.6) % 2]; put(im, 14, im.height - 1); break; }
       case 'sign': put(once('sign', sign), 13, 29); break;
       case 'chest': { const im = S.chest[e.open ? 1 : 0]; put(im, im.width >> 1, im.height - 2); break; }
+      case 'pot': { const im = S.pot[e.grey ? 1 : 0]; put(im, 10, im.height - 2); break; }
       case 'ghost': { const im = S.ghost[Math.floor(e.t * 4) % 2]; ctx.globalAlpha = 0.9; put(im, im.width >> 1, im.height + 2 - Math.round(Math.sin(e.t * 4) * 2)); ctx.globalAlpha = 1; break; }
       case 'archer': { const im = S.archer[e.face < 0 ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
       case 'turret': { const row = st.grid[Math.floor(e.y / G.T)], wet = row && '~='.includes(row[Math.floor(e.x / G.T)]), im = (wet ? S.turretW : S.turret)[e.up ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
@@ -616,6 +660,11 @@
   function drawFx(e, x, y) {
     const k = e.t / 0.45;
     if (e.kind === 'puff') { ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, r = 4 + k * 14, s = Math.max(1, 7 - k * 6) | 0; ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y + Math.sin(a) * r - s / 2 - k * 9), s, s); } }
+    else if (e.kind === 'shard') { // 罐子碎片：藍白色的碎片往外噴，再往下掉
+      const cols = ['#3a72c8', '#e8eef8', '#2a4c90', '#7aa4e0'];
+      for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = 3 + k * (12 + (i % 3) * 4); ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 1 - k * 0.6; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.7 + k * k * 16), i % 2 ? 3 : 2, 2); }
+      ctx.globalAlpha = 1;
+    }
     else if (e.kind === 'spark') { ctx.fillStyle = '#fff6c0'; for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 3 + k * 15; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } }
     else { const cols = ['#4c9a48', '#7cc060', '#2f6a34']; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 3 + k * 18; ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + k * k * 12), 3, 2); } }
   }
@@ -639,7 +688,7 @@
       }
     };
     // 旋轉斬：月牙繞身一圈（逆時針），角色跟著轉向
-    let wA = null, show = p.dir;
+    let wA = null, show = st.hold ? 0 : p.dir; // 舉起寶物時面向畫面
     if (p.whirl > 0) { wA = p.whirlA - (1 - p.whirl / p.whirlMax) * Math.PI * 2; const q = ((Math.round(wA / (Math.PI / 2)) % 4) + 4) % 4; show = [3, 0, 2, 1][q]; }
     const im2 = G.spr.hero[p.hero][show][wA === null ? f : 1];
     const glow = () => {
@@ -658,6 +707,13 @@
     }
     if (p.atk > 0.12) ctx.drawImage(SLASH[p.dir], x + D[0] * 20 - 20, y - 11 + D[1] * 20 - 20);
     if (p.spin > 0) { const d = Math.floor(p.spin * 25) % 4, o = [0, 3, 1, 2]; for (let i = 0; i < 2; i++) { const dd = o[(d + i * 2) % 4], E = DIRS[dd]; ctx.drawImage(SLASH[dd], x + E[0] * 25 - 20, y - 11 + E[1] * 25 - 20); } }
+    if (st.hold && G.spr[st.hold]) { // 打開寶箱：把拿到的東西高高舉過頭頂，後面一圈光
+      const im = G.spr[st.hold], hx = x - (im.width >> 1), hy = y - 40 - im.height, r = 13 + Math.sin(st.t * 6) * 1.5;
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, hy + im.height / 2, 0, x, hy + im.height / 2, r); g.addColorStop(0, 'rgba(255,230,140,0.55)'); g.addColorStop(1, 'rgba(255,200,80,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, hy + im.height / 2 - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(im, hx, hy);
+    }
     const fi = st.fishing;
     if (fi && fi.phase === 'caught') { const fim = G.fishImg(fi.fish); ctx.drawImage(fim, x - (fim.width >> 1), y - 50 + Math.round(Math.sin(st.t * 4))); }
     else if (fi) {

@@ -101,29 +101,91 @@
   }
   for (const k in G.maps) for (const ex of G.maps[k].exits) { const d = G.maps[ex.to], c = d.base[ex.ty][ex.tx]; if (tiles[c].solid) d.base[ex.ty][ex.tx] = '.'; }
 
-  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, basket: {} }; }
+  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, items: [], basket: {} }; }
+
+  // ───────────── 迷宮的房間 ─────────────
+  // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
+  // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1 };
+  const dun = () => !!(st.map && G.maps[st.map].dungeon);
+  const roomAt = (px, py) => ({ rx: Math.floor(px / (RW * T)), ry: Math.floor((py - 5) / (RH * T)) });
+  const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
+  const rkey = r => r.rx + ',' + r.ry;
+  const clrFlag = r => 'clr_' + st.map + '_' + rkey(r);
+  const roomCam = r => ({ x: r.rx * RW * T, y: r.ry * RH * T - (H - RH * T) }); // 房間往下貼齊畫面底部：最上面那排牆頂躲在 HUD 底下，上牆的門才看得到
+  const roomHasEnemies = r => G.maps[st.map].ents.some(d => ENEMY[d.type] && rkey(roomOfDef(d)) === rkey(r));
 
   function spawn(d) {
     const e = Object.assign({}, d, { x: d.x * T + 8, y: d.y * T + 14, flash: 0, kt: 0, kvx: 0, kvy: 0, t: Math.random() * 3 });
     if (d.type === 'ghost') Object.assign(e, { hp: 2, enemy: true, ghost: true, wx: 0, wy: 0, wt: 0 });
     if (d.type === 'archer') Object.assign(e, { hp: 2, enemy: true, face: -1, cd: 1 });
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
-    if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest') e.solid = true;
-    if (d.type === 'chest') e.open = !!st.flags[d.id];
+    if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
+    if (d.type === 'pot') e.pot = true;
+    if (d.type === 'chest') { e.open = !!st.flags[d.id]; if (d.clear && !e.open && !st.flags[clrFlag(roomOfDef(d))]) e.hidden = true; } // 清房寶箱：清房前看不到
     if (d.type === 'pick') { e.life = 9999; if (st.flags['pk_' + st.map + d.x + '_' + d.y]) e.dead = true; e.pid = 'pk_' + st.map + d.x + '_' + d.y; }
+    if (e.enemy && G.maps[st.map].dungeon) { // 迷宮裡的妖怪記住自己是哪個房間的；鬼魂不能穿牆飄到別的房間
+      const r = roomOfDef(d); e.room = rkey(r);
+      e.bounds = [(r.rx * RW + 1) * T + 6, (r.ry * RH + 2) * T + 10, (r.rx * RW + RW - 1) * T - 6, (r.ry * RH + RH - 1) * T - 2];
+    }
     return e;
   }
 
   function loadMap(name, tx, ty, dir) {
     const d = G.maps[name];
-    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null; st.fishing = null;
+    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null; st.fishing = null; st.slide = null; st.room = null;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
-    st.ents = d.ents.map(spawn).filter(e => !e.dead);
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
+    st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
     const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0;
+    if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); }
     camTarget(true); st.toast = { s: d.name, t: 2.2 };
   }
+  // 進入房間：清掉別的房間的妖怪和掉落物，放出這個房間的妖怪；還沒清房的話，柵門關上
+  function enterRoom() {
+    const r = st.room, k = rkey(r);
+    st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
+    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) st.ents.push(spawn(d));
+    if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
+  }
+  // 房間裡的柵門：close = true 關上（h→q），false 打開（q→h）；回傳有沒有柵門
+  function setShutters(r, close) {
+    let any = false;
+    for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) {
+      const c = tileAt(x, y);
+      if (close && c === 'h') { st.grid[y][x] = 'q'; any = true; }
+      if (!close && c === 'q') { st.grid[y][x] = 'h'; fx_(x * T + 8, y * T + 8, 'puff'); any = true; }
+    }
+    return any;
+  }
+  // 清房：房裡的妖怪全部打倒 → 柵門打開、清房寶箱出現（記在 flags，之後再進來妖怪會重生，但門和寶箱不會再關回去）
+  function checkClear() {
+    const r = st.room; if (!r || st.flags[clrFlag(r)] || !roomHasEnemies(r) || st.ents.some(e => e.enemy && !e.dead)) return;
+    st.flags[clrFlag(r)] = true;
+    const opened = setShutters(r, false); let chest = false;
+    for (const e of st.ents) if (e.type === 'chest' && e.hidden && rkey(roomAt(e.x, e.y)) === rkey(r)) { e.hidden = false; chest = true; fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); }
+    if (chest) { [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 3 ? 0.3 : 0.1, 'triangle', 0.045), i * 110)); toast('寶箱出現了！'); }
+    else if (opened) { sfx(523, 0.1, 'triangle', 0.04); setTimeout(() => sfx(784, 0.18, 'triangle', 0.04), 100); }
+  }
+  // 換房間：畫面花 0.45 秒滑到隔壁房間，主角同時走過門口，停在新房間的地板上
+  function startSlide(r) {
+    const p = st.p, o = st.room; let x1 = p.x, y1 = p.y;
+    if (r.rx > o.rx) x1 = (r.rx * RW + 1) * T + 8; else if (r.rx < o.rx) x1 = (r.rx * RW + RW - 2) * T + 8;
+    else if (r.ry > o.ry) y1 = (r.ry * RH + 2) * T + 14; else y1 = (r.ry * RH + RH - 2) * T + 14;
+    st.slide = { t: 0, c0: { x: st.cam.x, y: st.cam.y }, c1: roomCam(r), p0: { x: p.x, y: p.y }, p1: { x: x1, y: y1 } };
+    st.room = r; p.atk = 0; p.kt = 0; p.whirl = 0; p.spin = 0; stopCharge(p);
+    st.ents = st.ents.filter(e => e.type !== 'shot' && e.type !== 'fx');
+  }
+  function updateSlide(dt) {
+    const s = st.slide, p = st.p; s.t = Math.min(1, s.t + dt / 0.45);
+    const k = s.t < 0.5 ? 2 * s.t * s.t : 1 - 2 * (1 - s.t) * (1 - s.t);
+    st.cam.x = s.c0.x + (s.c1.x - s.c0.x) * k; st.cam.y = s.c0.y + (s.c1.y - s.c0.y) * k;
+    p.x = s.p0.x + (s.p1.x - s.p0.x) * s.t; p.y = s.p0.y + (s.p1.y - s.p0.y) * s.t; p.walk += dt * 8;
+    if (s.t >= 1) { st.slide = null; enterRoom(); }
+  }
   function camTarget(snap) {
+    if (dun() && st.room) { if (!st.slide) { const c = roomCam(st.room); st.cam.x = c.x; st.cam.y = c.y; } return; }
     const p = st.p, mw = st.mw * T, mh = st.mh * T;
     const tx = mw <= W ? (mw - W) / 2 : Math.max(0, Math.min(mw - W, p.x - W / 2));
     const ty = mh <= H ? (mh - H) / 2 : Math.max(0, Math.min(mh - H, p.y - 8 - H / 2));
@@ -136,9 +198,9 @@
   function solidPx(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].solid; }
   function shotBlocked(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].shot; }
   function canStand(e, x, y) {
-    if (e.ghost) return x > 10 && y > 20 && x < st.mw * T - 10 && y < st.mh * T - 4;
+    if (e.ghost) { const b = e.bounds; return b ? x > b[0] && y > b[1] && x < b[2] && y < b[3] : x > 10 && y > 20 && x < st.mw * T - 10 && y < st.mh * T - 4; }
     if (solidPx(x - 4, y - 6) || solidPx(x + 4, y - 6) || solidPx(x - 4, y - 1) || solidPx(x + 4, y - 1)) return false;
-    for (const o of st.ents) if (o.solid && o !== e && Math.abs(x - o.x) < 11 && Math.abs(y - o.y) < 8) return false;
+    for (const o of st.ents) if (o.solid && !o.hidden && o !== e && Math.abs(x - o.x) < 11 && Math.abs(y - o.y) < 8) return false;
     return true;
   }
   function move(e, dx, dy) { let m = false; if (dx && canStand(e, e.x + dx, e.y)) { e.x += dx; m = true; } if (dy && canStand(e, e.x, e.y + dy)) { e.y += dy; m = true; } return m; }
@@ -178,8 +240,8 @@
   const TALK = {
     tudi() {
       const f = st.flags;
-      if (!f.met) { f.met = true; say(['我是此地的土地公。南邊赤沙河有水妖作亂，通往河岸的路已經被石獅封住了。', '要讓石獅讓路，得出示我的令牌——可惜令牌被遊魂偷走，藏在東邊迷霧竹林的草叢底下。', '用你的兵器把草叢劈開找找看。來，老夫先替你補滿元氣！'], healAll); }
-      else if (!f.token) say(['令牌藏在東邊迷霧竹林的草叢底下，把草叢劈開找找看。', '元氣已經替你補滿了。'], healAll);
+      if (!f.met) { f.met = true; say(['我是此地的土地公。南邊赤沙河有水妖作亂，通往河岸的路已經被石獅封住了。', '要讓石獅讓路，得出示我的令牌——可惜令牌被遊魂偷走，藏進了東邊迷霧竹林底下的地窖深處。', '地窖的入口就在竹林茂密的草叢底下，用你的兵器把草叢劈開找找看。來，老夫先替你補滿元氣！'], healAll); }
+      else if (!f.token) say(['令牌藏在迷霧竹林底下的地窖深處。地窖的入口在竹林的草叢底下，把草叢劈開找找看。', '地窖裡的門大多上了鎖，鑰匙說不定就在妖怪身邊或罐子裡。', '元氣已經替你補滿了。'], healAll);
       else if (!f.gateOpen) say(['找到令牌了！快拿去給南邊的石獅看吧。', '元氣已經替你補滿了。'], healAll);
       else say(['赤沙河的水妖會從水裡探頭吐火，等牠探出頭來再打。', '元氣已經替你補滿了。'], healAll);
     },
@@ -216,19 +278,55 @@
       });
     }
   };
+  // 拿到東西：主角把它舉過頭頂（圖是 spr[name]），對話結束後放下
+  function hold(name, pages) { st.hold = name; say(pages, () => { st.hold = null; }); }
+  function giveItem(id) { const p = st.p; if (!p.items.includes(id)) p.items.push(id); if (!p.item) p.item = id; }
   function openChest(e) {
-    e.open = true; st.flags[e.id] = true; sfx(523, 0.1); setTimeout(() => sfx(784, 0.2), 100);
-    if (e.item === 'token') { st.flags.token = true; say(['得到了「土地公令牌」！', '拿去給雲來鎮南邊的石獅看看吧。']); }
-    if (e.item === 'heart') { st.p.maxHp += 2; st.p.hp = st.p.maxHp; say(['得到了「蟠桃」！體力上限增加一顆心。']); }
+    const f = st.flags, kk = 'keys_' + st.map;
+    e.open = true; f[e.id] = true; sfx(523, 0.1); setTimeout(() => sfx(784, 0.2), 100);
+    if (e.item === 'token') { f.token = true; hold('token', ['得到了「土地公令牌」！', '拿去給雲來鎮南邊的石獅看看吧。']); }
+    if (e.item === 'heart') { st.p.maxHp += 2; st.p.hp = st.p.maxHp; hold('hpick', ['得到了「蟠桃」！體力上限增加一顆心。']); }
+    if (e.item === 'key') { f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！', '可以打開這座迷宮裡一扇上了鎖的門。']); }
+    if (e.item === 'bigkey') { f['bk_' + st.map] = true; hold('bigkey', ['得到了「大鑰匙」！', '可以打開這座迷宮深處的大門。']); }
+    if (ITEMS[e.item]) { const it = ITEMS[e.item]; giveItem(e.item); hold(it.icon, [`得到了「${it.name}」！`, it.desc, '按 Esc 打開選單，在「道具」裡可以切換要裝備的道具。']); }
   }
+  // ── 迷宮的門 ──
+  // 面前是上鎖的門：有鑰匙就打開（小鑰匙用掉一把；大鑰匙不會用掉）。quiet：走路撞到門時，提示訊息不要一直重複
+  function tryDoor(quiet) {
+    const p = st.p, D = DIRS[p.dir], tx = Math.floor((p.x + D[0] * 10) / T), ty = Math.floor((p.y - 4 + D[1] * 10) / T), c = tileAt(tx, ty), f = st.flags, kk = 'keys_' + st.map;
+    if (c !== 'n' && c !== 'N') return false;
+    if (c === 'n' && (f[kk] || 0) > 0) { f[kk]--; openDoor(tx, ty, c); }
+    else if (c === 'N' && f['bk_' + st.map]) openDoor(tx, ty, c);
+    else { const msg = c === 'n' ? '門上了鎖，需要一把小鑰匙。' : '好氣派的大門……要用「大鑰匙」才打得開。'; if (!quiet || !st.toast || st.toast.s !== msg) toast(msg); if (!quiet) sfx(120, 0.08); }
+    return true;
+  }
+  function openDoor(tx, ty, c) {
+    const todo = [[tx, ty]];
+    while (todo.length) { // 把相連的同一扇門（寬兩格）一起打開
+      const [x, y] = todo.pop(); if (tileAt(x, y) !== c) continue;
+      st.grid[y][x] = 'k'; st.flags['dr_' + st.map + '_' + x + '_' + y] = true; fx_(x * T + 8, y * T + 10, 'puff');
+      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    sfx(1200, 0.05, 'square', 0.04); setTimeout(() => sfx(900, 0.06, 'square', 0.04), 70); setTimeout(() => sfx(180, 0.35, 'sawtooth', 0.04, -60), 150);
+    toast(c === 'N' ? '大門緩緩打開了……' : '門打開了！');
+  }
+  // ── 罐子：藍罐一打就破（可能掉東西，有的藏著鑰匙），灰罐打不破 ──
+  function breakPot(o) {
+    if (o.grey) { if (!o.tink || st.t - o.tink > 0.3) { o.tink = st.t; sfx(1500, 0.04, 'square', 0.03, -400); fx_(o.x, o.y - 8, 'spark'); } return; }
+    o.dead = true; fx_(o.x, o.y - 6, 'shard'); sfx(620, 0.07, 'square', 0.04, -450); setTimeout(() => sfx(360, 0.08, 'triangle', 0.035, -150), 50);
+    if (o.key && !st.flags['pk_' + o.key]) st.ents.push({ type: 'pick', kind: 'key', x: o.x, y: o.y, life: 99999, t: 0, pid: 'pk_' + o.key });
+    else drop(o.x, o.y, false);
+  }
+  function hitPots(cx, cy, r, round) { for (const o of st.ents) if (o.pot && !o.dead && (round ? Math.hypot(o.x - cx, o.y - 7 - cy) < r : Math.abs(o.x - cx) < r && Math.abs(o.y - 7 - cy) < r)) breakPot(o); }
   function tryInteract() {
     const p = st.p, D = DIRS[p.dir], fx = p.x + D[0] * 14, fy = p.y - 4 + D[1] * 14;
     for (const o of st.ents) {
-      if (!o.solid || Math.abs(fx - o.x) > 11 || Math.abs(fy - (o.y - 4)) > 11) continue;
+      if (!o.solid || o.hidden || Math.abs(fx - o.x) > 11 || Math.abs(fy - (o.y - 4)) > 11) continue;
       if (o.type === 'npc') { TALK[o.id](); return true; }
       if (o.type === 'sign') { say([o.text.join('\n')]); return true; }
       if (o.type === 'chest') { if (o.open) return false; openChest(o); return true; }
     }
+    if (tryDoor(false)) return true;
     if (tileAt(Math.floor(fx / T), Math.floor(fy / T)) === 'X') {
       if (st.flags.token) { say(['令牌發出金光——石獅緩緩讓開了！'], () => { st.flags.gateOpen = true; for (let y = 0; y < st.mh; y++) for (let x = 0; x < st.mw; x++) if (st.grid[y][x] === 'X') { st.grid[y][x] = '_'; fx_(x * T + 8, y * T + 10, 'puff'); } sfx(196, 0.4, 'sawtooth', 0.05, -100); }); }
       else say(['石獅擋住了去路，瞪著你一動也不動。', '似乎需要土地公的令牌才能通過。']);
@@ -265,6 +363,7 @@
     p.atk = 0.3; sfx(700, 0.07, 'triangle', 0.04, -400);
     for (const e of st.ents) if (e.enemy && Math.abs(e.x - cx) < 13 && Math.abs(e.y - 7 - cy) < 13) damage(e, 1, p.x, p.y);
     for (const [ox, oy] of [[0, 0], [-7, -7], [7, -7], [-7, 7], [7, 7]]) cutAt(cx + ox, cy + oy);
+    hitPots(cx, cy, 13);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
     // 悟空的飛行月牙：體力 5 顆心（含）以上時，揮棍會往前射出一道月牙，撞牆才消失；畫面上最多同時 2 道
     if (p.hero === 0 && p.hp >= CRESCENT_HP && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
@@ -289,6 +388,7 @@
     if (h === 0) { sfx(260, 0.36, 'sawtooth', 0.04, 420); setTimeout(() => sfx(620, 0.16, 'triangle', 0.03, -250), 160); }
     else { sfx(420, 0.22, 'sawtooth', 0.035, 700); setTimeout(() => sfx(900, 0.12, 'triangle', 0.03, -300), 90); }
     for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, (e.y - 7) - (p.y - 7)) < WHIRL_R[h]) damage(e, 2, p.x, p.y);
+    hitPots(p.x, p.y - 7, WHIRL_R[h], true);
     for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
   }
   // 卡在轉角時，自動往旁邊滑一點，讓角色順著牆角繞過去
@@ -303,11 +403,11 @@
   // 身上沒有裝備道具時，X 完全沒有作用，也不扣法力；只有會消耗法力的道具才會扣
   // （目前這兩樣還沒有放到地圖上，之後決定在哪裡拿到；開發用 ?item=whirl 可以直接帶著）
   const ITEMS = {
-    whirl: { name: '旋風棍', mp: 25, use(p) { p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, e.y - 7 - (p.y - 7)) < 32) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
-    water: { name: '水龍珠', mp: 25, use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } }
+    whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 X 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, e.y - 7 - (p.y - 7)) < 32) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
+    water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 X 使用：往前射出一顆水彈。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } }
   };
   function useItem() {
-    const p = st.p, it = ITEMS[p.item]; if (!it) return; // 沒有道具：什麼事都不會發生
+    const p = st.p, it = ITEMS[p.item]; if (!it || !p.items.includes(p.item)) return; // 沒有道具：什麼事都不會發生
     if (it.mp) { if (p.mp < it.mp) { sfx(120, 0.08); return; } p.mp -= it.mp; }
     it.use(p);
   }
@@ -324,6 +424,7 @@
     const p = st.p, hs = HERO[p.hero];
     if (pressed.esc) { st.pause = { sel: 0 }; sfx(440, 0.05); return; }
     p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); st.freeze = Math.max(0, st.freeze - dt);
+    if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
     if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
     updateCharge(p, dt);
     if (p.kt > 0) { p.kt -= dt; move(p, p.kvx * dt, p.kvy * dt); }
@@ -336,7 +437,7 @@
         const want = []; if (dy > 0) want.push(0); if (dy < 0) want.push(1); if (dx < 0) want.push(2); if (dx > 0) want.push(3);
         if (!want.includes(p.dir)) p.dir = dx ? (dx < 0 ? 2 : 3) : (dy > 0 ? 0 : 1);
         const k = (dx && dy ? 0.7071 : 1) * hs.speed * (p.chg ? 0.85 : 1) * dt;
-        if (!move(p, dx * k, dy * k) && !(dx && dy)) nudge(p, dx * k, dy * k);
+        if (!move(p, dx * k, dy * k) && !(dx && dy) && !tryDoor(true)) nudge(p, dx * k, dy * k); // 撞到上鎖的門：有鑰匙就打開
         p.walk += dt * 8;
       } else p.walk = 0;
       if (pressed.act) { if (!tryInteract()) attack(); }
@@ -345,6 +446,8 @@
       else if (pressed.tal) { if (p.tal > 0) { p.tal--; st.freeze = 3; st.toast = { s: '定身符！妖怪動彈不得', t: 1.5 }; sfx(880, 0.3, 'sine', 0.05, -600); } else sfx(120, 0.08); }
       else if (pressed.pill) { if (p.pill > 0 && p.hp < p.maxHp) { p.pill--; p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.15, 'triangle', 0.05, 300); } else sfx(120, 0.08); }
     }
+    // 迷宮：走出房門就換房間
+    if (dun() && st.room) { const r = roomAt(p.x, p.y); if (r.rx !== st.room.rx || r.ry !== st.room.ry) { startSlide(r); return; } }
     // 出口
     const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
     for (const ex of G.maps[st.map].exits) {
@@ -352,7 +455,7 @@
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => loadMap(ex.to, ex.tx, ex.ty, ex.dir)); return;
     }
-    updateEnts(dt); camTarget(false);
+    updateEnts(dt); if (dun()) checkClear(); camTarget(false);
   }
 
   // ───────────── 釣魚 ─────────────
@@ -463,6 +566,7 @@
           if (e.kind === 'tal') { p.tal++; sfx(784, 0.1); }
           if (e.kind === 'pill') { p.pill++; sfx(784, 0.1); }
           if (e.kind === 'orb') { p.mp = Math.min(100, p.mp + 25); sfx(880, 0.12, 'sine', 0.05, 300); }
+          if (e.kind === 'key') { const kk = 'keys_' + st.map; st.flags[kk] = (st.flags[kk] || 0) + 1; toast('得到了一把小鑰匙！'); [784, 988, 1319].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80)); }
         }
         continue;
       }
@@ -470,6 +574,8 @@
         e.x += e.vx * dt; e.y += e.vy * dt; e.life -= dt;
         if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if (e.kind === 'crescent' && e.life > 0) fx_(e.x, e.y, 'spark'); continue; }
         if (e.friendly) {
+          for (const o of st.ents) if (o.pot && !o.dead && Math.abs(o.x - e.x) < 8 && Math.abs(o.y - 7 - e.y) < 9) { breakPot(o); e.dead = true; break; }
+          if (e.dead) continue;
           for (const o of st.ents) if (o.enemy && !o.dead && Math.abs(o.x - e.x) < 9 && Math.abs(o.y - 7 - e.y) < 10 && !(o.type === 'turret' && !o.up)) {
             if (e.kind === 'crescent' && o.flash > 0) continue; // 剛被棍子打到的敵人，月牙直接穿過去，不會白白消失
             damage(o, e.dmg || 2, e.x - e.vx, e.y - e.vy); e.dead = true; break;
@@ -526,11 +632,11 @@
   function readSlot(i) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + i)); } catch (e) { return null; } }
   function writeSlot(i) {
     const p = st.p;
-    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, item: p.item, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, item: p.item, items: p.items, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
   }
   function loadSlot(i) {
     const s = readSlot(i); if (!s) return false;
-    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill, item: s.item || null, basket: s.basket || {} });
+    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill, item: s.item || null, items: s.items || (s.item ? [s.item] : []), basket: s.basket || {} });
     loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
   }
   function updateSlots() {
@@ -560,22 +666,47 @@
   }
 
   // ───────────── 暫停選單 ─────────────
-  const PAUSE = ['繼續遊戲', '釣魚圖鑑', '儲存進度', '回到標題'];
+  const PAUSE = ['繼續遊戲', '道具', '釣魚圖鑑', '儲存進度', '回到標題'];
   function updatePause() {
-    const pz = st.pause;
-    const n = PAUSE.length; if (pressed.up) { pz.sel = (pz.sel + n - 1) % n; sfx(660, 0.04); } if (pressed.down) { pz.sel = (pz.sel + 1) % n; sfx(660, 0.04); }
+    const pz = st.pause, p = st.p;
+    if (pz.items) { // 道具清單：選一個裝到 X 鍵
+      const n = p.items.length;
+      if (n && pressed.up) { pz.items.sel = (pz.items.sel + n - 1) % n; sfx(660, 0.04); } if (n && pressed.down) { pz.items.sel = (pz.items.sel + 1) % n; sfx(660, 0.04); }
+      if (pressed.esc) { pz.items = null; sfx(440, 0.05); }
+      else if (pressed.act) { if (n) { p.item = p.items[pz.items.sel]; sfx(784, 0.08); setTimeout(() => sfx(1047, 0.1), 60); } else { pz.items = null; sfx(440, 0.05); } }
+      return;
+    }
+    const n = PAUSE.length; if (pressed.up) { pz.sel = (pz.sel + n - 1) % n; pz.msg = null; sfx(660, 0.04); } if (pressed.down) { pz.sel = (pz.sel + 1) % n; pz.msg = null; sfx(660, 0.04); }
     if (pressed.esc) { st.pause = null; return; }
     if (pressed.act) {
       if (pz.sel === 0) st.pause = null;
-      else if (pz.sel === 1) st.book = true;
-      else if (pz.sel === 2) st.slots = { mode: 'save', sel: 0 };
+      else if (pz.sel === 1) { pz.items = { sel: Math.max(0, p.items.indexOf(p.item)) }; sfx(660, 0.04); }
+      else if (pz.sel === 2) st.book = true;
+      else if (pz.sel === 3) { if (dun()) { pz.msg = '在此無法存檔！'; sfx(120, 0.1); } else st.slots = { mode: 'save', sel: 0 }; } // 迷宮裡不能存檔（原作規則）
       else { st.pause = null; startFade(() => { st.mode = 'title'; st.menu = 0; }); }
     }
   }
   function drawPause() {
-    bx.fillStyle = 'rgba(8,6,20,0.6)'; bx.fillRect(0, 0, W, H); box(100, 46, 120, 108);
-    text('— 暫停 —', 160, 54, { size: 10, align: 'center', color: '#ffe066' });
-    PAUSE.forEach((s, i) => text((st.pause.sel === i ? '▶ ' : '　') + s, 122, 74 + i * 18, { size: 10, color: st.pause.sel === i ? '#ffe066' : '#fff' }));
+    const pz = st.pause, p = st.p;
+    bx.fillStyle = 'rgba(8,6,20,0.6)'; bx.fillRect(0, 0, W, H);
+    if (pz.items) {
+      box(64, 34, 192, 132);
+      text('— 道具 —', 160, 42, { size: 10, align: 'center', color: '#ffe066' });
+      if (!p.items.length) text('還沒有道具', 160, 90, { size: 10, align: 'center', color: '#8f8fa8' });
+      p.items.forEach((id, i) => {
+        const it = ITEMS[id], y = 60 + i * 24, on = pz.items.sel === i;
+        if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(70, y - 3, 180, 22); }
+        const im = spr[it.icon]; pxImg(im, 84 - im.width / G.K / 2, y + 8 - im.height / G.K / 2);
+        text(it.name + (p.item === id ? '（裝備中）' : ''), 100, y, { size: 10, color: on ? '#ffe066' : '#fff' });
+        text(it.mp ? `每次消耗法力 ${it.mp}` : '不消耗法力', 100, y + 11, { size: 7, color: '#c9c9d8' });
+      });
+      text(p.items.length ? 'Z 裝備到 X 鍵　Esc 返回' : 'Z／Esc 返回', 160, 152, { size: 8, align: 'center', color: '#c9c9d8' });
+      return;
+    }
+    box(100, 40, 120, 124);
+    text('— 暫停 —', 160, 48, { size: 10, align: 'center', color: '#ffe066' });
+    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 66 + i * 18, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
+    if (pz.msg) text(pz.msg, 160, 170, { size: 10, align: 'center', color: '#ff9a8a' });
   }
 
   // ───────────── 標題與選角 ─────────────
@@ -602,7 +733,7 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
       text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
@@ -636,14 +767,18 @@
     text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
     bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
     box(134, 3, 20, 20);
-    if (ITEMS[p.item]) text(ITEMS[p.item].name[0], 144, 7, { size: 11, align: 'center', color: '#ffe066' }); // 裝備中的道具（還沒畫圖示，先用字代替）
+    if (ITEMS[p.item] && p.items.includes(p.item)) { const im = spr[ITEMS[p.item].icon]; pxImg(im, 144 - im.width / G.K / 2, 13 - im.height / G.K / 2); } // 裝備中的道具
     else if (st.flags.token) icon('token', 138, 6);
+    if (dun()) { // 迷宮裡：小鑰匙數量、有沒有大鑰匙
+      icon('key', 167, 16); text('×' + (st.flags['keys_' + st.map] || 0), 176, 16, { size: 9 });
+      if (st.flags['bk_' + st.map]) icon('bigkey', 194, 14);
+    }
     icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
     icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
     icon('coin', 250, 6); text('×' + p.money, 260, 5, { size: 9 });
     let fishN = 0; for (const k in p.basket) fishN += p.basket[k];
     if (fishN) { fishIcon('crucian', 247, 15, 13); text('×' + fishN, 260, 17, { size: 9 }); }
-    if (st.toast) text(st.toast.s, 160, 32, { size: 11, align: 'center', color: '#ffe066' });
+    if (st.toast && !st.pause) text(st.toast.s, 160, 32, { size: 11, align: 'center', color: '#ffe066' });
   }
   function bar(x, y, w, h, v, col) {
     bx.fillStyle = '#1a1020'; bx.fillRect(x - 1, y - 1, w + 2, h + 2); bx.fillStyle = '#3a2a4a'; bx.fillRect(x, y, w, h);
@@ -737,7 +872,9 @@
     st.p = newPlayer(+q.get('hero') || 0); st.p.mp = 100; if (q.get('flags')) q.get('flags').split(',').forEach(f => st.flags[f] = true);
     loadMap(q.get('map'), +(q.get('x') || (ex ? ex.tx : 2)), +(q.get('y') || (ex ? ex.ty : 2)), 0); st.mode = 'play';
     if (q.get('atk')) { st.p.dir = +q.get('atk') - 1; st.p.atk = 0.3; }
-    if (q.get('item')) st.p.item = q.get('item');
+    if (q.get('item')) q.get('item').split(',').forEach(giveItem);
+    if (q.get('skey')) st.flags['keys_' + st.map] = +q.get('skey');
+    if (q.get('bk')) st.flags['bk_' + st.map] = true;
     if (q.get('mini')) startMini();
     if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24 }; st.book = true; }
   } else if (q.get('mode')) st.mode = q.get('mode');

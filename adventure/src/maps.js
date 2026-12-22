@@ -17,6 +17,31 @@
     return m;
   }
 
+  // ── 迷宮：由一格格「房間」拼成，每個房間 20x12 格，剛好一個畫面 ──
+  // 房間內：第 0、1 列是上牆（看得到牆面），第 11 列是下牆，第 0、19 行是左右牆；地板是 x 1～18、y 2～10
+  // 房間之間用「通道」相連：通道會把兩個房間之間的牆打通（上下通道寬 2 格、在 x 9～10；左右通道高 2 格、在 y 6～7）
+  // 通道上可以放門：n 小鑰匙門、N 魔王大門、h 柵門（進房間會關上，打倒房間裡所有妖怪才打開）；門算在 room 參數那個房間
+  const RW = 20, RH = 12;
+  G.ROOM = { w: RW, h: RH };
+  function Dungeon(cols, rows) {
+    const m = M(cols * RW, rows * RH, 'w');
+    m.room = (rx, ry) => m.rect(rx * RW + 1, ry * RH + 2, RW - 2, RH - 3, 'k');
+    m.at = (rx, ry, x, y, c) => m.put(rx * RW + x, ry * RH + y, c);
+    m.box = (rx, ry, x, y, w, h, c) => m.rect(rx * RW + x, ry * RH + y, w, h, c);
+    m.door = (rx, ry, side, c) => {
+      const X = rx * RW, Y = ry * RH, cells = [];
+      if (side === 'up') for (const x of [9, 10]) cells.push([X + x, Y + 1, 1], [X + x, Y], [X + x, Y - 1]);
+      if (side === 'down') for (const x of [9, 10]) cells.push([X + x, Y + 11, 1], [X + x, Y + 12], [X + x, Y + 13]);
+      if (side === 'left') for (const y of [6, 7]) cells.push([X, Y + y, 1], [X - 1, Y + y]);
+      if (side === 'right') for (const y of [6, 7]) cells.push([X + 19, Y + y, 1], [X + 20, Y + y]);
+      for (const [x, y, own] of cells) m.put(x, y, own && c ? c : 'k');
+      return m;
+    };
+    return m;
+  }
+  // 迷宮裡的物件座標用「房間＋房間內座標」寫，比較好讀：R(rx, ry, x, y, 其他屬性)
+  const R = (rx, ry, x, y, o) => Object.assign({ x: rx * RW + x, y: ry * RH + y }, o);
+
   // ── 魚種（釣魚系統）──
   // spot：在哪種水域出現（地圖的 fishSpot）；w：出現權重；val：賣價（0 = 賣不掉）；size：長度範圍（公分）
   // pow：力氣（越大越難收線）；win：上鉤後可以拉竿的秒數；col：[身體色, 腹部／點綴色]；fin：鰭的顏色
@@ -81,20 +106,75 @@
       ],
       exits: [
         { x: 0, y: 13, w: 1, h: 2, to: 'hub', tx: 38, ty: 14, dir: 2 },
-        { x: 34, y: 21, w: 1, h: 1, to: 'cellar', tx: 10, ty: 8, dir: 1, tile: 'S' }
+        { x: 34, y: 21, w: 1, h: 1, to: 'cellar', tx: 30, ty: 32, dir: 1, tile: 'S' }
       ]
     },
 
-    // ── 竹林地窖 ──
+    // ── 第 1 座迷宮：竹林地窖（3x3 的房間格，用了 8 間）──
+    //   (0,0) 大鑰匙房   (1,0) 魔王房（大門）  (2,0) 寶物房（旋風棍）
+    //   (0,1) 西廂       (1,1) 中央大廳        (2,1) 東廂
+    //   (0,2) 遊魂房     (1,2) 入口            (2,2) 罐子房
+    // 流程：遊魂房清房得小鑰匙①、罐子房打破藍罐得小鑰匙② → 大廳兩側的鎖門 → 西邊拿大鑰匙、東邊拿旋風棍 → 大廳北邊的魔王大門
     cellar: {
-      name: '竹林地窖', indoor: true,
-      build() { return M(20, 12, 'k').frame('w').rect(1, 1, 18, 1, 'w').put(10, 10, 'u').put(4, 5, 'w').put(15, 5, 'w').put(4, 8, 'w').put(15, 8, 'w'); },
+      name: '竹林地窖', indoor: true, dungeon: true,
+      build() {
+        const m = Dungeon(3, 3);
+        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        // 通道與門
+        m.door(1, 2, 'up').door(0, 2, 'right', 'h').door(1, 2, 'right');
+        m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
+        m.door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        // 入口：下樓的樓梯、兩根柱子
+        m.at(1, 2, 10, 10, 'u').at(1, 2, 4, 4, 'w').at(1, 2, 15, 4, 'w');
+        // 遊魂房：四根柱子
+        for (const [x, y] of [[5, 4], [14, 4], [5, 8], [14, 8]]) m.at(0, 2, x, y, 'w');
+        // 中央大廳：大門兩側的燈籠、中間的石台
+        m.at(1, 1, 7, 3, 'L').at(1, 1, 12, 3, 'L').box(1, 1, 8, 6, 4, 2, 'w');
+        // 西廂：兩道矮牆隔出彎路
+        m.box(0, 1, 4, 2, 1, 5, 'w').box(0, 1, 9, 6, 1, 5, 'w').box(0, 1, 14, 2, 1, 5, 'w');
+        // 大鑰匙房：中間的水池（有水妖）
+        m.box(0, 0, 6, 5, 8, 3, '~');
+        // 東廂：上下兩排柱子
+        for (const x of [4, 8, 12, 16]) m.at(2, 1, x, 4, 'w').at(2, 1, x - 1, 9, 'w');
+        // 寶物房：左右兩個小水池
+        m.box(2, 0, 3, 4, 3, 2, '~').box(2, 0, 14, 4, 3, 2, '~');
+        // 魔王房：四角的柱子（第 2 階段會在這裡放魔王「青竹妖」）
+        for (const [x, y] of [[3, 3], [16, 3], [3, 9], [16, 9]]) m.at(1, 0, x, y, 'w');
+        return m;
+      },
       ents: [
-        { type: 'chest', id: 'c_token', item: 'token', x: 10, y: 3 },
-        { type: 'ghost', x: 5, y: 3 }, { type: 'ghost', x: 15, y: 4 },
-        { type: 'pick', kind: 'coin', x: 3, y: 9 }, { type: 'pick', kind: 'coin', x: 16, y: 9 }, { type: 'pick', kind: 'coin', x: 3, y: 3 }, { type: 'pick', kind: 'orb', x: 16, y: 3 }
+        // 入口
+        R(1, 2, 7, 8, { type: 'sign', text: ['【竹林地窖】', '房間裡的妖怪全部打倒，有時會出現寶箱。', '上鎖的門要用小鑰匙打開；藍色的罐子打得破。'] }),
+        R(1, 2, 3, 9, { type: 'pot' }), R(1, 2, 16, 9, { type: 'pot' }), R(1, 2, 16, 8, { type: 'pot', grey: true }),
+        // 遊魂房：清房後出現寶箱（小鑰匙①）
+        R(0, 2, 4, 3, { type: 'ghost' }), R(0, 2, 15, 3, { type: 'ghost' }), R(0, 2, 9, 9, { type: 'ghost' }),
+        R(0, 2, 9, 6, { type: 'chest', id: 'c_cel_k1', item: 'key', clear: true }),
+        // 罐子房：其中一個藍罐裡藏著小鑰匙②
+        R(2, 2, 15, 3, { type: 'archer' }), R(2, 2, 4, 9, { type: 'archer' }),
+        ...[[4, 3], [6, 3], [8, 5], [11, 5], [13, 7], [6, 7], [16, 9], [10, 9]].map(([x, y], i) => R(2, 2, x, y, { type: 'pot', key: i === 6 ? 'cel_k2' : null })),
+        ...[[5, 5], [9, 3], [12, 3], [9, 7], [15, 5], [3, 6]].map(([x, y]) => R(2, 2, x, y, { type: 'pot', grey: true })),
+        // 中央大廳
+        R(1, 1, 3, 4, { type: 'ghost' }), R(1, 1, 16, 9, { type: 'ghost' }),
+        R(1, 1, 5, 9, { type: 'sign', text: ['北邊的大門深處有股妖氣。', '要用「大鑰匙」才打得開。'] }),
+        // 西廂
+        R(0, 1, 2, 9, { type: 'archer' }), R(0, 1, 17, 3, { type: 'archer' }), R(0, 1, 7, 4, { type: 'ghost' }),
+        R(0, 1, 12, 9, { type: 'pot' }), R(0, 1, 12, 8, { type: 'pot' }),
+        // 大鑰匙房：清房後出現寶箱（大鑰匙）
+        R(0, 0, 7, 6, { type: 'turret' }), R(0, 0, 12, 5, { type: 'turret' }),
+        R(0, 0, 3, 3, { type: 'ghost' }), R(0, 0, 16, 3, { type: 'ghost' }), R(0, 0, 16, 9, { type: 'ghost' }),
+        R(0, 0, 10, 9, { type: 'chest', id: 'c_cel_bk', item: 'bigkey', clear: true }),
+        // 東廂
+        R(2, 1, 6, 2, { type: 'archer' }), R(2, 1, 10, 6, { type: 'ghost' }), R(2, 1, 17, 7, { type: 'ghost' }),
+        R(2, 1, 17, 2, { type: 'pot' }), R(2, 1, 2, 2, { type: 'pot' }), R(2, 1, 2, 10, { type: 'pot' }),
+        // 寶物房：清房後出現寶箱（旋風棍）
+        R(2, 0, 4, 4, { type: 'turret' }), R(2, 0, 15, 5, { type: 'turret' }),
+        R(2, 0, 2, 8, { type: 'archer' }), R(2, 0, 17, 9, { type: 'archer' }), R(2, 0, 9, 3, { type: 'ghost' }),
+        R(2, 0, 9, 7, { type: 'chest', id: 'c_cel_whirl', item: 'whirl', clear: true }),
+        // 魔王房：目前放著土地公令牌（第 2 階段改成魔王守著）
+        R(1, 0, 9, 4, { type: 'chest', id: 'c_token', item: 'token' }),
+        R(1, 0, 5, 6, { type: 'ghost' }), R(1, 0, 14, 6, { type: 'ghost' }), R(1, 0, 5, 9, { type: 'archer' }), R(1, 0, 14, 9, { type: 'archer' })
       ],
-      exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'forest', tx: 34, ty: 22, dir: 0 }]
+      exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'forest', tx: 34, ty: 22, dir: 0 }]
     },
 
     // ── 彈弓屋 ──
