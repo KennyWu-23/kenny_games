@@ -163,6 +163,8 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('&', { deep: true });                    // 毒水溝：又深又濃的毒水，沒有避毒珠走不進去
   t('<', { belt: [-1, 0] }); t('>', { belt: [1, 0] }); t('{', { belt: [0, -1] }); t('}', { belt: [0, 1] }); // 輸送帶：站上去會被往箭頭的方向送
   t('%', { solid: true, shot: true });        // 刀輪閘：一直轉的鋸齒刀輪，刀棍伸進去會被彈開；乾坤圈卡得住它
+  t(';', { fall: true });                    // 雲海的缺口：底下是萬丈高空，一腳踩空就會掉下去（飛雲履跳得過、風火輪衝得過）
+  t(':', { phase: true });                   // 浮雲：一下子凝成雲、一下子散開；散開的時候跟雲海的缺口一樣會掉下去
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -1556,7 +1558,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.outline(0.3).canvas();
   })();
   // 筋斗雲（重要物品）16x16：一朵捲成漩渦的金邊白雲
-  G.spr.itemCloud = (() => {
+  G.spr.itemJindou = (() => {
     const a = new Art(16, 16), CL = ramp('#f0f0ff', 4, 0.22);
     for (const [x, y, r] of [[5, 9, 3.6], [9, 8, 4.2], [12.5, 10, 2.8], [8, 11, 3.4]]) a.ball(x, y, r, r * 0.85, CL, { lift: 0.15 });
     for (let t = 0; t < 14; t++) a.px(Math.round(9 + Math.cos(t * 0.6) * t * 0.22), Math.round(8.5 + Math.sin(t * 0.6) * t * 0.2), C.gold[2]);
@@ -1611,6 +1613,83 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   };
   G.spr.mechaFist = (() => { const a = new Art(16, 14); a.ball(8, 7, 7, 6, IRON, { lift: 0.15 }); for (const x of [4, 7, 10]) a.rect(x, 2, 2, 4, IRON[3]); a.rect(2, 9, 12, 2, BRASS[2]); return a.outline(0.3).canvas(); })();
 
+
+  // ───────────── 第 10 區：天外雲宮 ─────────────
+  const CLOUDW = ramp('#e8ecfa', 5, 0.24), JADE = ramp('#7ac8b0', 5, 0.36), ARMOR = ramp('#8aa0c8', 5, 0.4), ROBE = ramp('#4a2a72', 6, 0.42), MASKC = ramp('#ece8f4', 4, 0.22), HAND = ramp('#a8a0d0', 4, 0.3);
+  // 登雲台 40x26：一座刻著雲紋的圓形石台，邊上繞著幾朵小雲
+  G.spr.cloudpad = (() => {
+    const a = new Art(40, 26), ST = ramp('#b8b4c8', 5, 0.3);
+    fill(a, ST, (x, y) => ((x + 0.5 - 20) / 18) ** 2 + ((y + 0.5 - 16) / 8) ** 2 <= 1 && y >= 12, 2, 8, 38, 24, { gy: 0.5, lift: -0.15 }); // 側面
+    a.ball(20, 12, 18, 7.5, ST, { lift: 0.18 });                                                                                        // 頂面
+    for (let t = 0; t < 30; t++) { const r = t * 0.42; a.px(Math.round(20 + Math.cos(t * 0.5) * r), Math.round(12 + Math.sin(t * 0.5) * r * 0.42), C.gold[t > 20 ? 2 : 3]); } // 金色的雲紋漩渦
+    for (let x = 4; x <= 36; x += 4) a.px(x, 16 + Math.round(Math.sin(x) * 0.6), ST[1]);
+    for (const [x, y, r] of [[4, 19, 3.6], [9, 22, 3.2], [33, 21, 3.8], [37, 17, 2.6]]) a.ball(x, y, r, r * 0.7, CLOUDW, { lift: 0.2 });
+    return a.outline(0.3).canvas();
+  })();
+  // 天兵 22x28（朝右；[0][1] 走路、[2] 收槍準備刺；左邊用 flip）：金盔紅纓、銀藍色的鎧甲，前面舉著一面金色的圓盾（長槍另外畫）
+  const tsold = (f, wind) => {
+    const a = new Art(22, 28), lean = wind ? -1 : 0;
+    for (const s of [-1, 1]) { const lift = (s > 0) === !!f ? 1 : 0; a.slab(9 + s * 3 + lean, 20 - lift, 3, 7, ARMOR, { gx: 0.3 }); a.rect(8 + s * 3 + lean, 26 - lift, 5, 2, C.wood[1]); } // 腿、靴子
+    a.slab(6 + lean, 11, 9, 10, ARMOR, { gx: 0.35, noise: 0.05, seed: 103 }); a.rect(6 + lean, 17, 9, 1, C.gold[2]); a.rect(6 + lean, 18, 9, 1, C.red[1]); // 鎧甲、腰帶
+    a.slab(5 + lean, 11, 3, 6, C.red, { gy: 0.3 });                                                                                          // 後面的披風
+    a.ball(10.5 + lean, 7, 4, 4, ramp('#f0c8a0', 4, 0.26), { lift: 0.1 }); a.px(12 + lean, 7, D); a.px(13 + lean, 8, ramp('#f0c8a0', 4, 0.26)[0]); // 臉
+    a.slab(6 + lean, 2, 9, 4, C.gold, { gy: 0.4 }); a.rect(6 + lean, 5, 9, 1, C.gold[1]); a.px(13 + lean, 6, C.gold[2]);                       // 金盔
+    a.ball(8 + lean, 1.5, 2.5, 1.6, C.red, { lift: 0.15 }); a.px(5 + lean, 2, C.red[2]); a.px(4 + lean, 3, C.red[1]);                         // 紅纓
+    const sx = wind ? 15 : 16; a.ball(sx, 15, 4.2, 6.5, C.gold, { lift: 0.12 }); a.ball(sx + 0.5, 15, 2, 2.6, C.red, { lift: 0.2 }); a.px(sx + 1, 13, rgb('#fff4c0')); // 圓盾
+    for (let y = 9; y <= 21; y++) if (a.has(sx - 4, y) && !a.has(sx - 5, y)) a.px(sx - 4, y, C.gold[0]);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.tsoldier = [tsold(0, false), tsold(1, false), tsold(0, true)]; G.spr.tsoldierL = G.spr.tsoldier.map(flip);
+  // 雲獸 24x20（兩格：鼓起來／縮一下）：一團會咬人的烏雲，皺著眉、露出兩顆尖牙，後面拖著一條雲尾巴
+  G.spr.cloudbeast = [0, 1].map(f => {
+    const a = new Art(24, 20), CB = ramp('#c8c8e4', 5, 0.34), s = f ? 0.4 : 0;
+    a.ball(4, 14 - f, 3, 2.4, CB, { lift: 0.1 }); a.ball(2, 11 - f, 2, 1.6, CB, { lift: 0.15 });                                         // 尾巴
+    for (const [x, y, r] of [[9, 11, 5.5], [15, 9, 6.2], [19, 12, 4.4], [12, 14, 5], [17, 14.5, 4.2]]) a.ball(x, y, r + s, (r + s) * 0.86, CB, { lift: 0.14 });
+    for (let x = 6; x <= 21; x++) for (let y = 15; y < 20; y++) if (a.has(x, y) && !a.has(x, y + 1)) a.px(x, y, CB[0]);                // 肚子底下暗一點
+    const E = rgb('#2a1840'); a.rect(13, 9, 2, 2, E); a.rect(18, 9, 2, 2, E); a.px(13, 9, rgb('#ff5a6a')); a.px(18, 9, rgb('#ff5a6a'));  // 眼睛
+    a.line(12, 7, 14, 8, E); a.line(20, 7, 18, 8, E);                                                                                   // 皺眉
+    a.rect(14, 13, 5, 1, E); a.px(15, 14, rgb('#ffffff')); a.px(17, 14, rgb('#ffffff'));                                                 // 嘴巴、尖牙
+    return a.outline(0.3).canvas();
+  });
+  // 最後的魔王：幻天魔君 56x74：飄在半空的高大法師。深紫色的長袍、金邊寬袖，臉上戴著一張白色面具（額頭一隻豎著的紅眼），頭頂兩支彎彎的金角，背後一圈金色的光環
+  //   idle（兩格：袍角飄動）、cast（舉起雙手施法）、stun（被破了法：跪坐在地上、面具裂開）
+  const demon = (pose, f) => {
+    const a = new Art(56, 74), cx = 28, low = pose === 'stun' ? 12 : 0, up = pose === 'cast';
+    if (pose !== 'stun') for (let t = 0; t < 80; t++) { const ang = t / 80 * Math.PI * 2, x = Math.round(cx + Math.cos(ang) * 15), y = Math.round(16 + Math.sin(ang) * 15); a.px(x, y, C.gold[ang > Math.PI ? 3 : 1]); } // 背後的光環
+    // 長袍：越往下越寬，下襬一片片飄動（stun：攤在地上）
+    for (let y = 22 + low; y < 72; y++) {
+      const k = (y - 22 - low) / (50 - low), half = pose === 'stun' ? 9 + k * 17 : 8 + k * 13 + (k > 0.7 ? (k - 0.7) * 10 : 0);
+      for (let x = Math.floor(cx - half); x <= Math.ceil(cx + half); x++) {
+        const hem = 66 + Math.round(Math.sin(x * 0.55 + f * 1.6) * 2.5 + (pose === 'stun' ? 3 : 0));
+        if (y > hem) continue;
+        let v = 0.62 - k * 0.25 - Math.abs(x - cx) / (half + 1) * 0.22 + (hash2(x, y, 7) - 0.5) * 0.05;
+        if (Math.abs(x - cx) < 1.5) v = 0.15;                                                     // 袍子正中的縫
+        a.px(x, y, pick(ROBE, v, x, y));
+      }
+    }
+    for (let y = 24 + low; y < 66; y++) for (const s of [-1, 1]) { const x = cx + s * (2 + Math.round((y - 24 - low) * 0.18)); if (a.has(x, y)) a.px(x, y, C.gold[y % 6 === 0 ? 3 : 2]); } // 前襟兩道金邊
+    for (let x = 0; x < 56; x++) for (let y = 40; y < 74; y++) if (a.has(x, y) && !a.has(x, y + 1)) { a.px(x, y, C.gold[1]); if (a.has(x, y - 1)) a.px(x, y - 1, C.gold[2]); } // 下襬的金邊
+    a.slab(cx - 9, 22 + low, 18, 4, C.gold, { gy: 0.5 }); for (let x = cx - 8; x <= cx + 8; x += 3) a.px(x, 23 + low, C.red[2]); // 高領、領口的紅寶石
+    // 寬袖和手
+    for (const s of [-1, 1]) {
+      if (up) { // 舉起雙手：袖子往上翻，手心朝天發光
+        a.ball(cx + s * 15, 24, 4.5, 8, ROBE, { lift: 0.08 }); a.ball(cx + s * 16, 15, 3, 3, HAND, { lift: 0.15 }); a.px(cx + s * 16, 13, rgb('#ffe8ff'));
+        for (let y = 18; y < 32; y++) if (a.has(cx + s * 19, y)) a.px(cx + s * 19, y, C.gold[2]);
+      } else if (pose === 'stun') { a.ball(cx + s * 13, 44, 5, 6, ROBE, { lift: 0.05 }); a.ball(cx + s * 13, 50, 2.6, 2.2, HAND, { lift: 0.1 }); }
+      else { a.ball(cx + s * 14, 36, 6, 10, ROBE, { lift: 0.06 }); for (let y = 28; y < 46; y++) if (a.has(cx + s * 19, y)) a.px(cx + s * 19, y, C.gold[2]); a.ball(cx + s * 13, 46, 2.4, 2.2, HAND, { lift: 0.1 }); }
+    }
+    // 頭：兜帽、白面具、額頭的紅眼、兩支金角
+    const hy = 13 + low;
+    a.ball(cx, hy, 8, 9, ROBE, { lift: -0.1 });
+    a.ball(cx, hy + 1, 5.6, 7, MASKC, { lift: 0.15 });
+    for (const s of [-1, 1]) { a.rect(cx + s * 3 - 1, hy + 1, 3, 1, rgb('#1a0c24')); a.line(cx + s * 2, hy + 4, cx + s * 5, hy + 6, C.red[2]); } // 細長的眼縫、紅色的面紋
+    a.rect(cx - 1, hy - 4, 2, 3, pose === 'stun' ? rgb('#5a3a4a') : rgb('#ff3a3a')); a.px(cx, hy - 3, pose === 'stun' ? rgb('#7a5a6a') : rgb('#ffd0c0')); // 第三隻眼
+    a.rect(cx - 2, hy + 7, 4, 1, rgb('#7a6a8a'));
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = cx + s * (5 + Math.round(i * 0.55)), y = hy - 5 - i + Math.round(i * i * 0.07); a.px(x, y, C.gold[i < 5 ? 2 : 3]); if (i < 6) a.px(x - s, y, C.gold[1]); } // 金角
+    if (pose === 'stun') { a.line(cx + 1, hy - 4, cx + 3, hy + 3, rgb('#3a2a3a')); a.line(cx + 3, hy + 3, cx + 1, hy + 7, rgb('#3a2a3a')); } // 面具裂開
+    return a.outline(0.3).canvas();
+  };
+  G.spr.demon = { idle: [0, 1].map(f => demon('idle', f)), cast: demon('cast', 0), stun: demon('stun', 0) };
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {
     const a = new Art(18, 21);
