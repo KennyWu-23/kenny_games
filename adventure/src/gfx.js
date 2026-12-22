@@ -130,7 +130,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('.'); t('_'); t('P'); t('F'); t('k'); t('s'); t('S'); t('^'); t('u'); t('='); t('h');
   for (const c of 'nNq') t(c, { solid: true, shot: true, door: true }); // 迷宮的門：n 小鑰匙門、N 魔王大門、q 關上的柵門（h 是打開的柵門）
   t('~', { solid: true, water: true });
-  for (const c of '#TYBHRWwGoX') t(c, { solid: true, shot: true });
+  for (const c of '#TYBHRWwGoX$|') t(c, { solid: true, shot: true });
   t('D', { shot: true });
   t('b', { solid: true, cut: true });
   t('c', { solid: true }); t('L', { solid: true }); t('f', { solid: true });
@@ -160,6 +160,9 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('p', { poison: true });                   // 毒沼：走得進去，但泡在裡面走得很慢、一直扣血，泡太久會被毒氣嗆得退回岸上（淨瓶的水淨化得掉）
   t('t');                                     // 被淨瓶淨化過的毒沼：變成清澈的淺水，可以放心走
   t('a', { solid: true, shot: true });        // 毒瘴：一團擋住去路的毒霧，用淨瓶的水化得掉
+  t('&', { deep: true });                    // 毒水溝：又深又濃的毒水，沒有避毒珠走不進去
+  t('<', { belt: [-1, 0] }); t('>', { belt: [1, 0] }); t('{', { belt: [0, -1] }); t('}', { belt: [0, 1] }); // 輸送帶：站上去會被往箭頭的方向送
+  t('%', { solid: true, shot: true });        // 刀輪閘：一直轉的鋸齒刀輪，刀棍伸進去會被彈開；乾坤圈卡得住它
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -1456,6 +1459,157 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.outline(0.3).canvas();
   };
   G.spr.toad = { idle: [0, 1].map(f => toad('idle', f)), gape: toad('gape', 0), air: toad('air', 0), stun: [0, 1].map(f => toad('stun', f)) };
+
+  // ═══════ 第 9 區：千機城／機關樓 ═══════
+  const BRASS = ramp('#c8962e', 5, 0.42), IRON = ramp('#646a7a', 5, 0.4), PINE = ramp('#c48a4a', 5, 0.36), RUST = ramp('#9a4a2a', 4, 0.32), KD = rgb('#1c1420');
+  // 小齒輪：圓心 (cx,cy)、半徑 r、齒數 n、轉動角度 rot
+  const cog = (a, cx, cy, r, n, rot, R, hole) => {
+    for (let y = Math.floor(cy - r - 2); y <= Math.ceil(cy + r + 2); y++) for (let x = Math.floor(cx - r - 2); x <= Math.ceil(cx + r + 2); x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) - rot;
+      const tooth = Math.cos(ang * n) > 0.2 ? 1.6 : 0;
+      if (d > r + tooth || d < (hole || 0)) continue;
+      a.px(x, y, pick(R, 0.75 - (dx + dy) / (r * 4) - (d > r ? 0.15 : 0), x, y));
+    }
+  };
+  // 木人 16x24（[0][1] 走路兩格、[2] 上緊發條要衝過來）：上了漆的木頭娃娃，圓腦袋畫著一張笑臉，背上插著一支黃銅發條
+  const puppet = f => {
+    const a = new Art(16, 24), cx = 7.5, lg = f === 1 ? 1 : 0;
+    for (const s of [-1, 1]) a.slab(cx + s * 2.5 - 1, 17, 3, 6 - (s > 0 ? lg : 1 - lg), PINE, { gx: 0.3 });              // 兩條腿
+    for (const s of [-1, 1]) a.rect(Math.round(cx + s * 2.5) - 1, 22 - (s > 0 ? lg : 1 - lg), 3, 1, RUST[1]);
+    a.slab(4, 10, 8, 8, RUST, { gx: 0.4, gy: 0.2 }); a.rect(4, 13, 8, 1, BRASS[2]);                                         // 身體：紅漆木甲、一條銅腰帶
+    for (const s of [-1, 1]) { const ay = f === 2 ? 8 : 11; a.slab(cx + s * 5.5 - 1, ay, 2, 6, PINE, { gx: 0.4 }); a.ball(cx + s * 5.5, ay + 6, 1.4, 1.4, PINE); } // 兩隻手（上發條時舉起來）
+    a.ball(cx, 6, 4.5, 4.5, PINE, { lift: 0.1 });                                                                            // 圓腦袋
+    a.rect(5, 5, 2, 2, KD); a.rect(9, 5, 2, 2, KD); a.px(5, 5, rgb('#ffffff')); a.px(9, 5, rgb('#ffffff')); a.px(4, 8, rgb('#e07a7a')); a.px(11, 8, rgb('#e07a7a')); a.px(7, 8, C.red[2]); a.px(8, 8, C.red[2]); // 畫上去的臉：圓眼睛、紅臉頰、小紅嘴
+    a.rect(7, 0, 2, 2, PINE[1]); for (const [x, y] of [[4, 4], [11, 4], [7, 2]]) a.px(x, y, PINE[0]); for (const s of [-1, 1]) a.ball(cx + s * 5.5, 11, 1.3, 1.3, BRASS); // 頭頂的木栓、木紋、肩膀的銅關節
+    const k = f === 2 ? 3 : 1; a.rect(12, 11, 2, 2, BRASS[2]); a.line(14, 12 - k, 14, 12 + k, BRASS[3]); a.line(15, 12 - k, 15, 12 + k, BRASS[1]); // 背上的發條
+    return a.outline(0.3).canvas();
+  };
+  G.spr.puppet = [puppet(0), puppet(1), puppet(2)];
+  // 機關弩 20x14 的底座 ＋ 18x12 的弩（朝右，畫的時候再轉向）
+  G.spr.xbowBase = (() => {
+    const a = new Art(20, 14);
+    a.ball(10, 9, 9, 4.5, IRON, { lift: 0.05 }); a.ball(10, 7, 6.5, 3.5, IRON, { lift: 0.2 });
+    cog(a, 10, 7, 3, 6, 0, BRASS, 1); for (const x of [3, 16]) a.rect(x, 9, 1, 1, BRASS[3]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.xbowArm = [0, 1].map(f => {
+    const a = new Art(18, 12);
+    a.slab(2, 5, 13, 3, PINE, { gy: 0.5 }); a.rect(14, 4, 3, 5, IRON[2]);                                // 弩身
+    for (let i = 0; i < 6; i++) { a.px(10 - Math.round(i * 0.4), 4 - i, BRASS[2]); a.px(10 - Math.round(i * 0.4), 7 + i, BRASS[2]); } // 弓臂
+    a.line(8, 0, 8 - (f ? 3 : 0), 5, rgb('#e8e0c8')); a.line(8, 11, 8 - (f ? 3 : 0), 7, rgb('#e8e0c8'));   // 弓弦（[1] 拉滿）
+    a.line(f ? 5 : 8, 6, 16, 6, IRON[3]); a.px(17, 6, rgb('#ffffff'));                                     // 弩箭
+    return a.outline(0.3).canvas();
+  });
+  G.spr.gbolt = (() => { const a = new Art(12, 5); a.line(0, 2, 9, 2, PINE[3]); a.line(0, 1, 2, 1, RUST[3]); a.line(0, 3, 2, 3, RUST[3]); a.rect(9, 1, 2, 3, IRON[3]); a.px(11, 2, rgb('#ffffff')); return a.outline(0.3).canvas(); })();
+  // 滾輪 18x18（兩格：一邊滾一邊轉）：鐵做的大輪子，外圈一圈尖刺，輪軸是黃銅的
+  G.spr.roller = [0, 1].map(f => {
+    const a = new Art(18, 18), rot = f * Math.PI / 8;
+    for (let i = 0; i < 8; i++) { const an = rot + i * Math.PI / 4; for (let r = 6; r <= 8.6; r += 0.5) a.px(Math.round(8.5 + Math.cos(an) * r), Math.round(8.5 + Math.sin(an) * r), IRON[r > 8 ? 4 : 3]); }
+    a.ball(8.5, 8.5, 6.6, 6.6, IRON, { lift: 0.05 }); a.ball(8.5, 8.5, 4.6, 4.6, IRON, { lift: -0.15 });
+    for (let i = 0; i < 4; i++) { const an = rot + i * Math.PI / 2; a.line(8.5, 8.5, 8.5 + Math.cos(an) * 4.4, 8.5 + Math.sin(an) * 4.4, IRON[3]); }
+    a.ball(8.5, 8.5, 1.8, 1.8, BRASS, { lift: 0.2 });
+    return a.outline(0.3).canvas();
+  });
+  // 地刺機關 24x24（一格）：[0] 收起來的鐵板（一排排小洞）、[1] 快冒出來了（洞裡發紅光）、[2] 尖刺冒出來
+  G.spr.trap = [0, 1, 2].map(s => {
+    const a = new Art(24, 24);
+    a.slab(1, 2, 22, 21, IRON, { gx: 0.15, gy: 0.2, lift: -0.08 }); a.rect(1, 2, 22, 1, IRON[3]); a.rect(1, 22, 22, 1, IRON[0]);
+    for (const [x, y] of [[1, 2], [21, 2], [1, 21], [21, 21]]) a.rect(x, y, 2, 1, BRASS[2]);
+    for (const [x, y] of [[6, 7], [12, 7], [18, 7], [9, 12], [15, 12], [6, 17], [12, 17], [18, 17]]) {
+      if (s === 2) { for (let k = 0; k < 7; k++) { a.px(x, y - k + 2, k > 5 ? rgb('#ffffff') : IRON[4 - (k >> 1)]); if (k < 4) a.px(x - 1, y - k + 2, IRON[2]); } }
+      else { a.rect(x - 1, y, 2, 2, s ? rgb('#ff5a3a') : KD); if (s) a.px(x - 1, y, rgb('#ffd0a0')); }
+    }
+    return a.canvas();
+  });
+  // 刀輪閘 24x30（%，佔一格、兩格動畫）：鐵框裡卡著兩片一直轉的鋸齒刀輪，刀棍伸進去只會被彈開（乾坤圈卡得住）
+  G.spr.gearblade = [0, 1].map(f => {
+    const a = new Art(24, 30), SAW = ramp('#a8b0c0', 5, 0.5);
+    a.slab(1, 2, 22, 28, IRON, { lift: -0.12 }); a.slab(3, 4, 18, 24, IRON, { lift: -0.45 }); a.rect(1, 2, 22, 1, IRON[3]);
+    for (const y of [3, 28]) for (const x of [3, 20]) a.rect(x, y, 2, 1, BRASS[3]);
+    cog(a, 12, 10, 6.5, 10, f * 0.31, SAW, 2); cog(a, 12, 22, 6.5, 10, -f * 0.31 + 0.16, SAW, 2);
+    a.ball(12, 10, 2, 2, BRASS, { lift: 0.2 }); a.ball(12, 22, 2, 2, BRASS, { lift: 0.2 });
+    return a.outline(0.3).canvas();
+  });
+  // 木箱 24x26、煙囪 20x44（千機城的擺設，擋路）
+  G.spr.crate = (() => {
+    const a = new Art(24, 26);
+    a.slab(2, 4, 20, 20, PINE, { gx: 0.3, gy: 0.3, noise: 0.06, seed: 77 }); a.slab(2, 2, 20, 4, PINE, { lift: 0.18 });
+    for (const y of [9, 15, 21]) a.rect(2, y, 20, 1, PINE[0]); a.line(3, 6, 21, 23, PINE[1]); a.line(3, 23, 21, 6, PINE[1]);
+    for (const x of [2, 21]) a.rect(x, 2, 1, 22, IRON[2]); a.rect(2, 2, 20, 1, IRON[3]); a.rect(2, 23, 20, 1, IRON[1]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.chimney = (() => {
+    const a = new Art(20, 44);
+    a.slab(3, 6, 14, 37, RUST, { gx: 0.4, noise: 0.08, seed: 79 }); for (let y = 9; y < 43; y += 4) for (let x = 3; x < 17; x++) a.px(x, y, RUST[0]);
+    for (let y = 9; y < 43; y += 8) for (let x = 3 + (y % 16 ? 3 : 0); x < 17; x += 6) a.px(x, y + 2, RUST[0]);
+    a.slab(1, 2, 18, 5, IRON, { gy: 0.4 }); a.rect(4, 2, 12, 2, KD); a.rect(1, 22, 18, 2, BRASS[1]);
+    return a.outline(0.3).canvas();
+  })();
+  // 乾坤圈（飛出去的樣子 12x12，兩格：一邊轉一邊閃）和道具圖示
+  const goldRing = (a, cx, cy, r, w, f) => {
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > r || d < r - w) continue; a.px(x, y, pick(C.gold, 0.7 - (x - cx + y - cy) / (r * 3) + (f && (x + y) % 5 === 0 ? 0.3 : 0), x, y)); }
+  };
+  G.spr.ringShot = [0, 1].map(f => { const a = new Art(12, 12); goldRing(a, 6, 6, 5.6, 2.2, f); a.px(f ? 3 : 8, f ? 3 : 2, rgb('#ffffff')); return a.outline(0.3).canvas(); });
+  G.spr.itemRing = (() => {
+    const a = new Art(16, 16); goldRing(a, 8, 7.5, 6.5, 2.4, 0);
+    a.line(4, 12, 2, 15, C.red[2]); a.line(5, 12, 4, 15, C.red[3]); a.line(3, 11, 1, 13, C.red[1]); a.px(5, 4, rgb('#ffffff'));
+    return a.outline(0.3).canvas();
+  })();
+  // 筋斗雲（重要物品）16x16：一朵捲成漩渦的金邊白雲
+  G.spr.itemCloud = (() => {
+    const a = new Art(16, 16), CL = ramp('#f0f0ff', 4, 0.22);
+    for (const [x, y, r] of [[5, 9, 3.6], [9, 8, 4.2], [12.5, 10, 2.8], [8, 11, 3.4]]) a.ball(x, y, r, r * 0.85, CL, { lift: 0.15 });
+    for (let t = 0; t < 14; t++) a.px(Math.round(9 + Math.cos(t * 0.6) * t * 0.22), Math.round(8.5 + Math.sin(t * 0.6) * t * 0.2), C.gold[2]);
+    a.line(1, 12, 4, 13, C.gold[2]); a.line(0, 14, 3, 14, C.gold[1]);
+    return a.outline(0.3).canvas();
+  })();
+  // 第 9 隻魔王：木甲將軍 64x66：一具兩人高的木頭機關人。紅漆木甲、黃銅護肩、頭盔頂著一片銅冠，眼睛是兩點橘紅的光
+  //   front（正面，兩格走路）、back（背面：背上一塊鎖著的銅蓋）、jamF／jamB（被乾坤圈卡住：全身冒火花；背蓋彈開，露出一顆發藍光的動力核心）
+  //   noL／noR：拳頭打出去時那一邊的手臂只剩一截（拳頭另外畫）
+  const CORE = ramp('#4ab8f0', 5, 0.5);
+  const mecha = (view, f, o) => {
+    o = o || {}; const a = new Art(64, 66), cx = 32, bob = f ? 1 : 0, back = view === 'back';
+    for (const s of [-1, 1]) { const lift = (s > 0) === !!f ? 1 : 0; a.slab(cx + s * 8 - 4, 46 - lift, 8, 16, PINE, { gx: 0.3 }); a.slab(cx + s * 8 - 5, 59 - lift, 10, 5, IRON, { gy: 0.4 }); a.rect(cx + s * 8 - 4, 52 - lift, 8, 2, BRASS[2]); } // 兩條腿、鐵靴、膝蓋的銅箍
+    a.slab(cx - 13, 44 + bob, 26, 6, RUST, { gx: 0.3 }); for (let x = cx - 12; x < cx + 13; x += 4) a.rect(x, 44 + bob, 1, 6, RUST[0]); // 裙甲
+    a.slab(cx - 15, 20 + bob, 30, 25, back ? PINE : RUST, { gx: 0.35, gy: 0.3, noise: 0.08, seed: 91 });                  // 軀幹
+    for (let y = 24 + bob; y < 44 + bob; y += 5) for (let x = cx - 14; x < cx + 15; x++) if (a.has(x, y)) a.px(x, y, (back ? PINE : RUST)[0]); // 一片片木甲
+    if (!back) { cog(a, cx, 31 + bob, 6, 8, f * 0.4, BRASS, 2); a.ball(cx, 31 + bob, 2, 2, [rgb('#ff8a3a'), rgb('#ffc060'), rgb('#fff0b0')]); } // 胸口的大齒輪
+    else { // 背上的銅蓋：鎖著（平常）或彈開（露出動力核心）
+      a.slab(cx - 9, 23 + bob, 18, 17, BRASS, { gx: 0.3 }); a.rect(cx - 9, 23 + bob, 18, 1, BRASS[4]);
+      if (o.open) { a.slab(cx - 7, 25 + bob, 14, 13, IRON, { lift: -0.35 }); cog(a, cx - 3, 29 + bob, 3, 6, f, BRASS, 1); cog(a, cx + 4, 34 + bob, 3, 6, -f, BRASS, 1); a.ball(cx, 31.5 + bob, 4.5, 4.5, CORE, { lift: 0.2 }); a.rect(cx - 1, 29 + bob, 2, 2, rgb('#ffffff')); a.slab(cx - 9, 14 + bob, 18, 8, BRASS, { gx: 0.3, lift: 0.1 }); } // 蓋子往上掀開
+      else { for (const [x, y] of [[-7, 2], [6, 2], [-7, 15], [6, 15]]) a.px(cx + x, 23 + bob + y, IRON[1]); a.rect(cx - 2, 30 + bob, 4, 3, IRON[2]); a.px(cx, 31 + bob, KD); }
+    }
+    for (const s of [-1, 1]) { // 手臂：銅護肩、木頭手臂、鐵拳頭
+      if ((s < 0 && o.noL) || (s > 0 && o.noR)) { a.ball(cx + s * 19, 22 + bob, 7, 5.5, BRASS, { lift: 0.15 }); a.slab(cx + s * 20 - 3, 26 + bob, 6, 5, PINE); a.rect(cx + s * 20 - 2, 31 + bob, 4, 1, BRASS[1]); continue; }
+      const up = o.armsUp ? -8 : 0; a.slab(cx + s * 20 - 3, 26 + bob + up, 6, 15, PINE, { gx: 0.4 }); a.ball(cx + s * 20, 44 + bob + up, 5, 4.5, IRON, { lift: 0.15 });
+      a.ball(cx + s * 19, 22 + bob, 7, 5.5, BRASS, { lift: 0.15 }); for (let i = -2; i <= 2; i++) a.px(cx + s * 19 + i * 2, 20 + bob, BRASS[4]);
+    }
+    a.slab(cx - 8, 7 + bob, 16, 14, back ? IRON : PINE, { gx: 0.3 }); a.rect(cx - 9, 7 + bob, 18, 3, IRON[2]);            // 頭（戴著鐵盔）
+    for (let i = -5; i <= 5; i++) { const h = 7 - Math.abs(i); for (let j = 0; j < h; j++) a.px(cx + i, 6 + bob - j, BRASS[j === h - 1 ? 4 : 2]); } // 頭盔上的銅冠
+    if (!back) { const eye = o.jam ? [rgb('#6a7a8a'), rgb('#9aaaba')] : [rgb('#ff6a1a'), rgb('#ffd070')]; for (const s of [-1, 1]) { a.rect(cx + s * 4 - 1, 13 + bob, 3, 2, eye[0]); a.px(cx + s * 4, 13 + bob, eye[1]); } a.rect(cx - 4, 17 + bob, 8, 1, IRON[0]); for (let x = cx - 3; x <= cx + 3; x += 2) a.px(x, 18 + bob, IRON[0]); }
+    a.seams(0.85);
+    return a.outline(0.3).canvas();
+  };
+  // 撲倒在地上 64x48（被乾坤圈卡住、往前撲倒：腳在上、頭在下，背朝天；背上的銅蓋彈開，露出發藍光的動力核心——這時才打得痛）
+  const mechaProne = f => {
+    const a = new Art(64, 48), cx = 32;
+    for (const s of [-1, 1]) { a.slab(cx + s * 8 - 4, 5, 8, 14, PINE, { gx: 0.3, gy: -0.1 }); a.slab(cx + s * 8 - 5, 1, 10, 5, IRON, { gy: 0.3 }); a.rect(cx + s * 8 - 4, 11, 8, 2, BRASS[2]); } // 兩條腿（腳底朝上）
+    a.slab(cx - 13, 17, 26, 5, RUST, { gx: 0.3 }); for (let x = cx - 12; x < cx + 13; x += 4) a.rect(x, 17, 1, 5, RUST[0]);
+    for (const s of [-1, 1]) { a.slab(s < 0 ? cx - 30 : cx + 15, 25, 15, 6, PINE, { gy: 0.4 }); a.ball(cx + s * 30, 28, 4.5, 4, IRON, { lift: 0.15 }); a.ball(cx + s * 17, 25, 6, 5, BRASS, { lift: 0.15 }); } // 兩隻手攤在地上
+    a.slab(cx - 15, 20, 30, 20, PINE, { gx: 0.35, gy: 0.3, noise: 0.08, seed: 93 });                                   // 背
+    a.slab(cx - 9, 22, 18, 15, IRON, { lift: -0.35 }); a.rect(cx - 9, 22, 18, 1, IRON[0]);                              // 銅蓋彈開後的洞
+    cog(a, cx - 4, 26, 3, 6, f * 0.5, BRASS, 1); cog(a, cx + 4, 33, 3, 6, -f * 0.5, BRASS, 1);
+    a.ball(cx, 29.5, f ? 5.2 : 4.6, f ? 5.2 : 4.6, CORE, { lift: 0.2 }); a.rect(cx - 2, 27, 2, 2, rgb('#ffffff'));        // 動力核心（一閃一閃）
+    a.slab(cx + 10, 14, 12, 9, BRASS, { gx: 0.3, lift: 0.1 }); a.rect(cx + 10, 22, 12, 1, BRASS[0]);                   // 彈開的銅蓋
+    a.slab(cx - 8, 38, 16, 9, IRON, { gx: 0.3 }); for (let i = -4; i <= 4; i++) a.px(cx + i, 47 - (4 - Math.abs(i)) % 2, BRASS[3]); // 頭（鐵盔朝下）
+    a.seams(0.85);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.mecha = {
+    front: [0, 1].map(f => mecha('front', f)), spin: mecha('front', 0, { armsUp: true }), noL: mecha('front', 0, { noL: true }), noR: mecha('front', 0, { noR: true }),
+    jam: mecha('front', 0, { jam: true }), prone: [0, 1].map(f => mechaProne(f))
+  };
+  G.spr.mechaFist = (() => { const a = new Art(16, 14); a.ball(8, 7, 7, 6, IRON, { lift: 0.15 }); for (const x of [4, 7, 10]) a.rect(x, 2, 2, 4, IRON[3]); a.rect(2, 9, 12, 2, BRASS[2]); return a.outline(0.3).canvas(); })();
 
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {
