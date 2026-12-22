@@ -106,7 +106,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   const roomAt = (px, py) => ({ rx: Math.floor(px / (RW * T)), ry: Math.floor((py - 5) / (RH * T)) });
   const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
@@ -120,6 +120,7 @@
     if (d.type === 'ghost') Object.assign(e, { hp: 2, enemy: true, ghost: true, wx: 0, wy: 0, wt: 0 });
     if (d.type === 'archer') Object.assign(e, { hp: 2, enemy: true, face: -1, cd: 1 });
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
+    if (d.type === 'boss') { Object.assign(e, { hp: BOSS_HP, max: BOSS_HP, enemy: true, boss: true, fixed: true, solid: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }); if (st.flags['boss_' + st.map]) e.dead = true; }
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
     if (d.type === 'pot') e.pot = true;
     if (d.type === 'chest') { e.open = !!st.flags[d.id]; if (d.clear && !e.open && !st.flags[clrFlag(roomOfDef(d))]) e.hidden = true; } // 清房寶箱：清房前看不到
@@ -133,11 +134,13 @@
 
   function loadMap(name, tx, ty, dir) {
     const d = G.maps[name];
-    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null; st.fishing = null; st.slide = null; st.room = null;
+    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'v' && st.flags['cr_' + name + '_' + x + '_' + y]) st.grid[y][x] = '_'; // 已經炸開的裂石
     st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
+    const bd = d.ents.find(e => e.type === 'boss'); if (bd && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) st.ents.push(peachPick(bd.x * T + 8, bd.y * T + 14));
     const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0;
     if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); }
     camTarget(true); st.toast = { s: d.name, t: 2.2 };
@@ -146,7 +149,7 @@
   function enterRoom() {
     const r = st.room, k = rkey(r);
     st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
-    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) st.ents.push(spawn(d));
+    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) bossIntro(e); }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
   }
   // 房間裡的柵門：close = true 關上（h→q），false 打開（q→h）；回傳有沒有柵門
@@ -200,7 +203,7 @@
   function canStand(e, x, y) {
     if (e.ghost) { const b = e.bounds; return b ? x > b[0] && y > b[1] && x < b[2] && y < b[3] : x > 10 && y > 20 && x < st.mw * T - 10 && y < st.mh * T - 4; }
     if (solidPx(x - 4, y - 6) || solidPx(x + 4, y - 6) || solidPx(x - 4, y - 1) || solidPx(x + 4, y - 1)) return false;
-    for (const o of st.ents) if (o.solid && !o.hidden && o !== e && Math.abs(x - o.x) < 11 && Math.abs(y - o.y) < 8) return false;
+    for (const o of st.ents) if (o.solid && !o.hidden && !o.under && o !== e && Math.abs(x - o.x) < (o.boss ? 17 : 11) && Math.abs(y - o.y) < (o.boss ? 10 : 8)) return false;
     return true;
   }
   function move(e, dx, dy) { let m = false; if (dx && canStand(e, e.x + dx, e.y)) { e.x += dx; m = true; } if (dy && canStand(e, e.x, e.y + dy)) { e.y += dy; m = true; } return m; }
@@ -241,7 +244,7 @@
     tudi() {
       const f = st.flags;
       if (!f.met) { f.met = true; say(['我是此地的土地公。南邊赤沙河有水妖作亂，通往河岸的路已經被石獅封住了。', '要讓石獅讓路，得出示我的令牌——可惜令牌被遊魂偷走，藏進了東邊迷霧竹林底下的地窖深處。', '地窖的入口就在竹林茂密的草叢底下，用你的兵器把草叢劈開找找看。來，老夫先替你補滿元氣！'], healAll); }
-      else if (!f.token) say(['令牌藏在迷霧竹林底下的地窖深處。地窖的入口在竹林的草叢底下，把草叢劈開找找看。', '地窖裡的門大多上了鎖，鑰匙說不定就在妖怪身邊或罐子裡。', '元氣已經替你補滿了。'], healAll);
+      else if (!f.token) say(['令牌藏在迷霧竹林底下的地窖深處。地窖的入口在竹林的草叢底下，把草叢劈開找找看。', '地窖裡的門大多上了鎖，鑰匙說不定就在妖怪身邊或罐子裡。', '聽說地窖最深處住著一隻竹子成精的妖怪，令牌多半就在牠那裡。', '元氣已經替你補滿了。'], healAll);
       else if (!f.gateOpen) say(['找到令牌了！快拿去給南邊的石獅看吧。', '元氣已經替你補滿了。'], healAll);
       else say(['赤沙河的水妖會從水裡探頭吐火，等牠探出頭來再打。', '元氣已經替你補滿了。'], healAll);
     },
@@ -280,12 +283,15 @@
   };
   // 拿到東西：主角把它舉過頭頂（圖是 spr[name]），對話結束後放下
   function hold(name, pages) { st.hold = name; say(pages, () => { st.hold = null; }); }
-  function giveItem(id) { const p = st.p; if (!p.items.includes(id)) p.items.push(id); if (!p.item) p.item = id; }
+  function giveItem(id) { const p = st.p; if (!p.items.includes(id)) p.items.push(id); p.item = id; } // 新拿到的道具直接裝上
+  // 蟠桃：體力上限加一顆心（10 隻魔王各掉一顆；野外的寶箱裡也有）
+  function eatPeach() { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', ['得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。']); }
+  const peachPick = (x, y) => ({ type: 'pick', kind: 'peach', x, y, life: 99999, t: 0, pid: 'pk_peach_' + st.map });
   function openChest(e) {
     const f = st.flags, kk = 'keys_' + st.map;
     e.open = true; f[e.id] = true; sfx(523, 0.1); setTimeout(() => sfx(784, 0.2), 100);
     if (e.item === 'token') { f.token = true; hold('token', ['得到了「土地公令牌」！', '拿去給雲來鎮南邊的石獅看看吧。']); }
-    if (e.item === 'heart') { st.p.maxHp += 2; st.p.hp = st.p.maxHp; hold('hpick', ['得到了「蟠桃」！體力上限增加一顆心。']); }
+    if (e.item === 'heart') eatPeach();
     if (e.item === 'key') { f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！', '可以打開這座迷宮裡一扇上了鎖的門。']); }
     if (e.item === 'bigkey') { f['bk_' + st.map] = true; hold('bigkey', ['得到了「大鑰匙」！', '可以打開這座迷宮深處的大門。']); }
     if (ITEMS[e.item]) { const it = ITEMS[e.item]; giveItem(e.item); hold(it.icon, [`得到了「${it.name}」！`, it.desc, '按 Esc 打開選單，在「道具」裡可以切換要裝備的道具。']); }
@@ -345,8 +351,9 @@
   }
   function damage(e, n, fromX, fromY) {
     if (e.type === 'turret' && !e.up) return;
-    if (e.flash > 0) return;
-    e.hp -= n; e.flash = 0.2; fx_(e.x, e.y - 8, 'spark'); sfx(220, 0.06, 'square', 0.05, 200);
+    if (e.flash > 0 || e.under || e.dying) return;
+    e.hp -= n; e.flash = e.boss ? 0.35 : 0.2; fx_(e.x, e.y - (e.boss ? 22 : 8), 'spark'); sfx(220, 0.06, 'square', 0.05, 200);
+    if (e.boss) { if (e.hp <= 0) bossDown(e); return; }
     if (!e.fixed) { const a = Math.atan2(e.y - fromY, e.x - fromX); e.kvx = Math.cos(a) * 130; e.kvy = Math.sin(a) * 130; e.kt = 0.12; }
     if (e.hp <= 0) { e.dead = true; fx_(e.x, e.y - 8, 'puff'); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); }
   }
@@ -361,7 +368,7 @@
   function attack() {
     const p = st.p, D = DIRS[p.dir], cx = p.x + D[0] * 13, cy = p.y - 7 + D[1] * 13;
     p.atk = 0.3; sfx(700, 0.07, 'triangle', 0.04, -400);
-    for (const e of st.ents) if (e.enemy && Math.abs(e.x - cx) < 13 && Math.abs(e.y - 7 - cy) < 13) damage(e, 1, p.x, p.y);
+    for (const e of st.ents) if (e.enemy && reach(e, cx, cy, 13)) damage(e, 1, p.x, p.y);
     for (const [ox, oy] of [[0, 0], [-7, -7], [7, -7], [-7, 7], [7, 7]]) cutAt(cx + ox, cy + oy);
     hitPots(cx, cy, 13);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
@@ -387,7 +394,7 @@
     const D = DIRS[p.dir], h = p.hero; p.whirl = p.whirlMax = WHIRL[h]; p.whirlA = Math.atan2(D[1], D[0]); p.atk = 0;
     if (h === 0) { sfx(260, 0.36, 'sawtooth', 0.04, 420); setTimeout(() => sfx(620, 0.16, 'triangle', 0.03, -250), 160); }
     else { sfx(420, 0.22, 'sawtooth', 0.035, 700); setTimeout(() => sfx(900, 0.12, 'triangle', 0.03, -300), 90); }
-    for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, (e.y - 7) - (p.y - 7)) < WHIRL_R[h]) damage(e, 2, p.x, p.y);
+    for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, WHIRL_R[h], true)) damage(e, 2, p.x, p.y);
     hitPots(p.x, p.y - 7, WHIRL_R[h], true);
     for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
   }
@@ -401,15 +408,147 @@
   }
   // ── X 鍵：使用畫面上方中間框框裡的道具 ──
   // 身上沒有裝備道具時，X 完全沒有作用，也不扣法力；只有會消耗法力的道具才會扣
-  // （目前這兩樣還沒有放到地圖上，之後決定在哪裡拿到；開發用 ?item=whirl 可以直接帶著）
+  // 旋風棍在竹林地窖的寶物房，霹靂彈是打倒青竹妖的獎勵；水龍珠還沒放到地圖上（開發用 ?item=water 可以直接帶著）
   const ITEMS = {
-    whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 X 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && Math.hypot(e.x - p.x, e.y - 7 - (p.y - 7)) < 32) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
+    bomb: { name: '霹靂彈', icon: 'itemBomb', mp: 0, desc: '按 X 把霹靂彈放在腳邊，大約 3 秒後爆炸。炸得開有裂縫的大石頭，連灰色的罐子也炸得破。小心別被自己炸到！不耗法力，畫面上一次只能放一顆。', use(p) {
+      if (st.ents.some(e => e.type === 'bomb' && !e.dead)) { sfx(120, 0.08); return; }
+      const D = DIRS[p.dir]; st.ents.push({ type: 'bomb', x: p.x + D[0] * 7, y: p.y + D[1] * 5 + 1, t: 0, fuse: 2.8, flash: 0 }); sfx(300, 0.05, 'square', 0.03, -100);
+    } },
+    whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 X 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, 32, true)) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
     water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 X 使用：往前射出一顆水彈。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } }
   };
   function useItem() {
     const p = st.p, it = ITEMS[p.item]; if (!it || !p.items.includes(p.item)) return; // 沒有道具：什麼事都不會發生
     if (it.mp) { if (p.mp < it.mp) { sfx(120, 0.08); return; } p.mp -= it.mp; }
     it.use(p);
+  }
+  // 打得到嗎：一般敵人看身體中心；魔王很高，看「從腳到頭的那條直線」離攻擊點多遠
+  function reach(e, cx, cy, r, round) {
+    if (e.boss) { const yy = Math.max(e.y - 38, Math.min(e.y - 6, cy)); return Math.hypot(e.x - cx, yy - cy) < r + 10; }
+    return round ? Math.hypot(e.x - cx, e.y - 7 - cy) < r : Math.abs(e.x - cx) < r && Math.abs(e.y - 7 - cy) < r;
+  }
+  // 霹靂彈爆炸：傷到範圍內的妖怪（4 點）和主角自己，打破所有罐子（灰罐也一樣），炸開裂石，劈開草叢
+  function explode(x, y) {
+    const p = st.p; fx_(x, y, 'boom'); st.quake = 0.3;
+    sfx(70, 0.5, 'sawtooth', 0.08, -40); sfx(140, 0.25, 'square', 0.05, -110);
+    for (const o of st.ents) if (o.enemy && !o.dead && reach(o, x, y, 26, true)) damage(o, 4, x, y);
+    for (const o of st.ents) if (o.pot && !o.dead && Math.hypot(o.x - x, o.y - 7 - y) < 26) { o.grey = false; breakPot(o); }
+    if (Math.hypot(p.x - x, p.y - 7 - y) < 22) hurt(2, x, y);
+    let found = false;
+    for (let ty = Math.floor(y / T) - 2; ty <= Math.floor(y / T) + 2; ty++) for (let tx = Math.floor(x / T) - 2; tx <= Math.floor(x / T) + 2; tx++) {
+      if (tileAt(tx, ty) !== 'v' || Math.hypot(tx * T + 8 - x, ty * T + 8 - y) > 28) continue;
+      st.grid[ty][tx] = '_'; st.flags['cr_' + st.map + '_' + tx + '_' + ty] = true; fx_(tx * T + 8, ty * T + 8, 'puff'); fx_(tx * T + 8, ty * T + 4, 'rubble'); found = true;
+    }
+    if (found) [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), 250 + i * 100));
+    for (let a = 0; a < 8; a++) cutAt(x + Math.cos(a * Math.PI / 4) * 16, y + Math.sin(a * Math.PI / 4) * 16);
+  }
+
+  // ───────────── 魔王：青竹妖（竹林地窖） ─────────────
+  // 竹竿身體一動也不動，靠招式攻擊。每個招式出手前都會抖動（預兆）：
+  //   竹刺：地面先出現裂痕，過一下才冒出竹刺　　竹葉鏢：扇形射出　　召喚：叫出會跳的竹筍精
+  //   鑽地（第 3 階段）：鑽進土裡換位置，冒出來時身邊一圈竹刺
+  // 血量 60% 以下進第 2 階段（加上召喚、出招變快），30% 以下進第 3 階段（加上鑽地、竹刺排成一列追過來）
+  const BOSS_HP = 20;
+  const BOSS_SPOTS = [[0.5, 0.45], [0.25, 0.5], [0.75, 0.5], [0.35, 0.8], [0.65, 0.8], [0.5, 0.68]];
+  function bossIntro(e) {
+    st.banner = { s: e.name, t: 2.6 }; e.shake = 2.2;
+    sfx(55, 1.2, 'sawtooth', 0.06, 20); setTimeout(() => sfx(82, 0.8, 'sawtooth', 0.05, -20), 500);
+  }
+  function bossGo(e, s) {
+    e.state = s; e.st = 0; e.fired = 0;
+    e.shake = { darts: 0.55, spikes: 0.45, summon: 0.65, sink: 0.3 }[s] || 0;
+    if (e.shake) sfx(180, 0.12, 'square', 0.025, -60);
+  }
+  function bossPick(e) {
+    const minions = st.ents.filter(o => o.type === 'shoot' && !o.dead).length;
+    let opt = ['spikes', 'darts'];
+    if (e.phase >= 2 && minions < 2) opt.push('summon');
+    if (e.phase >= 3) opt.push('sink', 'sink');
+    if (opt.length > 1) opt = opt.filter(s => s !== e.last);
+    return (e.last = opt[Math.floor(Math.random() * opt.length)]);
+  }
+  function addSpike(x, y, delay, warn) {
+    const b = st.ents.find(o => o.boss), bd = b && b.bounds;
+    if (bd) { x = Math.max(bd[0], Math.min(bd[2], x)); y = Math.max(bd[1] + 6, Math.min(bd[3], y)); }
+    if (solidPx(x, y - 4)) return;
+    st.ents.push({ type: 'spike', x, y, t: -(delay || 0), warn: warn || 0.75, flash: 0 });
+  }
+  function addShoot(x, y) {
+    const e = { type: 'shoot', x, y, hp: 1, enemy: true, flash: 0, kt: 0, kvx: 0, kvy: 0, t: 0, hop: 0.5 + Math.random() * 0.4, hopT: 0, hvx: 0, hvy: 0 };
+    if (!canStand(e, x, y)) return; st.ents.push(e); fx_(x, y - 6, 'puff'); fx_(x, y - 4, 'rubble');
+  }
+  function updateBoss(e, dt, frozen) {
+    const p = st.p;
+    if (e.dying) {
+      e.dying -= dt; e.boomT = (e.boomT || 0) - dt;
+      if (e.boomT <= 0 && e.dying > 0.4) { e.boomT = 0.24; fx_(e.x + (Math.random() - 0.5) * 30, e.y - 6 - Math.random() * 36, 'boom'); sfx(80 + Math.random() * 60, 0.3, 'sawtooth', 0.05, -40); }
+      e.vis = Math.max(0, Math.min(1, e.dying / 1.2));
+      if (e.dying <= 0) bossDead(e);
+      return;
+    }
+    e.shake = Math.max(0, e.shake - dt);
+    if (frozen) return;
+    e.st += dt;
+    const ph = e.hp > e.max * 0.6 ? 1 : e.hp > e.max * 0.3 ? 2 : 3;
+    if (ph > e.phase) { e.phase = ph; toast(ph === 2 ? `${e.name}發怒了！` : `${e.name}拼命了！`); sfx(90, 0.6, 'sawtooth', 0.06, 60); e.shake = Math.max(e.shake, 0.5); }
+    const fast = [0, 1, 0.78, 0.6][e.phase], tx = p.x, ty = p.y;
+    switch (e.state) {
+      case 'rise': // 從土裡冒出來（開場 2.2 秒；鑽地後 0.7 秒）
+        e.vis = Math.min(1, e.st / e.riseT); e.under = e.vis < 0.6;
+        if (e.st >= e.riseT) {
+          e.vis = 1; e.under = false; bossGo(e, 'idle');
+          if (e.ring) { e.ring = false; for (let i = 0; i < 8; i++) addSpike(e.x + Math.cos(i * Math.PI / 4) * 30, e.y + Math.sin(i * Math.PI / 4) * 22, 0, 0.5); }
+        }
+        break;
+      case 'idle': if (e.st >= 1.3 * fast) bossGo(e, bossPick(e)); break;
+      case 'darts': { // 竹葉鏢：第 1 階段 3 片，之後 5 片；第 3 階段連射兩輪
+        const volleys = e.phase >= 3 ? 2 : 1;
+        if (e.fired < volleys && e.st >= 0.55 + e.fired * 0.4) {
+          e.fired++; const n = e.phase === 1 ? 3 : 5, a0 = Math.atan2(ty - 7 - (e.y - 28), tx - e.x) + (e.fired === 2 ? 0.16 : 0);
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.32; st.ents.push({ type: 'shot', kind: 'leafdart', x: e.x + Math.cos(a) * 10, y: e.y - 28 + Math.sin(a) * 6, vx: Math.cos(a) * 105, vy: Math.sin(a) * 105, life: 3, t: 0 }); }
+          sfx(900, 0.1, 'triangle', 0.035, -500);
+        }
+        if (e.st >= 0.6 + volleys * 0.4) bossGo(e, 'idle');
+        break;
+      }
+      case 'spikes': // 竹刺：落點先出現裂痕
+        if (!e.fired && e.st >= 0.45) {
+          e.fired = 1; sfx(120, 0.25, 'sawtooth', 0.04, -30);
+          if (e.phase === 1) { addSpike(tx, ty); addSpike(tx - 26, ty, 0.15); addSpike(tx + 26, ty, 0.15); }
+          else if (e.phase === 2) { addSpike(tx, ty); for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, r = 22 + Math.random() * 24; addSpike(tx + Math.cos(a) * r, ty + Math.sin(a) * r, 0.1 + i * 0.08); } }
+          else { const a = Math.atan2(ty - e.y, tx - e.x); for (let i = 1; i <= 7; i++) addSpike(e.x + Math.cos(a) * (14 + i * 18), e.y + Math.sin(a) * (10 + i * 18), i * 0.09, 0.55); addSpike(tx, ty, 0.2); }
+        }
+        if (e.st >= 1.5 * fast) bossGo(e, 'idle');
+        break;
+      case 'summon': // 召喚竹筍精（最多 3 隻）
+        if (!e.fired && e.st >= 0.65) {
+          e.fired = 1; sfx(400, 0.2, 'square', 0.03, 400);
+          for (const s of [-1, 1]) if (st.ents.filter(o => o.type === 'shoot' && !o.dead).length < 3) addShoot(e.x + s * 30, e.y + 10);
+        }
+        if (e.st >= 1.1) bossGo(e, 'idle');
+        break;
+      case 'sink': // 鑽地：沉進土裡，換到離主角遠一點的地方冒出來
+        e.vis = Math.max(0, 1 - e.st / 0.5); e.under = e.st > 0.15;
+        if (e.st >= 0.5) {
+          const b = e.bounds, spots = BOSS_SPOTS.map(([fx, fy]) => [b[0] + fx * (b[2] - b[0]), b[1] + fy * (b[3] - b[1])]).filter(([x, y]) => Math.hypot(x - p.x, y - p.y) > 60 && Math.hypot(x - e.x, y - e.y) > 20);
+          if (spots.length) { const s = spots[Math.floor(Math.random() * spots.length)]; e.x = s[0]; e.y = s[1]; }
+          e.state = 'rise'; e.st = 0; e.riseT = 0.7; e.ring = true; e.shake = 0.7; sfx(70, 0.5, 'sawtooth', 0.05, 30);
+        }
+        break;
+    }
+    // 碰到魔王的身體會受傷（主角平常被身體擋住，主要是魔王從腳下冒出來的時候）
+    if (!e.under && Math.abs(e.x - p.x) < 15 && p.y > e.y - 12 && p.y < e.y + 8) hurt(2, e.x, e.y);
+  }
+  // 血打光：先抖動、連續爆炸 2 秒，再消失
+  function bossDown(e) {
+    e.hp = 0; e.dying = 2.2; e.shake = 2.2; e.under = false;
+    for (const o of st.ents) if (o.type === 'shoot' || o.type === 'spike' || (o.type === 'shot' && !o.friendly)) { o.dead = true; if (o.type === 'shoot') fx_(o.x, o.y - 6, 'puff'); }
+    sfx(60, 1, 'sawtooth', 0.07, -20); toast(`打倒${e.name}了！`, 3);
+  }
+  function bossDead(e) {
+    e.dead = true; st.flags['boss_' + st.map] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff');
+    st.ents.push(peachPick(e.x, e.y));
+    [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
   }
   function hurt(n, fromX, fromY) {
     const p = st.p; if (p.inv > 0) return;
@@ -566,6 +705,7 @@
           if (e.kind === 'tal') { p.tal++; sfx(784, 0.1); }
           if (e.kind === 'pill') { p.pill++; sfx(784, 0.1); }
           if (e.kind === 'orb') { p.mp = Math.min(100, p.mp + 25); sfx(880, 0.12, 'sine', 0.05, 300); }
+          if (e.kind === 'peach') eatPeach();
           if (e.kind === 'key') { const kk = 'keys_' + st.map; st.flags[kk] = (st.flags[kk] || 0) + 1; toast('得到了一把小鑰匙！'); [784, 988, 1319].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80)); }
         }
         continue;
@@ -576,7 +716,7 @@
         if (e.friendly) {
           for (const o of st.ents) if (o.pot && !o.dead && Math.abs(o.x - e.x) < 8 && Math.abs(o.y - 7 - e.y) < 9) { breakPot(o); e.dead = true; break; }
           if (e.dead) continue;
-          for (const o of st.ents) if (o.enemy && !o.dead && Math.abs(o.x - e.x) < 9 && Math.abs(o.y - 7 - e.y) < 10 && !(o.type === 'turret' && !o.up)) {
+          for (const o of st.ents) if (o.enemy && !o.dead && !o.under && reach(o, e.x, e.y, 9) && !(o.type === 'turret' && !o.up)) {
             if (e.kind === 'crescent' && o.flash > 0) continue; // 剛被棍子打到的敵人，月牙直接穿過去，不會白白消失
             damage(o, e.dmg || 2, e.x - e.vx, e.y - e.vy); e.dead = true; break;
           }
@@ -584,7 +724,15 @@
         else if (Math.abs(e.x - p.x) < 6 && Math.abs(e.y - (p.y - 7)) < 8) { e.dead = true; hurt(1, e.x - e.vx, e.y - e.vy); }
         continue;
       }
+      if (e.type === 'spike') { // 竹刺：t < 0 還在等；0～warn 地面裂痕（預兆）；之後冒出來 0.35 秒會刺傷人
+        if (!e.up && e.t >= e.warn) { e.up = true; sfx(240, 0.08, 'square', 0.04, -160); }
+        if (e.up && e.t < e.warn + 0.35 && Math.abs(e.x - p.x) < 9 && p.y > e.y - 7 && p.y < e.y + 8) hurt(2, e.x, e.y + 8);
+        if (e.t > e.warn + 0.6) e.dead = true;
+        continue;
+      }
+      if (e.type === 'bomb') { if (e.t >= e.fuse) { e.dead = true; explode(e.x, e.y - 5); } continue; }
       if (!e.enemy) continue;
+      if (e.boss) { updateBoss(e, dt, frozen); continue; }
       if (e.kt > 0) { e.kt -= dt; move(e, e.kvx * dt, e.kvy * dt); }
       else if (!frozen) {
         const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
@@ -598,6 +746,9 @@
             if (Math.abs(dy) > 4) move(e, 0, Math.sign(dy) * 38 * dt);
             else if (e.cd <= 0) { e.cd = 1.9; add.push({ type: 'shot', kind: 'arrow', x: e.x + e.face * 8, y: e.y - 7, vx: e.face * 130, vy: 0, life: 2.2, t: 0 }); sfx(1200, 0.05, 'triangle', 0.03, -700); }
           }
+        } else if (e.type === 'shoot') { // 竹筍精：一跳一跳地追主角
+          if (e.hopT > 0) { e.hopT -= dt; move(e, e.hvx * dt, e.hvy * dt); }
+          else { e.hop -= dt; if (e.hop <= 0) { e.hop = 0.6 + Math.random() * 0.5; e.hopT = 0.3; const d = dist || 1; e.hvx = dx / d * 80; e.hvy = dy / d * 80; sfx(520, 0.03, 'square', 0.015, 300); } }
         } else if (e.type === 'turret') {
           e.st += dt; const cyc = e.st % 4.6; e.up = cyc < 3;
           if (!e.up) e.shots = 0;
@@ -778,7 +929,10 @@
     icon('coin', 250, 6); text('×' + p.money, 260, 5, { size: 9 });
     let fishN = 0; for (const k in p.basket) fishN += p.basket[k];
     if (fishN) { fishIcon('crucian', 247, 15, 13); text('×' + fishN, 260, 17, { size: 9 }); }
-    if (st.toast && !st.pause) text(st.toast.s, 160, 32, { size: 11, align: 'center', color: '#ffe066' });
+    const boss = st.ents.find(e => e.boss && !e.dead); // 魔王的血條（HUD 正下方）
+    if (boss) { text(boss.name, 104, 25, { size: 9, align: 'right', color: '#ffd0a0' }); bar(108, 27, 108, 5, boss.hp / boss.max, boss.phase >= 3 ? '#ff5a3a' : boss.phase === 2 ? '#ffa23a' : '#7cd050'); }
+    if (st.toast && !st.pause) text(st.toast.s, 160, boss ? 38 : 32, { size: 11, align: 'center', color: '#ffe066' });
+    if (st.banner && !st.pause) { const b = st.banner, a = Math.min(1, b.t / 0.5, (2.6 - b.t) / 0.4); bx.fillStyle = `rgba(10,6,20,${0.55 * a})`; bx.fillRect(0, 74, W, 34); text(b.s, 160, 80, { size: 20, align: 'center', color: `rgba(255,214,120,${a})` }); }
   }
   function bar(x, y, w, h, v, col) {
     bx.fillStyle = '#1a1020'; bx.fillRect(x - 1, y - 1, w + 2, h + 2); bx.fillStyle = '#3a2a4a'; bx.fillRect(x, y, w, h);
@@ -833,6 +987,7 @@
   // ───────────── 主迴圈 ─────────────
   function update(dt) {
     st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; }
+    if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt);
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.slots) return updateSlots();
     if (st.book) { if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
@@ -850,7 +1005,7 @@
     if (st.mode === 'title') drawTitle();
     else if (st.mode === 'select') drawSelect();
     else {
-      present(G.world.draw(st));
+      { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0) { c.x += Math.round((Math.random() - 0.5) * 6); c.y += Math.round((Math.random() - 0.5) * 6); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
       if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); }
     }
     if (st.slots) { texts.length = 0; drawSlots(); }

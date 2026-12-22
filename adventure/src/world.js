@@ -21,7 +21,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水
-  const MAT = c => '_X'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~='.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwShnNq'.includes(c) ? 6 : 1;
+  const MAT = c => '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~='.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwShnNq'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2;
 
   function buildGround(grid, mw, mh, indoor) {
@@ -255,6 +255,15 @@
     a.ball(22, 16, 4, 3.2, PAL.rock, { lift: -0.05 });
     a.line(12, 9, 15, 13, PAL.rock[0]); a.line(15, 13, 14, 16, PAL.rock[1]);
     for (let i = 0; i < 6; i++) { const x = 6 + (r() * 16 | 0), y = 12 + (r() * 6 | 0); if (a.has(x, y)) a.px(x, y, rgb('#5a8a3a')); } // 青苔
+    return a.outline().canvas();
+  }
+  // 有裂縫的大石頭（霹靂彈炸得開）：比一般石頭大、顏色偏黃，正面一道明顯的閃電形裂縫
+  function crackRock() {
+    const a = new Art(30, 27), R = ramp('#a89a80', 6, 0.42);
+    a.ball(15, 15, 13, 11, R, { noise: 0.1, seed: 9 }); a.ball(10, 9, 7, 5.5, R, { lift: 0.12, noise: 0.08, seed: 4 });
+    const D = R[0], Lt = R[4];
+    for (const [x0, y0, x1, y1] of [[15, 4, 12, 10], [12, 10, 17, 15], [17, 15, 13, 21], [13, 21, 15, 25], [17, 15, 23, 17], [12, 10, 6, 12]]) { a.line(x0, y0, x1, y1, D); a.line(x0 + 1, y0, x1 + 1, y1, Lt); }
+    for (const [x, y] of [[20, 6], [8, 18], [24, 21]]) { a.px(x, y, D); a.px(x + 1, y + 1, D); }
     return a.outline().canvas();
   }
   function lantern() {
@@ -516,6 +525,7 @@
       case 'Y': { const s = once('treeY' + (v * 2 | 0), () => tree(301 + (v * 2 | 0) * 7, true)); return [s, 24, 57, 14, 5]; }
       case 'b': return [once('bush' + (v * 3 | 0), () => bush(50 + (v * 3 | 0))), 15, 22, 11, 4];
       case 'o': return [once('rock' + (v * 3 | 0), () => rock(70 + (v * 3 | 0))), 14, 19, 11, 4];
+      case 'v': return [once('crack', crackRock), 15, 24, 12, 4];
       case 'L': return [once('lantern', lantern), 9, 42, 6, 2];
       case 'f': return [once('fence', fence), 13, 21, 0, 0];
       case 'G': return [once('grave' + (v * 2 | 0), () => grave(v * 2 | 0)), 11, 24, 9, 3];
@@ -609,7 +619,7 @@
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (t === 'boss') s = it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb') s = [it.ex, it.ey, 6, 2]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
@@ -652,7 +662,34 @@
       case 'shot': if (e.kind === 'crescent') { // 飛行月牙：後面拖一道淡淡的殘影
         const im = CRESCENT_SHOT[e.dir], tx = Math.round(e.vx * K * 0.03), ty = Math.round(e.vy * K * 0.03);
         ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
-      } { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
+      } if (e.kind === 'leafdart') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(e.vy, e.vx)); ctx.drawImage(S.leafdart, -6, -4); ctx.restore(); break; }
+      { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
+      case 'boss': { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
+        const im = S.bossBamboo[Math.floor(e.t * 2.4) % 2], h = Math.round(im.height * Math.max(0, Math.min(1, e.vis))), sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
+        if (e.vis < 1) { ctx.fillStyle = '#5a3c22'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#7a5634'; ctx.beginPath(); ctx.ellipse(x, y, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
+        if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 24 + sh, y + 4 - h, im.width, h);
+        if (e.dying && Math.floor(e.t * 16) % 2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 24 + sh, y + 4 - h, im.width, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        break;
+      }
+      case 'shoot': { const air = e.hopT > 0 ? Math.round(Math.sin((1 - e.hopT / 0.3) * Math.PI) * 6) : 0, im = S.shoot[air ? 1 : 0]; put(im, 10, im.height - 1 + air); break; }
+      case 'spike': { // 竹刺：先是一圈抖動的裂痕（預兆），時間到才從土裡竄出來
+        if (e.t < 0) break;
+        if (e.t < e.warn) {
+          const k = e.t / e.warn, j = Math.floor(e.t * 30) % 2;
+          ctx.fillStyle = 'rgba(60,36,20,0.75)'; ctx.beginPath(); ctx.ellipse(x, y - 2, 6 + k * 5, 2.5 + k * 2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2a1a10'; for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4, r = 3 + k * 7; ctx.fillRect(Math.round(x + Math.cos(a) * r) + j, Math.round(y - 2 + Math.sin(a) * r * 0.45), 2, 1); }
+          if (k > 0.6) { ctx.fillStyle = '#f4f0d0'; ctx.fillRect(x - 1 + j, y - 4, 2, 2); }
+        } else {
+          const u = e.t - e.warn, k = u < 0.07 ? u / 0.07 : u > 0.4 ? Math.max(0, 1 - (u - 0.4) / 0.2) : 1, im = S.spike, h = Math.round(im.height * k);
+          if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 7, y + 1 - h, im.width, h);
+        }
+        break;
+      }
+      case 'bomb': { // 霹靂彈：引信冒火花；快爆炸時變紅閃爍、越閃越快
+        const left = e.fuse - e.t, im = S.bombObj[Math.floor(e.t * 10) % 2]; put(im, 8, 16);
+        if (left < 1.2 && Math.floor(e.t * (left < 0.5 ? 24 : 12)) % 2) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,60,30,0.7)'; ctx.beginPath(); ctx.arc(x, y - 6, 9, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+        break;
+      }
       case 'pick': if (e.life > 2 || Math.floor(e.t * 10) % 2) { const im = S[e.kind]; put(im, im.width >> 1, im.height + Math.round(Math.abs(Math.sin(e.t * 5)) * 3)); } break;
       case 'fx': drawFx(e, x, y); break;
     }
@@ -665,6 +702,15 @@
       for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = 3 + k * (12 + (i % 3) * 4); ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 1 - k * 0.6; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.7 + k * k * 16), i % 2 ? 3 : 2, 2); }
       ctx.globalAlpha = 1;
     }
+    else if (e.kind === 'boom') { // 爆炸：白黃色的火球很快縮小，外面一圈橘色火環往外擴散，再冒出灰煙
+      const r = 8 + k * 34;
+      ctx.globalCompositeOperation = 'lighter';
+      if (k < 0.5) { const g = ctx.createRadialGradient(x, y, 0, x, y, 30 * (1 - k)); g.addColorStop(0, 'rgba(255,255,220,1)'); g.addColorStop(0.5, 'rgba(255,200,80,0.9)'); g.addColorStop(1, 'rgba(255,90,20,0)'); ctx.fillStyle = g; ctx.fillRect(x - 32, y - 32, 64, 64); }
+      ctx.strokeStyle = `rgba(255,140,40,${(1 - k) * 0.9})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y + 4, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = `rgba(90,86,96,${0.7 * (1 - k)})`; for (let i = 0; i < 7; i++) { const a = i * 0.9, rr = 6 + k * 22, s = Math.round(9 - k * 4); ctx.fillRect(Math.round(x + Math.cos(a) * rr - s / 2), Math.round(y + Math.sin(a) * rr * 0.6 - k * 14 - s / 2), s, s); }
+    }
+    else if (e.kind === 'rubble') { const cols = ['#a89a80', '#6a5e4c', '#c8bca0', '#5a3c22']; for (let i = 0; i < 10; i++) { const a = i * 0.63 + 0.2, r = 3 + k * (14 + (i % 3) * 5); ctx.fillStyle = cols[i % 4]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6 - 10 * k + k * k * 22), i % 2 ? 3 : 2, 2); } }
     else if (e.kind === 'spark') { ctx.fillStyle = '#fff6c0'; for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 3 + k * 15; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } }
     else { const cols = ['#4c9a48', '#7cc060', '#2f6a34']; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 3 + k * 18; ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + k * k * 12), 3, 2); } }
   }

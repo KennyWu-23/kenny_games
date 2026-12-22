@@ -134,6 +134,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('D', { shot: true });
   t('b', { solid: true, cut: true });
   t('c', { solid: true }); t('L', { solid: true }); t('f', { solid: true });
+  t('v', { solid: true, shot: true, crack: true }); // 有裂縫的大石頭：霹靂彈炸得開
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -492,6 +493,80 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.ball(8, 8, 6.6, 6.6, C.bolt, { lift: 0.12 });
     for (let x = 3; x <= 12; x++) { const y = Math.round(9 + Math.sin(x * 0.9) * 1.4); if (a.has(x, y)) a.px(x, y, rgb('#d8f4ff')); }
     a.px(5, 4, rgb('#ffffff')); a.px(6, 4, rgb('#ffffff')); a.px(5, 5, rgb('#d8f4ff'));
+    return a.outline(0.3).canvas();
+  })();
+  // ── 第 1 隻魔王：青竹妖 48x66，兩格（竹葉手臂上下擺動） ──
+  // 粗竹竿身體（一節一節）、上半段一張生氣的臉、頭頂一大叢竹葉、兩側竹葉手臂、底下露出土和竹根
+  const BB = ramp('#5aa83a', 6, 0.42), BL = ramp('#3e8a34', 6, 0.44), BLL = ramp('#7cc850', 5, 0.38);
+  G.spr.bossBamboo = [0, 1].map(f => {
+    const a = new Art(48, 66);
+    const blade = (x0, y0, ang, len, R, w) => { // 一片細長的竹葉：從根部往尖端收細
+      for (let t = 0; t < len; t++) { const x = Math.round(x0 + Math.cos(ang) * t), y = Math.round(y0 + Math.sin(ang) * t + (t * t) / (len * 3.2)), ww = Math.max(1, Math.round(w * (1 - t / len) + 0.4)); for (let k = 0; k < ww; k++) a.px(x, y + k, R[Math.min(R.length - 1, 2 + (k === 0 ? 2 : 0) - (t > len * 0.7 ? 1 : 0))]); }
+    };
+    // 頭頂的竹葉（後面一層暗、前面一層亮）
+    for (const [x, y, ang, len] of [[24, 14, -2.6, 16], [24, 14, -0.55, 16], [22, 12, -2.0, 14], [26, 12, -1.1, 14], [24, 10, -1.57, 12]]) blade(x, y, ang, len, BL, 3);
+    for (const [x, y, ang, len] of [[23, 16, -2.9, 13], [25, 16, -0.25, 13], [24, 13, -1.9, 11], [24, 13, -1.25, 11]]) blade(x, y, ang, len, BLL, 3);
+    // 竹竿身體：左亮右暗，每 11 點一圈竹節
+    for (let y = 15; y <= 60; y++) for (let x = 13; x <= 34; x++) {
+      const u = (x - 13) / 21, node = (y - 15) % 11, edge = u < 0.08 || u > 0.92;
+      let v = 0.72 - u * 0.5 + (u < 0.25 ? 0.08 : 0);
+      if (node === 0) v -= 0.32; else if (node === 1) v += 0.18;
+      a.px(x, y, edge ? BB[0] : pick(BB, v, x, y));
+    }
+    // 竹葉手臂（第 1 格往上舉、第 2 格往下擺）
+    const arm = f ? 0.35 : -0.25;
+    blade(13, 34, Math.PI + 0.35 + arm, 15, BL, 4); blade(34, 34, -0.35 - arm, 15, BL, 4);
+    blade(13, 36, Math.PI + 0.6 + arm, 11, BLL, 3); blade(34, 36, -0.6 - arm, 11, BLL, 3);
+    // 臉：斜斜的粗眉、白眼紅瞳、鋸齒狀的嘴
+    const D2 = rgb('#1a2a14');
+    for (let i = 0; i < 6; i++) { a.px(16 + i, 22 + (i >> 1), D2); a.px(16 + i, 23 + (i >> 1), D2); a.px(31 - i, 22 + (i >> 1), D2); a.px(31 - i, 23 + (i >> 1), D2); }
+    for (const ex of [17, 26]) { a.rect(ex, 26, 5, 4, rgb('#fff6d8')); a.rect(ex + (ex < 24 ? 2 : 1), 27, 2, 3, rgb('#e8302a')); a.px(ex + (ex < 24 ? 2 : 1), 27, rgb('#ffd0c0')); }
+    for (let x = 17; x <= 30; x++) { a.px(x, 34, D2); a.px(x, 35 + ((x & 1) ? 1 : 0), D2); if (!(x & 1) && x > 17 && x < 30) a.px(x, 36, rgb('#f4f4e8')); }
+    // 底部的土堆和竹根
+    for (let y = 58; y <= 65; y++) for (let x = 4; x <= 43; x++) { const u = (x + 0.5 - 24) / 20, v = (y + 0.5 - 63) / 4; if (u * u + v * v <= 1) a.px(x, y, pick(C.dirt, 0.7 - (y - 58) * 0.06, x, y)); }
+    for (const [x, d] of [[12, -1], [35, 1]]) for (let k = 0; k < 6; k++) a.px(x + d * k, 59 + (k >> 1), BB[1]);
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  });
+  // 竹筍精（魔王召喚的小怪）20x22，兩格（蹲、跳）
+  G.spr.shoot = [0, 1].map(f => {
+    const a = new Art(20, 22), H2 = ramp('#a8743e', 5, 0.36), G2 = ramp('#8ab83a', 4, 0.36), base = f ? 18 : 20;
+    for (let y = 2; y <= base; y++) { const hw = Math.max(0, (y - 2) / (base - 2) * 7.5); for (let x = Math.round(10 - hw); x <= Math.round(9 + hw); x++) { const layer = ((y - 2) / 4 | 0) + (x < 10 ? 0 : 1); a.px(x, y, layer % 2 ? pick(H2, 0.6 - (x - 3) / 15 * 0.4, x, y) : pick(G2, 0.7 - (x - 3) / 15 * 0.4, x, y)); } }
+    for (const ex of [7, 11]) { a.rect(ex, base - 7, 2, 3, rgb('#ffffff')); a.px(ex + (ex < 10 ? 1 : 0), base - 6, rgb('#1a1020')); a.px(ex + (ex < 10 ? 1 : 0), base - 5, rgb('#1a1020')); }
+    a.rect(6, base + 1, 3, 1, H2[0]); a.rect(11, base + 1, 3, 1, H2[0]);
+    return a.outline(0.3).canvas();
+  });
+  // 從地裡冒出來的竹刺 14x26
+  G.spr.spike = (() => {
+    const a = new Art(14, 26);
+    for (let y = 0; y <= 25; y++) { const hw = y < 8 ? y * 0.45 : 3.6; for (let x = Math.round(7 - hw); x <= Math.round(6 + hw); x++) a.px(x, y, y < 3 ? rgb('#f4f0d0') : pick(BB, 0.75 - (x - 3) / 8 * 0.5 + ((y - 4) % 9 === 0 ? -0.3 : 0), x, y)); }
+    for (let x = 2; x <= 11; x++) a.px(x, 25, C.dirt[1]);
+    return a.outline(0.3).canvas();
+  })();
+  // 青竹妖射出的竹葉鏢 12x8（朝右；畫的時候依方向旋轉）
+  G.spr.leafdart = (() => {
+    const a = new Art(12, 8);
+    for (let x = 0; x < 12; x++) { const hw = Math.sin(x / 11 * Math.PI) * 2.6; for (let y = Math.round(4 - hw); y <= Math.round(3 + hw); y++) a.px(x, y, y < 4 ? BLL[3] : BL[2]); }
+    for (let x = 1; x < 11; x++) a.px(x, 4, BL[0]);
+    return a.outline(0.3).canvas();
+  })();
+  // 霹靂彈：黑色圓彈＋引信；[0][1] 兩格引信火花交替
+  G.spr.bombObj = [0, 1].map(f => {
+    const a = new Art(16, 17), K2 = ramp('#3a3a4a', 5, 0.4);
+    a.ball(8, 10, 6.4, 6.2, K2, { lift: 0.1 }); a.px(5, 7, rgb('#ffffff')); a.px(6, 6, rgb('#c8c8d8')); a.px(5, 8, rgb('#a8a8b8'));
+    a.rect(7, 3, 3, 2, C.gold[1]); a.px(8, 2, C.wood[2]); a.px(9, 1, C.wood[2]);
+    const sp = f ? [[10, 0], [11, 1], [9, 0]] : [[10, 1], [11, 0], [12, 1]];
+    for (const [x, y] of sp) a.px(x, y, rgb(f ? '#ffe066' : '#ff8a2a'));
+    return a.outline(0.3).canvas();
+  });
+  G.spr.itemBomb = G.spr.bombObj[0];
+  // 蟠桃 14x14：粉紅的桃子、一片綠葉
+  G.spr.peach = (() => {
+    const a = new Art(14, 15), P = ramp('#f08aa0', 5, 0.36);
+    a.ball(7, 9, 5.8, 5.2, P, { lift: 0.12 }); for (let y = 5; y <= 13; y++) if (a.has(7, y)) a.px(7, y, P[1]);
+    a.px(4, 7, rgb('#ffe0e8')); a.px(5, 6, rgb('#ffe0e8')); a.px(9, 12, rgb('#e8a040'));
+    for (let k = 0; k < 5; k++) { a.px(8 + k, 3 - (k >> 1), BLL[3]); a.px(8 + k, 4 - (k >> 1), BL[2]); }
+    a.px(7, 3, C.wood[1]); a.px(7, 4, C.wood[2]);
     return a.outline(0.3).canvas();
   })();
   // 彈弓小遊戲的燈籠靶 18x21

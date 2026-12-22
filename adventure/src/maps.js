@@ -138,8 +138,9 @@
         for (const x of [4, 8, 12, 16]) m.at(2, 1, x, 4, 'w').at(2, 1, x - 1, 9, 'w');
         // 寶物房：左右兩個小水池
         m.box(2, 0, 3, 4, 3, 2, '~').box(2, 0, 14, 4, 3, 2, '~');
-        // 魔王房：四角的柱子（第 2 階段會在這裡放魔王「青竹妖」）
+        // 魔王房：四角的柱子；進門後身後的柵門關上，打倒魔王才會打開
         for (const [x, y] of [[3, 3], [16, 3], [3, 9], [16, 9]]) m.at(1, 0, x, y, 'w');
+        m.at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
         return m;
       },
       ents: [
@@ -170,9 +171,10 @@
         R(2, 0, 4, 4, { type: 'turret' }), R(2, 0, 15, 5, { type: 'turret' }),
         R(2, 0, 2, 8, { type: 'archer' }), R(2, 0, 17, 9, { type: 'archer' }), R(2, 0, 9, 3, { type: 'ghost' }),
         R(2, 0, 9, 7, { type: 'chest', id: 'c_cel_whirl', item: 'whirl', clear: true }),
-        // 魔王房：目前放著土地公令牌（第 2 階段改成魔王守著）
-        R(1, 0, 9, 4, { type: 'chest', id: 'c_token', item: 'token' }),
-        R(1, 0, 5, 6, { type: 'ghost' }), R(1, 0, 14, 6, { type: 'ghost' }), R(1, 0, 5, 9, { type: 'archer' }), R(1, 0, 14, 9, { type: 'archer' })
+        // 魔王房：青竹妖守著土地公令牌；打倒牠會掉下蟠桃，並出現兩個寶箱（令牌、霹靂彈）
+        R(1, 0, 10, 6, { type: 'boss', name: '青竹妖' }),
+        R(1, 0, 7, 4, { type: 'chest', id: 'c_token', item: 'token', clear: true }),
+        R(1, 0, 12, 4, { type: 'chest', id: 'c_cel_bomb', item: 'bomb', clear: true })
       ],
       exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'forest', tx: 34, ty: 22, dir: 0 }]
     },
@@ -193,7 +195,8 @@
         m.rect(19, 0, 2, 29, '_').rect(1, 11, 38, 1, '_').rect(1, 17, 38, 1, '_');
         m.rect(1, 12, 38, 5, '~').rect(19, 12, 2, 5, '=');
         m.scatter('T', 30, 707).scatter('b', 30, 808).scatter('o', 8, 909);
-        m.rect(21, 25, 3, 3, '_');
+        // 東南角：一圈大石頭圍住寶箱，北邊那顆有裂縫——要用霹靂彈炸開
+        m.rect(20, 24, 5, 5, 'o').rect(21, 25, 3, 3, '_').put(22, 24, 'v').rect(21, 22, 3, 2, '.');
         return m;
       },
       ents: [
