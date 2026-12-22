@@ -137,6 +137,9 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('v', { solid: true, shot: true, crack: true }); // 有裂縫的大石頭：霹靂彈炸得開
   t('r', { flow: true }); // 淺灘急流：走得過去，但水流會把人往下游推（方向由地圖的 flow 決定）
   t('j', { solid: true, shot: true, sw: true }); t('J', { solid: true, shot: true }); // 機關開關（j 還沒打、J 打過了）：要用伸縮棍隔著水打
+  t('l', { lava: true });                     // 熔岩：主角走得進去，但會被燙傷、送回剛才站的地方；妖怪不會走進去
+  t('K', { solid: true, shot: true });        // 燒焦的枯樹（赤焰谷）
+  t('z', { solid: true, shot: true, burn: true }); // 木柵：用火葫蘆燒得掉
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -719,6 +722,99 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.px(16, 10, K); a.px(17, 10, K);                                                           // 尾針
     return a.outline(0.3).canvas();
   });
+  // ═══════ 第 3 區：赤焰谷／熔岩窟 ═══════
+  const FLM = ramp('#f08a1c', 5, 0.5), EMB = [rgb('#ffe680'), rgb('#ffb030'), rgb('#ff6a1a')];
+  const flame = (a, x, y, h, w, f) => { // 一小撮往上竄的火苗：底部寬、頂端尖，外橘內黃
+    for (let j = 0; j < h; j++) { const k = j / h, half = Math.max(0, (w / 2) * (1 - k * k)), ox = Math.round(Math.sin((j + f * 3) * 0.9) * k * 1.5); for (let i = -Math.ceil(half); i <= Math.ceil(half); i++) { if (Math.abs(i) > half + 0.3) continue; a.px(x + i + ox, y - j, Math.abs(i) < half * 0.45 && k < 0.7 ? EMB[0] : k > 0.6 ? EMB[2] : EMB[1]); } }
+  };
+  // 火蜥 24x22（兩格：走路）：橘紅色的蠑螈，頭頂一撮火，肚子上黃色斑點
+  const SL = ramp('#d8502a', 6, 0.42);
+  G.spr.salamander = [0, 1].map(f => {
+    const a = new Art(24, 22);
+    for (const [s, up] of [[-1, f], [1, 1 - f]]) { a.rect(12 + s * 7 - (s < 0 ? 2 : 0), 12 + (up ? -1 : 1), 3, 3, SL[1]); a.px(12 + s * 9, 14 + (up ? -1 : 1), SL[3]); a.rect(12 + s * 6 - (s < 0 ? 2 : 0), 17 + (up ? 1 : -1), 3, 3, SL[1]); } // 四隻短腳
+    a.ball(12, 15, 6, 5.5, SL, { lift: 0.05 });
+    for (const [x, y] of [[10, 15], [13, 17], [14, 14], [11, 18]]) a.px(x, y, rgb('#ffd84a'));
+    a.ball(12, 9, 7, 5.5, SL, { lift: 0.14 });
+    for (const ex of [7, 15]) { a.rect(ex, 6, 3, 3, rgb('#fff4c0')); a.rect(ex + 1, 7, 2, 2, rgb('#1a1020')); }
+    for (let x = 9; x <= 15; x++) a.px(x, 12, SL[0]);
+    flame(a, 12, 4, 5, 4, f);
+    return a.outline(0.3).canvas();
+  });
+  // 火蝠 22x16（兩格：翅膀上下拍）：深紅身體、橘色翅膜
+  const BT = ramp('#7a2a30', 5, 0.36), BW = ramp('#e8702a', 5, 0.4);
+  G.spr.firebat = [0, 1].map(f => {
+    const a = new Art(22, 16);
+    for (const s of [-1, 1]) for (let t = 0; t < 9; t++) { const x = 11 + s * (3 + t), top = f ? 7 + Math.round(t * 0.5) : 6 - Math.round(t * 0.55), bot = top + 4 - Math.round(Math.abs(Math.sin(t * 1.1)) * 2); for (let y = top; y <= bot; y++) a.px(x, y, y === top ? BW[1] : pick(BW, 0.65 - (y - top) * 0.1, x, y)); }
+    a.ball(11, 9, 4, 4, BT, { lift: 0.1 });
+    for (const s of [-1, 1]) { a.px(11 + s * 2, 4, BT[2]); a.px(11 + s * 2, 5, BT[2]); a.px(11 + s * 3, 4, BT[1]); } // 耳朵
+    a.px(9, 8, rgb('#ffe050')); a.px(13, 8, rgb('#ffe050')); a.px(10, 11, rgb('#f4f0e0')); a.px(12, 11, rgb('#f4f0e0'));
+    return a.outline(0.3).canvas();
+  });
+  // 炎靈 20x26（兩格：火苗搖動）：一團會飄的火，中間有一張臉
+  G.spr.wisp = [0, 1].map(f => {
+    const a = new Art(20, 26);
+    flame(a, 10, 14, 13, 10, f); a.ball(10, 17, 7, 6.5, FLM, { lift: 0.12 }); a.ball(10, 18, 4.5, 4, [EMB[1], EMB[0], rgb('#fffbe0')], { lift: 0.15 });
+    for (const s of [-1, 1]) flame(a, 10 + s * 6, 13, 5, 3, f + (s > 0 ? 1 : 0));
+    a.rect(7, 16, 2, 3, rgb('#5a1a10')); a.rect(11, 16, 2, 3, rgb('#5a1a10')); a.px(9, 21, rgb('#7a2a14')); a.px(10, 21, rgb('#7a2a14'));
+    return a.outline(0.3).canvas();
+  });
+  // 熔岩怪 24x22（[0] 蹲著、[1] 跳起來）：黑色岩石外殼，裂縫裡透出熔岩的光
+  const MG = ramp('#4a3838', 5, 0.32);
+  G.spr.magma = [0, 1].map(f => {
+    const a = new Art(24, 22), cy = f ? 11 : 13, ry = f ? 8.5 : 7;
+    a.ball(12, cy, 9.5, ry, MG, { lift: 0.06, noise: 0.12, seed: 5 });
+    for (const [x0, y0, x1, y1] of [[5, cy - 2, 9, cy + 2], [14, cy - 5, 17, cy - 1], [16, cy + 2, 19, cy + 4], [8, cy + 4, 11, cy + 6]]) a.line(x0, y0, x1, y1, EMB[1]);
+    a.rect(8, cy - 2, 2, 2, EMB[0]); a.rect(14, cy - 2, 2, 2, EMB[0]);
+    if (f) { a.rect(9, cy + 2, 6, 2, rgb('#2a0a08')); a.rect(10, cy + 3, 4, 1, EMB[2]); }
+    return a.outline(0.3).canvas();
+  });
+  // 火葫蘆噴出的火球
+  G.spr.flame = orbShot(ramp('#ff8a1c', 5, 0.5), '#fffbe0');
+  // 道具圖示 16x16：火葫蘆（紅葫蘆、金腰帶，瓶口冒火）、飛雲履（一朵白雲托著紅布鞋）
+  G.spr.itemFire = (() => {
+    const a = new Art(16, 16);
+    a.ball(8, 11.5, 5.2, 4.2, C.red, { lift: 0.12 }); a.ball(8, 6, 3.2, 2.8, C.red, { lift: 0.18 });
+    for (let x = 5; x <= 10; x++) a.px(x, 8, C.gold[x < 8 ? 3 : 2]);
+    a.rect(7, 2, 3, 2, C.wood[2]); flame(a, 8, 2, 3, 3, 0);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.itemCloud = (() => {
+    const a = new Art(16, 16), CL = [rgb('#b8c8e8'), rgb('#dce8fa'), rgb('#ffffff')];
+    a.slab(3, 6, 9, 4, C.red, { lift: 0.1 }); a.px(12, 6, C.red[2]); a.px(13, 5, C.red[3]); a.px(13, 4, C.red[3]); // 布鞋（鞋尖翹起來）
+    for (let x = 3; x <= 12; x++) a.px(x, 9, C.gold[2]);
+    a.ball(8, 12.5, 6.5, 2.6, CL, { lift: 0.2 }); a.ball(4, 11.5, 3, 2.2, CL, { lift: 0.25 }); a.ball(11.5, 11.2, 3, 2.2, CL, { lift: 0.25 });
+    return a.outline(0.3).canvas();
+  })();
+  // 第 3 隻魔王：火鴉王 60x48（兩格：翅膀上揚／下壓）——黑紅色的大烏鴉，頭頂一叢火焰冠，紅眼、金喙，三隻金色的腳爪
+  const CK = ramp('#3a2836', 6, 0.42), CKR = ramp('#c8302a', 5, 0.42);
+  G.spr.crow = [0, 1].map(f => {
+    const a = new Art(60, 48), cx = 30;
+    for (const s of [-1, 1]) for (let i = 4; i >= 0; i--) { // 翅膀：一片片羽毛呈扇形張開，尖端是紅色
+      const th = (f ? 0.15 : 0.95) - i * 0.27, L = 21 - i * 1.6, dx = Math.cos(th) * s, dy = -Math.sin(th);
+      for (let t = 0; t < L; t++) for (let w = -1; w <= 1; w++) a.px(cx + s * 7 + dx * t, 22 + dy * t + w, t > L - 5 ? CKR[2 + (w < 0 ? 1 : 0)] : CK[2 + (w < 0 ? 1 : 0) - (t < 4 ? 1 : 0)]); // 每片羽毛 3 點寬，上緣亮
+    }
+    for (let i = -1; i <= 1; i++) for (let t = 0; t < 10; t++) a.px(cx + i * 3 + Math.round(i * t * 0.3), 34 + t, t > 6 ? CKR[2] : CK[1 + (i + 1 & 1)]); // 尾羽
+    a.ball(cx, 28, 9.5, 11, CK, { lift: 0.06 });                          // 身體
+    a.ball(cx, 30, 5.5, 7, ramp('#8a3a2a', 4, 0.3), { lift: 0.1 });       // 胸口
+    for (const i of [-4, 0, 4]) { a.line(cx + i, 38, cx + i * 1.2, 44, C.gold[2]); a.px(cx + i * 1.2 - 1, 45, C.gold[1]); a.px(cx + i * 1.2 + 1, 45, C.gold[1]); a.px(cx + i * 1.2, 45, C.gold[3]); } // 三隻腳
+    a.ball(cx, 14, 7.5, 7, CK, { lift: 0.12 });                           // 頭
+    for (let j = 0; j < 5; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) <= 2 - j * 0.45) a.px(cx + i, 16 + j, C.gold[j < 2 ? 3 : 2]); // 喙
+    for (const ex of [-4, 3]) { a.rect(cx + ex, 12, 2, 2, rgb('#ff3a2a')); a.px(cx + ex, 12, rgb('#fff6c0')); }
+    for (const [x, h] of [[-3, 6], [0, 9], [3, 6]]) flame(a, cx + x, 8, h, 4, f + x);  // 火焰冠
+    a.seams(0.8);
+    return a.outline(0.3).canvas();
+  });
+  // 火被澆熄、掉在地上暈倒的火鴉王 56x30：灰黑色、翅膀攤在地上、×眼
+  G.spr.crowDown = (() => {
+    const a = new Art(56, 30), GR = ramp('#5a5058', 5, 0.36);
+    for (const s of [-1, 1]) a.ball(28 + s * 15, 22, 13, 5, GR, { lift: -0.05 });
+    a.ball(28, 19, 11, 8, GR, { lift: 0.05 }); a.ball(28, 10, 7, 6, GR, { lift: 0.12 });
+    for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) <= 2 - j * 0.5) a.px(28 + i, 12 + j, C.gold[1]);
+    for (const ex of [24, 31]) for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) a.px(ex + dx, 7 + dy, rgb('#1a1020'));
+    for (const [x, y] of [[18, 20], [36, 22], [27, 24]]) a.px(x, y, EMB[2]);
+    return a.outline(0.3).canvas();
+  })();
+
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {
     const a = new Art(18, 21);

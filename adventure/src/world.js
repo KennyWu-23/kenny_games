@@ -20,8 +20,8 @@
   };
 
   // ───────────── 地面材質 ─────────────
-  // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水
-  const MAT = c => '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=r'.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwShnNq'.includes(c) ? 6 : 1;
+  // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩
+  const MAT = c => '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=r'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^'.includes(c) ? 5 : 'kuwShnNqz'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2;
 
   function buildGround(grid, mw, mh, indoor) {
@@ -122,6 +122,14 @@
         } else if (sd === 1) a.px(px, py, [30, 54, 70]);
         else if (up >= 5 && up <= 10) a.px(px, py, [6, 18, 40], 120 - (up - 5) * 18);   // 土堤在水面的倒影
         else if (sd >= 2 && sd <= 4) a.px(px, py, [150, 220, 220], [0, 0, 90, 55, 28][sd]); // 淺灘
+      } else if (m === 8) {
+        // 熔岩：熔岩本身留空（另外畫，會動）；岸邊一圈冷掉的黑色硬殼，往內漸漸透出紅光
+        let d = 9; for (let k = 1; k <= 4 && d === 9; k++) if (M(px - k, py) !== 8 || M(px + k, py) !== 8 || M(px, py - k) !== 8 || M(px, py + k) !== 8) d = k;
+        const wob = vnoise(px / 5, py / 5, 71) > 0.55 ? 1 : 0;
+        if (d + wob <= 1) a.px(px, py, [30, 18, 22]);
+        else if (d + wob === 2) a.px(px, py, pick([[52, 24, 24], [74, 32, 26]], 0.3 + hash2(px, py, 72) * 0.6, px, py));
+        else if (d + wob === 3) a.px(px, py, [110, 30, 16], 170);
+        else if (d + wob === 4) a.px(px, py, [150, 40, 14], 70);
       }
     }
     // 草地上的小花、小草叢、石子（依格子撒點，位置固定）
@@ -214,6 +222,22 @@
       if (!on) continue;
       for (let k = 0; k < len; k++) { const x = (x0 + k + 96) % 96; a.px(x, y0, PAL.water[k === 0 || k === len - 1 ? 4 : 5]); a.px(x, (y0 + 1) % 96, PAL.water[2]); }
       if (len > 4) for (let k = 1; k < len - 2; k++) a.px((x0 + k + 2 + 96) % 96, (y0 + 3) % 96, PAL.water[4]);
+    }
+    return a.canvas();
+  });
+
+  // ───────────── 會動的熔岩 ─────────────
+  // 橘紅色的熔岩慢慢翻動，上面漂著一塊塊黑色的冷硬殼，硬殼的縫裡透出亮黃色；四格動畫循環，96 點無縫拼接
+  const LAVA_R = ramp('#e0501a', 6, 0.5);
+  const LAVA = [0, 1, 2, 3].map(f => {
+    const a = new Art(96, 96), T2 = Math.PI * 2, ph = f * Math.PI / 2;
+    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+      const s = Math.sin(T2 * (x / 96 + y / 48) + ph) * 0.5 + Math.sin(T2 * (2 * x / 96 - y / 96) - ph) * 0.3 + Math.sin(T2 * (3 * x / 96 + 2 * y / 96) + ph * 2) * 0.2;
+      const c = Math.sin(T2 * 3 * x / 96 + ph * 0.25 + Math.sin(T2 * y / 48) * 1.3) * Math.sin(T2 * 3 * y / 96 - ph * 0.25 + Math.sin(T2 * x / 96) * 1.6);
+      const n = c + Math.sin(T2 * (5 * x / 96 + 2 * y / 96) + ph * 0.5) * Math.sin(T2 * (7 * y / 96 - 3 * x / 96)) * 0.2; // 硬殼的邊緣不要太圓（也是週期函數，拼接才不會有接縫）
+      if (n > 0.74) a.px(x, y, n > 0.84 ? [58, 26, 26] : [84, 32, 26]);  // 冷掉的硬殼（小塊、不規則）
+      else if (n > 0.6) a.px(x, y, [150, 44, 18]);                        // 硬殼邊緣：暗紅
+      else a.px(x, y, pick(LAVA_R, 0.5 + s * 0.24 + (n > 0.45 ? 0.32 : 0), x, y)); // 靠近硬殼的地方最亮（黃色的裂縫）
     }
     return a.canvas();
   });
@@ -457,6 +481,31 @@
     return a.canvas();
   });
 
+  // 燒焦的枯樹 36x48（赤焰谷）：焦黑的樹幹往上分岔，枝頭還有一點餘燼
+  const CHAR = ramp('#3e2c2a', 5, 0.3);
+  function deadTree(seed) {
+    const a = new Art(36, 48), r = G.rng(seed);
+    for (let y = 16; y < 47; y++) { const w = 3 + (y > 40 ? (y - 40) * 0.6 : 0); for (let x = Math.round(18 - w); x <= Math.round(17 + w); x++) a.px(x, y, pick(CHAR, 0.7 - (x - 18 + w) / (w * 2) * 0.5 + (hash2(x, y, seed) - 0.5) * 0.12, x, y)); }
+    const branch = (x, y, ang, len, th) => {
+      for (let t = 0; t < len; t++) { const bx = x + Math.cos(ang) * t, by = y - Math.sin(ang) * t; for (let k = 0; k < th; k++) a.px(bx + k * Math.sin(ang), by + k * Math.cos(ang) * 0.5, CHAR[k ? 1 : 2]); }
+      return [x + Math.cos(ang) * len, y - Math.sin(ang) * len];
+    };
+    for (const [ang, len, y0] of [[1.2, 14, 18], [2.1, 12, 22], [0.6, 10, 26], [2.6, 8, 30]]) {
+      const [ex, ey] = branch(18, y0, ang + (r() - 0.5) * 0.3, len, 2), sub = branch(ex, ey, ang + (r() < 0.5 ? 0.5 : -0.5), 5, 1);
+      if (r() < 0.6) { a.px(sub[0], sub[1], rgb('#ff8a2a')); a.px(sub[0] + 1, sub[1], rgb('#ffd060')); }
+    }
+    return a.outline(0.3).canvas();
+  }
+  // 木柵 24x30：一排削尖的木樁，中間兩道麻繩綁住
+  function barricade() {
+    const a = new Art(24, 30);
+    for (const [x, top] of [[1, 6], [6, 3], [11, 5], [16, 2], [20, 6]]) {
+      for (let y = top; y < 29; y++) for (let i = 0; i < 4; i++) { if (y < top + 3 && (i < (top + 3 - y) * 0.7 || i > 3 - (top + 3 - y) * 0.7)) continue; a.px(x + i, y, pick(PAL.wood, 0.75 - i * 0.16 + (hash2(x, y, 9) - 0.5) * 0.1, x + i, y)); }
+    }
+    for (const y of [12, 22]) for (let x = 0; x < 24; x++) { a.px(x, y, PAL.paper[x & 1 ? 1 : 2]); a.px(x, y + 1, PAL.beam[1]); }
+    return a.outline(0.3).canvas();
+  }
+
   // ───────────── 地圖快取 ─────────────
   const maps = {};
   function mapOf(name) {
@@ -465,6 +514,13 @@
     const g = buildGround(grid, mw, mh, d.indoor); bakeRaised(g.art, grid, mw, mh);
     if (d.theme === 'water') { // 河底水府：整張地面和牆偏青藍色，像泡在水裡
       const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.55 + D[i] * 0.2; D[i + 1] = l * 0.85 + D[i + 1] * 0.15 + 6; D[i + 2] = Math.min(255, l * 1.05 + D[i + 2] * 0.15 + 20); }
+    }
+    if (d.theme === 'ash' || d.theme === 'lava') { // 赤焰谷：草地變成焦褐色的火山土、沙路偏紅；熔岩窟：石頭偏暗紅
+      const D = g.art.d, cave = d.theme === 'lava';
+      for (let i = 0; i < D.length; i += 4) {
+        if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
+        D[i] = l * (cave ? 0.78 : 0.88) + D[i] * 0.16 + (cave ? 18 : 14); D[i + 1] = l * (cave ? 0.5 : 0.6) + D[i + 1] * 0.1; D[i + 2] = l * (cave ? 0.5 : 0.48) + D[i + 2] * 0.08;
+      }
     }
     // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
     const foam = [0, 1].map(f => {
@@ -544,6 +600,8 @@
       case 'X': { const f = at(tx - 1, ty) === 'X' ? -2 : at(tx + 1, ty) === 'X' ? 2 : 0; return [once('lion' + f, () => lion(f)), 15, 32, 13, 4]; }
       case 'B': return [once('bamboo' + (v * 3 | 0), () => bamboo(90 + (v * 3 | 0))), 17, 76, 12, 3];
       case 'c': return [once('counter', counter), 13, 23, 0, 0];
+      case 'K': return [once('dead' + (v * 3 | 0), () => deadTree(140 + (v * 3 | 0) * 13)), 18, 46, 9, 3];
+      case 'z': return [once('barricade', barricade), 12, 27, 0, 0];
       case 'n': case 'N': case 'q': { // 門寬兩格：只在第一格（最左或最上那格）畫整扇門
         if (at(tx - 1, ty) === c || at(tx + 1, ty) === c) { if (at(tx - 1, ty) === c) return null; return [once('door' + c, () => door(c, false)), 12, 25, 0, 0]; }
         if (at(tx, ty - 1) === c) return null; return [once('doorV' + c, () => door(c, true)), 14, 21, 0, 0];
@@ -579,12 +637,13 @@
   function particles(st, kind, camX, camY) {
     if (!kind) return;
     while (parts.length < 26) parts.push({ x: Math.random() * VW, y: Math.random() * VH, p: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
-    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : ['#fff6d8', '#e8e0ff'];
+    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : kind === 'ember' ? ['#ffb040', '#ff7020', '#ffe080'] : ['#fff6d8', '#e8e0ff'];
+    const ember = kind === 'ember'; // 火星：慢慢往上飄，一閃一閃
     parts.forEach((q, i) => {
       const t = st.t * q.s;
-      let x = q.x + t * (kind === 'dust' ? 3 : 14) + Math.sin(t * 1.7 + q.p) * 6 - camX * 0.15, y = q.y + t * (kind === 'dust' ? -2 : 9) + Math.cos(t * 1.3 + q.p) * 3 - camY * 0.15;
+      let x = q.x + t * (kind === 'dust' ? 3 : ember ? 4 : 14) + Math.sin(t * 1.7 + q.p) * 6 - camX * 0.15, y = q.y + t * (kind === 'dust' ? -2 : ember ? -16 : 9) + Math.cos(t * 1.3 + q.p) * 3 - camY * 0.15;
       x = ((x % VW) + VW) % VW; y = ((y % VH) + VH) % VH;
-      ctx.fillStyle = col[i % col.length]; ctx.globalAlpha = kind === 'dust' ? 0.35 + Math.sin(t * 2 + q.p) * 0.25 : 0.9;
+      ctx.fillStyle = col[i % col.length]; ctx.globalAlpha = kind === 'dust' ? 0.35 + Math.sin(t * 2 + q.p) * 0.25 : ember ? 0.5 + Math.sin(t * 4 + q.p) * 0.4 : 0.9;
       ctx.fillRect(x | 0, y | 0, kind === 'dust' ? 1 : 2, 1); if (kind !== 'dust' && Math.sin(t * 3 + q.p) > 0) ctx.fillRect((x | 0) + 1, (y | 0) + 1, 1, 1);
     });
     ctx.globalAlpha = 1;
@@ -600,9 +659,11 @@
     ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, VW, VH);
     const x0 = Math.floor(camX / AT), y0 = Math.floor(camY / AT), x1 = x0 + Math.ceil(VW / AT), y1 = y0 + Math.ceil(VH / AT);
     // 1. 水（在地面底下，地面在水的位置是透明的）
-    const wf = Math.floor(st.t * 3) % 4;
+    const wf = Math.floor(st.t * 3) % 4, lavaMap = !!G.maps[st.map].lava, lf = Math.floor(st.t * 1.6) % 4;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      const c = at(tx, ty); if (c !== '~' && c !== '=' && c !== 'r') continue;
+      const c = at(tx, ty);
+      if (c === 'l' || (c === '=' && lavaMap)) { ctx.drawImage(LAVA[lf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 熔岩（熔岩地圖的橋底下也是熔岩）
+      if (c !== '~' && c !== '=' && c !== 'r') continue;
       ctx.drawImage(WATER[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT);
     }
     // 2. 地面、浪花、貼地的東西（橋、樓梯、樹樁、地毯）
@@ -642,14 +703,14 @@
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz') s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under)) s = [it.ex, it.ey, 7, 2]; else if (t === 'bee') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (t === 'boss' && it.e.kind === 'crow') s = [it.ex, it.ey, Math.max(8, Math.round(20 - (it.e.air || 0) * 0.18)), 4]; else if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz' || t === 'salamander' || t === 'magma') s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under)) s = [it.ex, it.ey, 7, 2]; else if (t === 'bee' || t === 'firebat') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost' || t === 'wisp') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
     for (const it of list) {
       if (it.img) { ctx.drawImage(it.img, it.x - camX, it.yy - camY); continue; }
       const e = it.e, x = it.ex - camX, y = it.ey - camY;
-      if (it.player) { drawPlayer(st, x, y, camX, camY); continue; }
+      if (it.player) { const air = Math.round((st.p.air || 0) * K); if (air) drawCloud(x, y - air + 2, st.t); drawPlayer(st, x, y - air, camX, camY); continue; } // 飛雲履跳起來時：腳下一朵雲
       if (e.flash > 0 && Math.floor(e.flash * 30) % 2) continue;
       drawEnt(st, e, x, y);
     }
@@ -659,8 +720,18 @@
       if (at(tx, ty) !== 'L') continue; const gx = tx * AT + 15 - camX, gy = ty * AT + 2 - camY, r = 16 + Math.sin(st.t * 3 + tx) * 1.5;
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,150,70,0.35)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
     }
+    if (lavaMap) { // 熔岩微微發光（一明一暗），也照亮岸邊一圈
+      const pulse = 0.07 + Math.sin(st.t * 2.2) * 0.03;
+      for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+        if (at(tx, ty) !== 'l') continue; const X = tx * AT - camX, Y = ty * AT - camY;
+        ctx.fillStyle = `rgba(255,120,40,${pulse})`; ctx.fillRect(X, Y, AT, AT);
+        ctx.fillStyle = `rgba(255,100,30,${pulse * 0.8})`; // 岸邊：往外透出一點紅光
+        if (at(tx - 1, ty) !== 'l') ctx.fillRect(X - 6, Y, 6, AT); if (at(tx + 1, ty) !== 'l') ctx.fillRect(X + AT, Y, 6, AT);
+        if (at(tx, ty - 1) !== 'l') ctx.fillRect(X, Y - 6, AT, 6); if (at(tx, ty + 1) !== 'l') ctx.fillRect(X, Y + AT, AT, 6);
+      }
+    }
     ctx.globalCompositeOperation = 'source-over';
-    particles(st, indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
+    particles(st, lavaMap ? 'ember' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
     if (st.map === 'forest') { // 迷霧竹林：幾團慢慢飄動的白霧
       for (let i = 0; i < 6; i++) {
         const t = st.t * (0.08 + i * 0.013), mx = ((i * 157 + t * 420 - camX * 0.6) % (VW + 240) + VW + 240) % (VW + 240) - 120, my = ((i * 97 + Math.sin(t + i) * 30 - camY * 0.6) % (VH + 160) + VH + 160) % (VH + 160) - 80, r = 90 + (i % 3) * 30;
@@ -687,7 +758,7 @@
         ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
       } if (e.kind === 'leafdart') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(e.vy, e.vx)); ctx.drawImage(S.leafdart, -6, -4); ctx.restore(); break; }
       { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
-      case 'boss': if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
+      case 'boss': if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } if (e.kind === 'crow') { drawCrow(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
         const im = S.bossBamboo[Math.floor(e.t * 2.4) % 2], h = Math.round(im.height * Math.max(0, Math.min(1, e.vis))), sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
         if (e.vis < 1) { ctx.fillStyle = '#5a3c22'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#7a5634'; ctx.beginPath(); ctx.ellipse(x, y, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
         if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 24 + sh, y + 4 - h, im.width, h);
@@ -717,9 +788,26 @@
         ctx.fillStyle = 'rgba(160,130,90,0.7)'; for (let i = 0; i < 5; i++) { const a = e.t * 10 + i * 1.3; ctx.fillRect(Math.round(x + Math.cos(a) * 10), Math.round(y - 2 + Math.sin(a) * 3), 2, 2); }
         break;
       }
+      // 第 3 區的妖怪（動作跟對應的妖怪一樣：火蜥＝河童、火蝠＝大黃蜂、炎靈＝鬼火、熔岩怪＝跳跳花）
+      case 'salamander': { const im = S.salamander[e.dash > 0 ? 1 : Math.floor(e.t * 5) % 2], sq = e.wind > 0 ? Math.round(Math.sin(e.t * 60)) : 0; put(im, 12 + sq, im.height - 1 - (e.wind > 0 ? -1 : 0)); break; }
+      case 'firebat': { const im = S.firebat[Math.floor(e.t * 14) % 2]; put(im, 11, 30); break; }
+      case 'wisp': { const im = S.wisp[Math.floor(e.t * 6) % 2]; put(im, 10, im.height + 2 - Math.round(Math.sin(e.t * 4) * 2)); break; }
+      case 'magma': { const air = e.jump > 0 ? Math.round(Math.sin((1 - e.jump / 0.4) * Math.PI) * 8) : 0, im = S.magma[air > 2 ? 1 : 0]; put(im, 12, im.height - 1 + air); break; }
       case 'crab': { const im = S.crab[Math.floor(e.t * (e.pause > 0 ? 2 : 7)) % 2]; put(im, 13, im.height - 1); break; }
       case 'jelly': { const im = S.jelly[Math.floor(e.t * 3) % 2]; put(im, 10, im.height + 4 - Math.round(Math.sin(e.t * 3) * 3)); break; }
-      case 'spike': if (e.water) { // 水柱：先冒泡（預兆），再往上噴
+      case 'spike': if (e.fire) { // 火柱：地面先出現一圈越來越亮的橘光（預兆），再噴出一道火柱
+        if (e.t < 0) break;
+        ctx.globalCompositeOperation = 'lighter';
+        if (e.t < e.warn) {
+          const k = e.t / e.warn; ctx.fillStyle = `rgba(255,${90 + k * 80},30,${0.25 + k * 0.4})`; ctx.beginPath(); ctx.ellipse(x, y - 2, 6 + k * 6, 2.5 + k * 2.4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd060'; for (let i = 0; i < 4; i++) { const a = e.t * 7 + i * 1.6, r = 3 + k * 6; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 2 + Math.sin(a) * r * 0.45 - k * 3), 2, 2); }
+        } else {
+          const u = e.t - e.warn, k = u < 0.06 ? u / 0.06 : u > 0.4 ? Math.max(0, 1 - (u - 0.4) / 0.2) : 1, h = Math.round(44 * k);
+          if (h > 0) for (let j = 0; j < h; j += 2) { const q = j / h, w = Math.round((7 - q * 4) + Math.sin(e.t * 40 + j) * 1.5); ctx.fillStyle = q < 0.3 ? 'rgba(255,240,170,0.9)' : q < 0.7 ? 'rgba(255,170,50,0.85)' : 'rgba(255,90,30,0.7)'; ctx.fillRect(x - w, y - j - 2, w * 2, 2); }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        break;
+      } if (e.water) { // 水柱：先冒泡（預兆），再往上噴
         if (e.t < 0) break;
         if (e.t < e.warn) {
           const k = e.t / e.warn; ctx.fillStyle = 'rgba(40,90,150,0.55)'; ctx.beginPath(); ctx.ellipse(x, y - 2, 6 + k * 6, 2.5 + k * 2.4, 0, 0, Math.PI * 2); ctx.fill();
@@ -782,8 +870,46 @@
       for (let i = 0; i < 10; i++) { const a = i * 0.63, r = 70 - ((e.t * 90 + i * 23) % 64); ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 12 + Math.sin(a) * r * 0.7), 3, 1); }
     }
   }
+  // 火鴉王：飛在空中（air＝離地高度），身上的火焰一直冒；被水澆熄後掉在地上暈倒（灰黑色、頭上轉星星、冒白煙）
+  //   俯衝的預兆：主角腳下一個紅色的瞄準圈；醒過來的預兆：火焰越冒越大
+  function drawCrow(st, e, x, y) {
+    const S = G.spr, sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0, air = Math.round((e.air || 0) * K);
+    if (e.state === 'swoop' && e.tx != null && !e.fired) { // 瞄準圈
+      const mx = x + Math.round((e.tx - e.x) * K), my = y + Math.round((e.ty - e.y) * K), r = 10 + Math.sin(st.t * 20) * 2;
+      ctx.strokeStyle = 'rgba(255,60,40,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(mx, my - 2, r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,60,40,0.9)'; ctx.fillRect(mx - 1, my - 8, 2, 4); ctx.fillRect(mx - 1, my + 2, 2, 3); ctx.fillRect(mx - 14, my - 3, 4, 2); ctx.fillRect(mx + 10, my - 3, 4, 2);
+    }
+    const down = e.state === 'stun' || (e.state === 'fall' && e.air < 8) || (e.state === 'reignite' && e.st < 0.7) || e.dying;
+    if (down) {
+      const im = S.crowDown; if (e.dying) ctx.globalAlpha = Math.max(0.2, e.vis);
+      ctx.drawImage(im, x - 28 + sh, y - 26);
+      if (e.dying && Math.floor(e.t * 16) % 2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(im, x - 28, y - 26); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.globalAlpha = 1;
+      if (e.state === 'stun' && !e.dying) {
+        ctx.fillStyle = '#ffe066'; for (let i = 0; i < 3; i++) { const a = e.t * 5 + i * 2.1; ctx.fillRect(Math.round(x + Math.cos(a) * 10), Math.round(y - 30 + Math.sin(a) * 3), 2, 2); }
+        ctx.fillStyle = 'rgba(220,220,230,0.5)'; for (let i = 0; i < 3; i++) { const u = (e.t * 0.8 + i / 3) % 1; ctx.fillRect(Math.round(x - 8 + i * 8 + Math.sin(u * 6 + i) * 3), Math.round(y - 16 - u * 26), 3, 3); }
+      }
+      if (e.state === 'reignite') { const k = e.st / 0.7; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,140,40,${0.2 + k * 0.5})`; for (let i = 0; i < 8; i++) { const a = i * 0.785 + e.t * 3, r = 10 + k * 14; ctx.fillRect(Math.round(x + Math.cos(a) * r) - 2, Math.round(y - 12 + Math.sin(a) * r * 0.5) - 4, 4, 6); } ctx.globalCompositeOperation = 'source-over'; }
+      return;
+    }
+    const im = S.crow[Math.floor(e.t * (e.state === 'swoop' && e.fired ? 3 : 7)) % 2], bx = x - 30 + sh, by = y - air - im.height + 8;
+    // 全身的火焰光暈（扇形火球出手前、剛醒來時更亮）
+    const hot = e.state === 'fan' && !e.fired ? 1.6 : e.state === 'reignite' ? 1.8 : 1, cy = by + 26, R = 30 * hot;
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, cy, 0, x, cy, R); g.addColorStop(0, 'rgba(255,170,60,0.45)'); g.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, cy - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(im, bx, by);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) { const a = i * 0.63 + e.t * 2, u = (e.t * 1.6 + i * 0.37) % 1, r = 14 + (i % 3) * 5; ctx.fillStyle = u < 0.4 ? 'rgba(255,230,140,0.8)' : 'rgba(255,120,40,0.7)'; ctx.fillRect(Math.round(x + Math.cos(a) * r * 1.3), Math.round(cy + Math.sin(a) * r * 0.6 - u * 14), 2, 3); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // 飛雲履：腳下的一朵小白雲
+  function drawCloud(x, y, t) {
+    for (const [ox, oy, r] of [[0, 0, 7], [-7, 1, 5], [7, 1, 5], [-3, -3, 4], [4, -3, 4]]) { ctx.fillStyle = 'rgba(190,206,236,0.95)'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy + 1, r + 1, r * 0.6 + 1, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
   function drawFx(e, x, y) {
     const k = e.t / 0.45;
+    if (e.kind === 'steam') { ctx.fillStyle = `rgba(235,235,240,${0.8 * (1 - k)})`; for (let i = 0; i < 7; i++) { const a = i * 0.9, r = 3 + k * 10, s = Math.round(5 + k * 4); ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y - k * 22 - (i % 3) * 4 - s / 2), s, s); } return; }
     if (e.kind === 'puff') { ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, r = 4 + k * 14, s = Math.max(1, 7 - k * 6) | 0; ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y + Math.sin(a) * r - s / 2 - k * 9), s, s); } }
     else if (e.kind === 'shard') { // 罐子碎片：藍白色的碎片往外噴，再往下掉
       const cols = ['#3a72c8', '#e8eef8', '#2a4c90', '#7aa4e0'];

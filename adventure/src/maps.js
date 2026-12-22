@@ -205,6 +205,8 @@
         m.rect(30, 15, 5, 2, 'r');
         // 西邊小島：島上有機關開關，要站在北岸用伸縮棍隔著河打；打中後會架起一座橋
         m.rect(6, 14, 5, 2, '.').put(8, 14, 'j');
+        // 西南：往赤焰谷的小路
+        m.rect(0, 21, 9, 2, '_');
         return m;
       },
       switches: [{ x: 8, y: 14, set: [[8, 12, '='], [8, 13, '=']], msg: '河面上架起了一座橋！' }],
@@ -215,10 +217,12 @@
         { type: 'twister', x: 27, y: 21 }, { type: 'twister', x: 5, y: 21 },
         { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
         { type: 'chest', id: 'c_river_gold', item: 'money', amount: 300, x: 9, y: 15 },
-        { type: 'sign', x: 17, y: 27, text: ['【赤沙河】', '河心的小島底下，據說有一座河伯的水府。', '最近水府裡的鯰魚大王作怪，連河水都染紅了。'] }
+        { type: 'sign', x: 17, y: 27, text: ['【赤沙河】', '河心的小島底下，據說有一座河伯的水府。', '最近水府裡的鯰魚大王作怪，連河水都染紅了。'] },
+        { type: 'sign', x: 4, y: 20, text: ['【往西：赤焰谷】', '谷裡到處是熔岩，小心別踩進去。'] }
       ],
       exits: [
         { x: 19, y: 0, w: 2, h: 1, to: 'hub', tx: 19, ty: 28, dir: 1 },
+        { x: 0, y: 21, w: 1, h: 2, to: 'valley', tx: 38, ty: 21, dir: 2 },
         { x: 32, y: 13, w: 1, h: 1, to: 'palace', tx: 30, ty: 32, dir: 1, tile: 'S' }
       ]
     },
@@ -289,6 +293,115 @@
         R(1, 0, 10, 2, { type: 'chest', id: 'c_pal_pole', item: 'pole', clear: true })
       ],
       exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'river', tx: 32, ty: 15, dir: 0 }]
+    },
+
+    // ── 西南：赤焰谷（第 3 區）──
+    // 熔岩 l：主角踩進去會燙傷、被送回剛才站的地方；妖怪不會走進去。中間一條南北向的熔岩河把山谷分成東西兩半：
+    // 從東邊（赤沙河）進來，要站在河岸用伸縮棍打對岸的機關柱，才會架起橋。熔岩湖中間的小島上有寶箱，要有飛雲履才跳得過去
+    valley: {
+      name: '赤焰谷', theme: 'ash', lava: true,
+      build() {
+        const m = M(40, 30, '.').frame('#');
+        m.rect(26, 21, 14, 2, '_').rect(1, 21, 22, 2, '_').rect(5, 5, 2, 16, '_');  // 東邊入口的路、過橋往西的路、往北到熔岩窟的路
+        m.rect(23, 1, 3, 28, 'l');                                                  // 熔岩河
+        m.rect(3, 2, 5, 2, 'o').put(3, 4, 'o').put(4, 4, 'o').put(6, 4, 'o').put(7, 4, 'o').put(5, 4, 'S'); // 熔岩窟的入口：一圈大石頭圍著往下的石階
+        m.rect(10, 8, 5, 3, 'l').rect(16, 13, 4, 3, 'l').rect(30, 6, 5, 3, 'l').rect(32, 26, 4, 2, 'l'); // 幾處熔岩池
+        m.rect(9, 23, 9, 6, 'l');                                                   // 熔岩湖
+        m.put(22, 20, 'j');                                                         // 對岸的機關柱
+        m.scatter('o', 16, 1301).scatter('K', 22, 1302);
+        m.rect(12, 25, 3, 3, '.');                                                  // 湖中的小島（最後才放，免得長出枯樹）
+        return m;
+      },
+      switches: [{ x: 22, y: 20, set: [[23, 21, '='], [24, 21, '='], [25, 21, '='], [23, 22, '='], [24, 22, '='], [25, 22, '=']], msg: '熔岩河上架起了一座橋！' }],
+      ents: [
+        { type: 'sign', x: 34, y: 19, text: ['【赤焰谷】', '地上的熔岩一踩就燙傷，千萬小心。', '北邊的熔岩窟裡，住著全身冒火的火鴉王。'] },
+        { type: 'sign', x: 28, y: 19, text: ['熔岩河的對岸有一根機關柱。', '棍子要是能伸長，說不定搆得到……'] },
+        // 東半邊
+        { type: 'salamander', x: 31, y: 13 }, { type: 'firebat', x: 35, y: 24 }, { type: 'magma', x: 29, y: 25 }, { type: 'turret', x: 36, y: 10 },
+        // 西半邊
+        { type: 'wisp', x: 9, y: 14 }, { type: 'wisp', x: 18, y: 6 }, { type: 'magma', x: 13, y: 18 }, { type: 'magma', x: 3, y: 12 },
+        { type: 'salamander', x: 19, y: 18 }, { type: 'salamander', x: 9, y: 4 }, { type: 'firebat', x: 15, y: 4 }, { type: 'firebat', x: 20, y: 25 },
+        { type: 'chest', id: 'c_valley_heart', item: 'heart', x: 13, y: 26 },
+        { type: 'chest', id: 'c_valley_gold', item: 'money', amount: 200, x: 37, y: 3 }
+      ],
+      exits: [
+        { x: 39, y: 21, w: 1, h: 2, to: 'river', tx: 1, ty: 21, dir: 3 },
+        { x: 5, y: 4, w: 1, h: 1, to: 'lavacave', tx: 30, ty: 32, dir: 1, tile: 'S' }
+      ]
+    },
+
+    // ── 第 3 座迷宮：熔岩窟（3x3 的房間格，9 間全用）──
+    //   (0,0) 大鑰匙房   (1,0) 魔王房（火鴉王）  (2,0) 寶物房（火葫蘆）
+    //   (0,1) 西廂（往北被木柵擋住）  (1,1) 中央大廳  (2,1) 東廂
+    //   (0,2) 熔岩房     (1,2) 入口             (2,2) 機關房
+    // 流程：入口西邊的熔岩房清房得小鑰匙①；東邊的機關房用伸縮棍隔著熔岩打機關柱、架橋到小島拿小鑰匙②
+    //       → 大廳東邊的鎖門 → 寶物房拿火葫蘆 → 大廳西邊的鎖門 → 用火葫蘆燒掉木柵 → 拿大鑰匙 → 大廳北邊的魔王大門
+    lavacave: {
+      name: '熔岩窟', indoor: true, dungeon: true, theme: 'lava', lava: true,
+      build() {
+        const m = Dungeon(3, 3);
+        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right');
+        m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
+        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        m.at(0, 1, 9, 1, 'z').at(0, 1, 10, 1, 'z');                                   // 西廂往北的通道被木柵擋住
+        // 入口：上樓的樓梯、兩個小熔岩池
+        m.at(1, 2, 10, 10, 'u').box(1, 2, 2, 3, 3, 2, 'l').box(1, 2, 15, 3, 3, 2, 'l');
+        // 熔岩房：一整片熔岩，只有一橫一豎兩條石頭走道
+        m.box(0, 2, 2, 2, 16, 9, 'l').box(0, 2, 2, 6, 17, 2, 'k').box(0, 2, 3, 2, 2, 9, 'k').box(0, 2, 13, 3, 2, 3, 'k');
+        // 機關房：熔岩圍著中間的小島，島上有機關柱和寶箱
+        m.box(2, 2, 6, 3, 9, 7, 'l').box(2, 2, 9, 5, 3, 3, 'k').at(2, 2, 10, 5, 'j');
+        // 中央大廳：大門兩側的燈籠、四個角落的熔岩
+        m.at(1, 1, 7, 3, 'L').at(1, 1, 12, 3, 'L');
+        for (const [x, y] of [[2, 3], [16, 3], [2, 9], [16, 9]]) m.box(1, 1, x, y, 2, 1, 'l');
+        // 西廂：兩道矮牆
+        m.box(0, 1, 6, 2, 1, 4, 'w').box(0, 1, 13, 7, 1, 4, 'w');
+        // 大鑰匙房：中間一條熔岩溝
+        m.box(0, 0, 4, 6, 12, 1, 'l');
+        // 東廂：上下兩條熔岩溝
+        m.box(2, 1, 2, 4, 6, 1, 'l').box(2, 1, 12, 8, 6, 1, 'l');
+        // 寶物房：四根柱子
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(2, 0, x, y, 'w');
+        // 魔王房：四根柱子、角落的小熔岩池；進門後柵門關上
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(1, 0, x, y, 'w');
+        for (const [x, y] of [[1, 2], [17, 2]]) m.box(1, 0, x, y, 2, 1, 'l');
+        m.at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
+        return m;
+      },
+      switches: [{ x: 50, y: 29, set: [[46, 30, '='], [47, 30, '='], [48, 30, '=']], msg: '熔岩上架起了一座橋！' }],
+      ents: [
+        // 入口
+        R(1, 2, 5, 8, { type: 'sign', text: ['【熔岩窟】', '踩進熔岩會被燙傷，還會被送回原地。', '飛在空中的妖怪不怕熔岩，小心從上面來的攻擊。'] }),
+        R(1, 2, 3, 9, { type: 'pot' }), R(1, 2, 16, 9, { type: 'pot' }),
+        // 熔岩房：清房後出現寶箱（小鑰匙①）
+        R(0, 2, 9, 3, { type: 'firebat' }), R(0, 2, 14, 9, { type: 'firebat' }), R(0, 2, 10, 6, { type: 'wisp' }),
+        R(0, 2, 4, 9, { type: 'chest', id: 'c_lav_k1', item: 'key', clear: true }),
+        // 機關房：島上的寶箱（小鑰匙②）
+        R(2, 2, 3, 3, { type: 'salamander' }), R(2, 2, 16, 9, { type: 'magma' }), R(2, 2, 16, 3, { type: 'magma' }),
+        R(2, 2, 10, 7, { type: 'chest', id: 'c_lav_k2', item: 'key' }),
+        R(2, 2, 2, 9, { type: 'sign', text: ['小島上有一根機關柱。', '隔著熔岩也打得到的話……'] }),
+        // 中央大廳
+        R(1, 1, 4, 6, { type: 'salamander' }), R(1, 1, 15, 7, { type: 'salamander' }),
+        R(1, 1, 5, 9, { type: 'sign', text: ['北邊大門的深處住著火鴉王。牠全身冒火，刀棍都打不進去。', '要是能把牠的火澆熄就好了……', '（水龍珠在河底水府東邊的寶物房裡）'] }),
+        // 東廂
+        R(2, 1, 5, 7, { type: 'wisp' }), R(2, 1, 14, 3, { type: 'firebat' }), R(2, 1, 9, 9, { type: 'magma' }),
+        R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 寶物房：清房後出現寶箱（火葫蘆）
+        R(2, 0, 9, 3, { type: 'salamander' }), R(2, 0, 3, 6, { type: 'firebat' }), R(2, 0, 16, 6, { type: 'firebat' }), R(2, 0, 9, 8, { type: 'turret' }),
+        R(2, 0, 9, 6, { type: 'chest', id: 'c_lav_fire', item: 'fire', clear: true }),
+        // 西廂
+        R(0, 1, 3, 9, { type: 'magma' }), R(0, 1, 10, 4, { type: 'wisp' }), R(0, 1, 16, 3, { type: 'salamander' }),
+        R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 9, { type: 'pot' }),
+        R(0, 1, 11, 3, { type: 'sign', text: ['往北的路被木柵擋住了。', '木頭的東西，燒得掉吧？'] }),
+        // 大鑰匙房：清房後出現寶箱（大鑰匙）
+        R(0, 0, 3, 3, { type: 'wisp' }), R(0, 0, 16, 3, { type: 'wisp' }), R(0, 0, 9, 9, { type: 'magma' }), R(0, 0, 4, 9, { type: 'salamander' }),
+        R(0, 0, 10, 4, { type: 'chest', id: 'c_lav_bk', item: 'bigkey', clear: true }),
+        // 魔王房：火鴉王；打倒後掉蟠桃，出現寶箱（飛雲履）。四個藍罐可以補法力
+        R(1, 0, 10, 5, { type: 'boss', kind: 'crow', name: '火鴉王' }),
+        R(1, 0, 10, 3, { type: 'chest', id: 'c_lav_cloud', item: 'cloud', clear: true }),
+        R(1, 0, 2, 9, { type: 'pot' }), R(1, 0, 17, 9, { type: 'pot' }), R(1, 0, 6, 2, { type: 'pot' }), R(1, 0, 13, 2, { type: 'pot' })
+      ],
+      exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'valley', tx: 5, ty: 5, dir: 0 }]
     }
   };
 })();

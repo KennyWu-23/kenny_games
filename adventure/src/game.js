@@ -163,7 +163,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   const roomAt = (px, py) => ({ rx: Math.floor(px / (RW * T)), ry: Math.floor((py - 5) / (RH * T)) });
   const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
@@ -185,6 +185,11 @@
     if (d.type === 'bee') Object.assign(e, { hp: 1, enemy: true, ghost: true, hx: e.x, hy: e.y, ang: Math.random() * 6.283, cd: 1.5, dive: 0 });
     if (d.type === 'twister') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0 });
     if (d.type === 'jelly') { const a = Math.random() * 6.283; Object.assign(e, { hp: 2, enemy: true, ghost: true, vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 }); }
+    // 第 3 區的妖怪：沿用前面的行為（ai），換外型和數值
+    if (d.type === 'salamander') Object.assign(e, { hp: 3, enemy: true, ai: 'kappa', wx: 0, wy: 0, wt: 0, cd: 1, wind: 0, dash: 0 });  // 火蜥：對齊時衝過來
+    if (d.type === 'firebat') Object.assign(e, { hp: 1, enemy: true, ai: 'bee', ghost: true, hx: e.x, hy: e.y, ang: Math.random() * 6.283, cd: 1.5, dive: 0 }); // 火蝠：繞圈飛、俯衝
+    if (d.type === 'wisp') Object.assign(e, { hp: 2, enemy: true, ai: 'ghost', ghost: true, wx: 0, wy: 0, wt: 0 });                // 炎靈：飄過來追人
+    if (d.type === 'magma') Object.assign(e, { hp: 3, enemy: true, ai: 'hopper', fixed: true, cd: 0.6 + Math.random(), jump: 0, pat: 0, shotKind: 'fire', rate: 2 }); // 熔岩怪：跳起來噴火球
     if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
     if (d.type === 'pot') e.pot = true;
@@ -204,10 +209,11 @@
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'v' && st.flags['cr_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經炸開的裂石
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'z' && st.flags['bz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經燒掉的木柵
     for (const s of d.switches || []) if (st.flags['sw_' + name + '_' + s.x + '_' + s.y]) { st.grid[s.y][s.x] = 'J'; for (const [x, y, c] of s.set) st.grid[y][x] = c; } // 打過的機關開關
     st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
     const bd = d.ents.find(e => e.type === 'boss'); if (bd && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) { const at = st.flags['peachAt_' + name] || [bd.x * T + 8, bd.y * T + 14]; st.ents.push(peachPick(at[0], at[1])); }
-    const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null;
+    const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null; p.leap = null; p.air = 0; p.safe = [p.x, p.y];
     if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); }
     st.flags['vis_' + name] = true; camTarget(true); st.toast = { s: d.name, t: 2.2 };
   }
@@ -243,7 +249,7 @@
     if (r.rx > o.rx) x1 = (r.rx * RW + 1) * T + 8; else if (r.rx < o.rx) x1 = (r.rx * RW + RW - 2) * T + 8;
     else if (r.ry > o.ry) y1 = (r.ry * RH + 2) * T + 14; else y1 = (r.ry * RH + RH - 2) * T + 14;
     st.slide = { t: 0, c0: { x: st.cam.x, y: st.cam.y }, c1: roomCam(r), p0: { x: p.x, y: p.y }, p1: { x: x1, y: y1 } };
-    st.room = r; p.atk = 0; p.kt = 0; p.whirl = 0; p.spin = 0; p.pole = null; stopCharge(p);
+    st.room = r; p.atk = 0; p.kt = 0; p.whirl = 0; p.spin = 0; p.pole = null; p.leap = null; p.air = 0; stopCharge(p);
     st.ents = st.ents.filter(e => e.type !== 'shot' && e.type !== 'fx');
   }
   function updateSlide(dt) {
@@ -265,17 +271,27 @@
   // ───────────── 碰撞 ─────────────
   function tileAt(tx, ty) { if (tx < 0 || ty < 0 || tx >= st.mw || ty >= st.mh) return null; return st.grid[ty][tx]; }
   function solidPx(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].solid; }
+  function lavaOrSolid(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].solid || !!tiles[c].lava; }
   function shotBlocked(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].shot; }
   function canStand(e, x, y) {
     if (e.ghost) { const b = e.bounds; return b ? x > b[0] && y > b[1] && x < b[2] && y < b[3] : x > 10 && y > 20 && x < st.mw * T - 10 && y < st.mh * T - 4; }
-    if (solidPx(x - 4, y - 6) || solidPx(x + 4, y - 6) || solidPx(x - 4, y - 1) || solidPx(x + 4, y - 1)) return false;
+    const bad = e === st.p ? solidPx : lavaOrSolid;
+    if (bad(x - 4, y - 6) || bad(x + 4, y - 6) || bad(x - 4, y - 1) || bad(x + 4, y - 1)) return false;
     for (const o of st.ents) if (o.solid && !o.hidden && !o.under && o !== e && Math.abs(x - o.x) < (o.boss ? 17 : 11) && Math.abs(y - o.y) < (o.boss ? 10 : 8)) return false;
     return true;
   }
   function move(e, dx, dy) { let m = false; if (dx && canStand(e, e.x + dx, e.y)) { e.x += dx; m = true; } if (dy && canStand(e, e.x, e.y + dy)) { e.y += dy; m = true; } return m; }
 
   // ───────────── 對話 ─────────────
-  function wrap(s, n) { const out = []; for (const part of s.split('\n')) { for (let i = 0; i < part.length; i += n) out.push(part.slice(i, i + n)); if (!part.length) out.push(''); } return out; }
+  // 換行：每行 n 個字；標點符號不放在行首（多塞一個字到上一行）
+  function wrap(s, n) {
+    const out = [];
+    for (const part of s.split('\n')) {
+      for (let i = 0; i < part.length;) { let j = Math.min(part.length, i + n); if (j < part.length && '，。、！？）」』：；…'.includes(part[j])) j++; out.push(part.slice(i, j)); i = j; }
+      if (!part.length) out.push('');
+    }
+    return out;
+  }
   function say(pages, done, choice) {
     const pg = [];
     for (const s of pages) { const ls = wrap(s, 22); for (let i = 0; i < ls.length; i += 3) pg.push(ls.slice(i, i + 3)); }
@@ -313,7 +329,8 @@
       else if (!f.token) say(['令牌藏在迷霧竹林底下的地窖深處。地窖的入口在竹林的草叢底下，把草叢劈開找找看。', '地窖裡的門大多上了鎖，鑰匙說不定就在妖怪身邊或罐子裡。', '聽說地窖最深處住著一隻竹子成精的妖怪，令牌多半就在牠那裡。', '元氣已經替你補滿了。'], healAll);
       else if (!f.gateOpen) say(['找到令牌了！快拿去給南邊的石獅看吧。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_palace) say(['赤沙河的河心小島底下有座河伯的水府，鯰魚大王佔了那裡作怪。', '島上的石階被裂開的大石頭擋住了，你的霹靂彈應該派得上用場。', '那條鯰魚嘴巴一張就什麼都吞，皮又厚又滑……說不定能讓牠吞點「不好消化」的東西。', '元氣已經替你補滿了。'], healAll);
-      else say(['連鯰魚大王都打倒了！河水總算恢復清澈了。', '拿到的伸縮棍隔著水也打得到東西，河的西邊好像有個機關，去試試看吧。', '元氣已經替你補滿了。'], healAll);
+      else if (!f.boss_lavacave) say(['連鯰魚大王都打倒了！河水總算恢復清澈了。', '赤沙河往西走是赤焰谷，谷裡到處是熔岩，一踩進去可會燙傷的。谷中間有條熔岩河，聽說對岸有一根機關柱——你的伸縮棍隔著熔岩也打得到吧？', '熔岩窟深處住著火鴉王，牠全身是火，刀棍都打不進去……水龍珠的水，或許澆得熄牠的火。', '元氣已經替你補滿了。'], healAll);
+      else say(['連火鴉王都打倒了！你拿到的飛雲履，一躍就能飛過熔岩和水面。', '赤焰谷的熔岩湖中間有座小島，島上好像有個寶箱，去看看吧。', '再往北的寒霜嶺，路還被大雪封著……等雪融了再說吧。（下一區還在製作中）', '元氣已經替你補滿了。'], healAll);
     },
     villager() { say(['廣場上的告示牌畫著附近的方位，迷路時可以去看看。', '西北邊那間紅屋頂的是彈弓屋，手癢的話可以去試試身手。', '東南邊池塘旁的老漁翁，最愛拉著人聊釣魚了。']); },
     fisher() {
@@ -417,10 +434,12 @@
     else kind = r < 0.25 ? 'coin' : r < 0.3 ? 'hpick' : r < 0.34 ? 'tal' : r < 0.38 ? 'pill' : r < 0.44 ? 'orb' : null;
     if (kind) st.ents.push({ type: 'pick', kind, x, y, life: 8, t: 0 });
   }
-  function damage(e, n, fromX, fromY) {
+  // src：打中的是什麼（投射物的 kind，例如 'bolt' 是水龍珠的水彈）
+  function damage(e, n, fromX, fromY, src) {
     if (e.type === 'turret' && !e.up) return;
     if (e.flash > 0 || e.under || e.dying) return;
     if (e.boss && e.kind === 'catfish' && e.state !== 'stun') { bossTink(e); return; } // 鯰魚大王：只有被炸暈在岸上時打得痛
+    if (e.boss && e.kind === 'crow' && e.state !== 'stun') { if (src === 'bolt') crowDouse(e); else bossTink(e); return; } // 火鴉王：水彈把火澆熄，掉到地上暈倒時才打得痛
     e.hp -= n; e.flash = e.boss ? 0.35 : 0.2; fx_(e.x, e.y - (e.boss ? 22 : 8), 'spark'); sfx(220, 0.06, 'square', 0.05, 200);
     if (e.boss) { if (e.hp <= 0) bossDown(e); return; }
     if (!e.fixed) { const a = Math.atan2(e.y - fromY, e.x - fromX); e.kvx = Math.cos(a) * 130; e.kvy = Math.sin(a) * 130; e.kt = 0.12; }
@@ -485,8 +504,41 @@
     } },
     pole: { name: '伸縮棍', icon: 'itemPole', mp: 0, desc: '按 X 把棍子往前伸長，打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。不耗法力。', use(p) { if (p.pole) return; p.pole = { dir: p.dir, len: 0, out: true, grab: null }; stopCharge(p); sfx(700, 0.1, 'square', 0.03, 500); } },
     whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 X 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, 32, true)) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
-    water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 X 使用：往前射出一顆水彈。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } }
+    water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 X 使用：往前射出一顆水彈，澆得熄火。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } },
+    fire: { name: '火葫蘆', icon: 'itemFire', mp: 20, desc: '按 X 使用：往前噴出一團火球，燒得掉擋路的木柵和草叢，也燒得到妖怪。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'flame', friendly: true, burn: true, dmg: 2, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.9, t: 0 }); sfx(240, 0.25, 'sawtooth', 0.045, -120); } },
+    cloud: { name: '飛雲履', icon: 'itemCloud', mp: 0, desc: '按 X 往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。不耗法力。', use(p) { leap(p); } }
   };
+  // ── 飛雲履：往前跳，途中不能穿過牆（水面、熔岩可以）；落點挑最遠、能站、不是熔岩的地方 ──
+  function leap(p) {
+    if (p.leap) return;
+    const D = DIRS[p.dir]; let best = 0, any = 0;
+    for (let d = 4; d <= 56; d += 4) {
+      const x = p.x + D[0] * d, y = p.y + D[1] * d, c = tileAt(Math.floor(x / T), Math.floor((y - 4) / T));
+      if (!c || (tiles[c].solid && !tiles[c].water)) break; // 撞到牆：只能跳到牆前面
+      if (!canStand(p, x, y)) continue;
+      any = d; if (tileAt(Math.floor(x / T), Math.floor((y - 3) / T)) !== 'l') best = d;
+    }
+    const d = best || any; stopCharge(p);
+    p.leap = { t: 0, dur: 0.45, x0: p.x, y0: p.y, x1: p.x + D[0] * d, y1: p.y + D[1] * d };
+    sfx(520, 0.2, 'sine', 0.04, 500); fx_(p.x, p.y - 2, 'puff');
+  }
+  // ── 火葫蘆的火球燒到木柵：相連的木柵一起燒掉（記在 flags，下次來還是燒掉的） ──
+  function burnWood(tx, ty) {
+    const todo = [[tx, ty]], floor = G.maps[st.map].indoor ? 'k' : '_';
+    while (todo.length) {
+      const [x, y] = todo.pop(); if (tileAt(x, y) !== 'z') continue;
+      st.grid[y][x] = floor; st.flags['bz_' + st.map + '_' + x + '_' + y] = true; fx_(x * T + 8, y * T + 8, 'boom');
+      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    sfx(160, 0.5, 'sawtooth', 0.05, -60); [523, 659, 784].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.04), 300 + i * 100)); toast('木柵燒掉了！');
+  }
+  // ── 熔岩：踩進去扣 1 顆心，送回剛才站穩的地方，並停頓一下（不然按著方向鍵會一直走回去）──
+  // 剛受傷還在無敵時間內又踩進去：只送回去、不再扣血
+  function burn(p) {
+    fx_(p.x, p.y - 4, 'steam'); sfx(180, 0.3, 'sawtooth', 0.05, 300);
+    if (p.inv <= 0) { hurt(2, p.x, p.y); if (p.hp > 0) toast('好燙！被熔岩燙傷了！'); }
+    p.x = p.safe[0]; p.y = p.safe[1]; p.kt = 0.35; p.kvx = 0; p.kvy = 0;
+  }
   function useItem() {
     const p = st.p, it = ITEMS[p.item]; if (!it || !p.items.includes(p.item)) return; // 沒有道具：什麼事都不會發生
     if (it.mp) { if (p.mp < it.mp) { sfx(120, 0.08); return; } p.mp -= it.mp; }
@@ -521,6 +573,7 @@
   // 打得到嗎：一般敵人看身體中心；魔王很高，看「從腳到頭的那條直線」離攻擊點多遠
   function reach(e, cx, cy, r, round) {
     if (e.boss && e.kind === 'catfish') { const w = e.state === 'stun' || e.state === 'fly' || e.state === 'hop' ? 22 : 18, h = e.state === 'stun' ? 18 : 24; return Math.abs(e.x - cx) < r + w && cy > e.y - h - r && cy < e.y + r; }
+    if (e.boss && e.kind === 'crow') { const a = e.air || 0, yy = Math.max(e.y - a - 28, Math.min(e.y - a - 4, cy)); return Math.hypot(e.x - cx, yy - cy) < r + 14; } // 飛在空中：看身體（離地 air 高）
     if (e.boss) { const yy = Math.max(e.y - 38, Math.min(e.y - 6, cy)); return Math.hypot(e.x - cx, yy - cy) < r + 10; }
     return round ? Math.hypot(e.x - cx, e.y - 7 - cy) < r : Math.abs(e.x - cx) < r && Math.abs(e.y - 7 - cy) < r;
   }
@@ -549,19 +602,21 @@
     catfish: { hp: 20, init: d => { // 水池範圍（房間內座標）換成像素；從水池中央浮出來
       const r = roomOfDef(d), [px, py, pw, ph] = d.pool, x0 = (r.rx * RW + px) * T, y0 = (r.ry * RH + py) * T;
       return { pool: { x0, y0, x1: x0 + pw * T, y1: y0 + ph * T }, riseT: 2, cnt: 0, mouth: 0 };
-    } }
+    } },
+    crow: { hp: 20, init: () => ({ air: 120, vis: 1, riseT: 2.4, tinks: 0 }) } // 從天上降下來
   };
   const BOSS_SPOTS = [[0.5, 0.45], [0.25, 0.5], [0.75, 0.5], [0.35, 0.8], [0.65, 0.8], [0.5, 0.68]];
   function bossIntro(e) {
     st.banner = { s: e.name, t: 2.6 }; e.shake = 2.2; e.hinted = false;
     sfx(55, 1.2, 'sawtooth', 0.06, 20); setTimeout(() => sfx(82, 0.8, 'sawtooth', 0.05, -20), 500);
     if (e.kind === 'catfish') { fx_(e.x, e.y - 4, 'splash'); sfx(300, 0.5, 'sine', 0.04, -200); }
+    if (e.kind === 'crow') sfx(900, 0.7, 'sawtooth', 0.035, -500); // 一聲尖銳的鴉啼
   }
   // 魔王共通：倒下的演出、依種類分派
   function updateBoss(e, dt, frozen) {
     if (e.dying) {
       e.dying -= dt; e.boomT = (e.boomT || 0) - dt;
-      if (e.boomT <= 0 && e.dying > 0.4) { e.boomT = 0.24; fx_(e.x + (Math.random() - 0.5) * 30, e.y - 6 - Math.random() * (e.kind === 'catfish' ? 16 : 36), 'boom'); sfx(80 + Math.random() * 60, 0.3, 'sawtooth', 0.05, -40); }
+      if (e.boomT <= 0 && e.dying > 0.4) { e.boomT = 0.24; fx_(e.x + (Math.random() - 0.5) * 30, e.y - 6 - Math.random() * (e.kind === 'catfish' ? 16 : e.kind === 'crow' ? 22 : 36), 'boom'); sfx(80 + Math.random() * 60, 0.3, 'sawtooth', 0.05, -40); }
       e.vis = Math.max(0, Math.min(1, e.dying / 1.2));
       if (e.dying <= 0) bossDead(e);
       return;
@@ -569,12 +624,102 @@
     e.shake = Math.max(0, e.shake - dt);
     if (frozen) return;
     e.st += dt;
-    if (e.kind === 'catfish') updateCatfish(e, dt); else updateBamboo(e, dt);
+    if (e.kind === 'catfish') updateCatfish(e, dt); else if (e.kind === 'crow') updateCrow(e, dt); else updateBamboo(e, dt);
   }
   // 打不痛的時候：冒火花、「鏘」一聲；第一次順便給個提示
   function bossTink(e) {
     if (!e.tink || st.t - e.tink > 0.25) { e.tink = st.t; fx_(e.x, e.y - 12, 'spark'); sfx(1400, 0.05, 'square', 0.03, -500); }
     if (!e.hinted && e.kind === 'catfish') { e.hinted = true; toast('攻擊被滑溜溜的厚皮彈開了！', 2.4); }
+    if (e.kind === 'crow') { // 火鴉王：第一次提示打不進去；一直打不進去的話，提示用水
+      e.tinks++;
+      if (!e.hinted) { e.hinted = true; toast('火鴉王全身是火，攻擊打不進去！', 2.4); }
+      else if (e.tinks === 8) toast(st.p.items.includes('water') ? '用水龍珠的水彈，澆熄牠身上的火！' : '要是有水能澆熄牠的火……（水龍珠在河底水府）', 3);
+    }
+  }
+
+  // ───────────── 魔王：火鴉王（熔岩窟） ─────────────
+  // 一直在空中飛，全身冒火：棍子、炸彈都打不進去。弱點是水：用水龍珠的水彈打中牠，火被澆熄，牠會掉到地上暈倒，這時才打得痛
+  //   扇形火球：張開翅膀抖一下（預兆），射出一排火球　　俯衝：主角腳下先出現紅色瞄準圈（預兆），再直直衝下來
+  //   火羽（第 2 階段）：地面先出現橘色光圈（預兆），過一下噴出火柱
+  // 暈倒時會掉一顆法力珠（水彈要耗法力）；醒來時全身爆出火焰，靠太近會被燙到。血量一半以下進第 2 階段：火球兩輪、連續俯衝、加上火羽
+  function crowGo(e, s) { e.state = s; e.st = 0; e.fired = 0; e.shake = { fan: 0.5, rain: 0.6, reignite: 0.7 }[s] || 0; if (e.shake) sfx(300, 0.12, 'sawtooth', 0.025, 200); }
+  function crowSpot(e) { const b = e.bounds; return [b[0] + 24 + Math.random() * (b[2] - b[0] - 48), b[1] + 40 + Math.random() * (b[3] - b[1] - 90)]; } // 在房間中上方盤旋
+  function crowGround(e) { // 離目前位置最近、身體放得下的地面（不是柱子、不是熔岩），暈倒時掉在那裡
+    const b = e.bounds, ok = (x, y) => canStand({}, x - 8, y) && canStand({}, x + 8, y); let best = [e.x, e.y], bd = 1e9;
+    for (let y = b[1] + 8; y < b[3]; y += 8) for (let x = b[0] + 10; x < b[2] - 8; x += 8) { const d = Math.hypot(x - e.x, y - e.y); if (d < bd && ok(x, y)) { bd = d; best = [x, y]; } }
+    return best;
+  }
+  function crowDouse(e) {
+    if (!['hover', 'fan', 'swoop', 'climb', 'rain'].includes(e.state)) return bossTink(e);
+    e.hp -= 1; e.flash = 0.3; if (e.hp <= 0) return bossDown(e); // 水彈本身也有一點點傷害
+    const g = crowGround(e); e.fx0 = e.x; e.fy0 = e.y; e.a0 = e.air; e.gx = g[0]; e.gy = g[1]; crowGo(e, 'fall');
+    fx_(e.x, e.y - e.air - 14, 'steam'); fx_(e.x, e.y - e.air - 8, 'splash'); sfx(900, 0.4, 'sine', 0.04, -700); sfx(200, 0.5, 'sawtooth', 0.02, -100);
+    toast('火被澆熄了！快攻擊！', 2);
+  }
+  function updateCrow(e, dt) {
+    const p = st.p, fast = e.phase >= 2 ? 0.75 : 1;
+    if (e.phase === 1 && e.hp <= e.max * 0.5) { e.phase = 2; toast(`${e.name}發怒了！`); sfx(90, 0.6, 'sawtooth', 0.06, 60); }
+    const toward = (tx, ty, sp) => { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d > 1) { const s = Math.min(d, sp * dt); e.x += dx / d * s; e.y += dy / d * s; } };
+    const fly = () => { crowGo(e, 'hover'); e.goal = crowSpot(e); };
+    switch (e.state) {
+      case 'rise': // 開場：從天上慢慢降下來
+        e.air = 30 + 90 * Math.max(0, 1 - e.st / e.riseT); e.under = e.st < e.riseT;
+        if (e.st >= e.riseT) { e.under = false; fly(); }
+        break;
+      case 'hover': // 盤旋：慢慢飛到房間裡的某個位置，再選一個招式
+        toward(e.goal[0], e.goal[1], 60); e.air += (30 - e.air) * Math.min(1, dt * 4);
+        if (e.st >= 1.1 * fast) { const opt = ['fan', 'swoop']; if (e.phase >= 2) opt.push('rain'); const c = opt.filter(s => s !== e.last); e.last = c[Math.floor(Math.random() * c.length)]; crowGo(e, e.last); }
+        break;
+      case 'fan': { // 扇形火球：第 1 階段 5 顆，第 2 階段 7 顆、連射兩輪
+        const volleys = e.phase >= 2 ? 2 : 1;
+        if (e.fired < volleys && e.st >= 0.5 + e.fired * 0.45) {
+          e.fired++; const n = e.phase >= 2 ? 7 : 5, sy = e.y - e.air - 12, a0 = Math.atan2(p.y - 7 - sy, p.x - e.x) + (e.fired === 2 ? 0.13 : 0);
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.26; st.ents.push({ type: 'shot', kind: 'fire', x: e.x + Math.cos(a) * 10, y: sy + Math.sin(a) * 8, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, life: 3, t: 0 }); }
+          sfx(260, 0.2, 'sawtooth', 0.04, 300);
+        }
+        if (e.st >= 0.7 + volleys * 0.45) fly();
+        break;
+      }
+      case 'swoop': { // 俯衝：先飛高、在主角腳下標出瞄準圈（最後 0.2 秒鎖定），再直直衝過去
+        const wind = 0.75 * fast;
+        if (e.st < wind) { e.air += (42 - e.air) * Math.min(1, dt * 5); if (e.st < wind - 0.2) { e.tx = p.x; e.ty = p.y; } break; }
+        if (!e.fired) {
+          e.fired = 1; e.fx0 = e.x; e.fy0 = e.y; e.a0 = e.air;
+          const dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy) || 1, b = e.bounds;
+          e.ex = Math.max(b[0] + 12, Math.min(b[2] - 12, e.tx + dx / d * 30)); e.ey = Math.max(b[1] + 12, Math.min(b[3] - 4, e.ty + dy / d * 30));
+          e.dur = Math.max(0.35, Math.hypot(e.ex - e.x, e.ey - e.y) / 260); sfx(700, 0.3, 'sawtooth', 0.035, -500);
+        }
+        const k = Math.min(1, (e.st - wind) / e.dur); e.x = e.fx0 + (e.ex - e.fx0) * k; e.y = e.fy0 + (e.ey - e.fy0) * k; e.air = e.a0 + (6 - e.a0) * Math.min(1, k * 1.3);
+        if (e.air < 20 && Math.abs(e.x - p.x) < 16 && Math.abs(e.y - p.y) < 12) hurt(2, e.x, e.y);
+        if (k >= 1) crowGo(e, 'climb');
+        break;
+      }
+      case 'climb': // 衝完飛回空中；第 2 階段會再衝一次
+        e.air += (30 - e.air) * Math.min(1, dt * 3);
+        if (e.st >= 0.6) { if (e.phase >= 2 && !e.twice) { e.twice = true; crowGo(e, 'swoop'); } else { e.twice = false; fly(); } }
+        break;
+      case 'rain': // 火羽：主角腳下和附近冒出火柱（落點先有光圈）
+        if (!e.fired && e.st >= 0.6) {
+          e.fired = 1; sfx(180, 0.3, 'sawtooth', 0.04, 200); addSpike(p.x, p.y, 0, 0.8, 'fire');
+          for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = 24 + Math.random() * 40; addSpike(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.7, 0.15 + i * 0.1, 0.8, 'fire'); }
+        }
+        if (e.st >= 1.4) fly();
+        break;
+      case 'fall': { // 火被澆熄：掉到地上（落在最近的空地），旁邊掉出一顆法力珠
+        const k = Math.min(1, e.st / 0.45); e.air = e.a0 * (1 - k); e.x = e.fx0 + (e.gx - e.fx0) * k; e.y = e.fy0 + (e.gy - e.fy0) * k;
+        if (k >= 1) {
+          e.air = 0; crowGo(e, 'stun'); fx_(e.x, e.y - 4, 'puff'); sfx(110, 0.2, 'square', 0.05, -40); st.quake = 0.15;
+          const ox = p.x < e.x ? -24 : 24; st.ents.push({ type: 'pick', kind: 'orb', x: canStand({}, e.x + ox, e.y + 4) ? e.x + ox : e.x, y: e.y + 4, life: 8, t: 0 });
+        }
+        break;
+      }
+      case 'stun': if (e.st >= (e.phase >= 2 ? 3 : 3.5)) crowGo(e, 'reignite'); break; // 暈倒：這時才打得痛
+      case 'reignite': // 醒來：全身冒出火焰（預兆 0.7 秒），然後爆開——靠太近會被燙到，再飛回空中
+        if (!e.fired && e.st >= 0.7) { e.fired = 1; fx_(e.x, e.y - 12, 'boom'); sfx(200, 0.4, 'sawtooth', 0.05, 300); if (Math.hypot(p.x - e.x, p.y - e.y) < 32) hurt(2, e.x, e.y); }
+        if (e.st >= 0.7) e.air += (30 - e.air) * Math.min(1, dt * 3);
+        if (e.st >= 1.3) fly();
+        break;
+    }
   }
 
   // ───────────── 魔王：鯰魚大王（河底水府） ─────────────
@@ -692,12 +837,12 @@
     if (opt.length > 1) opt = opt.filter(s => s !== e.last);
     return (e.last = opt[Math.floor(Math.random() * opt.length)]);
   }
-  // 從地面冒出來的攻擊（落點先有預兆）：竹刺；water = true 是鯰魚大王的水柱
-  function addSpike(x, y, delay, warn, water) {
+  // 從地面冒出來的攻擊（落點先有預兆）：竹刺；style = true 是鯰魚大王的水柱，'fire' 是火鴉王的火柱
+  function addSpike(x, y, delay, warn, style) {
     const b = st.ents.find(o => o.boss), bd = b && b.bounds;
     if (bd) { x = Math.max(bd[0], Math.min(bd[2], x)); y = Math.max(bd[1] + 6, Math.min(bd[3], y)); }
     if (solidPx(x, y - 4)) return;
-    st.ents.push({ type: 'spike', x, y, t: -(delay || 0), warn: warn || 0.75, flash: 0, water: !!water });
+    st.ents.push({ type: 'spike', x, y, t: -(delay || 0), warn: warn || 0.75, flash: 0, water: style === true, fire: style === 'fire' });
   }
   function addShoot(x, y) {
     const e = { type: 'shoot', x, y, hp: 1, enemy: true, minion: true, flash: 0, kt: 0, kvx: 0, kvy: 0, t: 0, hop: 0.5 + Math.random() * 0.4, hopT: 0, hvx: 0, hvy: 0 };
@@ -757,7 +902,7 @@
   }
   // 血打光：先抖動、連續爆炸 2 秒，再消失
   function bossDown(e) {
-    e.hp = 0; e.dying = 2.2; e.shake = 2.2; e.under = false;
+    e.hp = 0; e.dying = 2.2; e.shake = 2.2; e.under = false; if (e.kind === 'crow') { e.air = 0; e.state = 'stun'; }
     for (const o of st.ents) if (o.minion || o.type === 'spike' || (o.type === 'shot' && !o.friendly)) { o.dead = true; if (o.minion) fx_(o.x, o.y - 6, 'puff'); }
     sfx(60, 1, 'sawtooth', 0.07, -20); toast(`打倒${e.name}了！`, 3);
   }
@@ -768,7 +913,7 @@
   }
   function hurt(n, fromX, fromY) {
     const p = st.p; if (p.inv > 0) return;
-    p.hp -= n; p.inv = 1.1; stopCharge(p); if (p.pole && p.pole.grab) { p.pole.grab.x = p.x; p.pole.grab.y = p.y; } p.pole = null; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
+    p.hp -= n; p.inv = 1.1; stopCharge(p); if (p.pole && p.pole.grab) { p.pole.grab.x = p.x; p.pole.grab.y = p.y; } p.pole = null; p.leap = null; p.air = 0; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
     sfx(160, 0.18, 'sawtooth', 0.06, -90);
     if (st.fishing) { if (st.fishing.phase !== 'caught') st.toast = { s: '被打中了，釣線鬆脫了……', t: 2 }; st.fishing = null; }
     if (p.hp <= 0) { p.hp = 0; say(['體力耗盡了……', '回到標題畫面重新來過吧。'], () => startFade(() => { st.mode = 'title'; st.menu = 0; })); }
@@ -783,6 +928,11 @@
     if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
     updateCharge(p, dt);
     if (p.kt > 0) { p.kt -= dt; move(p, p.kvx * dt, p.kvy * dt); }
+    else if (p.leap) { // 飛雲履：沿著拋物線跳過去（這段時間不會被熔岩燙到）
+      const L = p.leap; L.t += dt; const k = Math.min(1, L.t / L.dur);
+      p.x = L.x0 + (L.x1 - L.x0) * k; p.y = L.y0 + (L.y1 - L.y0) * k; p.air = Math.sin(k * Math.PI) * 14;
+      if (k >= 1) { p.leap = null; p.air = 0; fx_(p.x, p.y - 2, 'puff'); sfx(260, 0.06, 'square', 0.03, -100); }
+    }
     else if (p.atk > 0) { p.atk -= dt; }
     else if (p.whirl > 0) { /* 旋轉斬時站定 */ }
     else if (p.pole) { updatePole(p, dt); } // 伸縮棍伸出去的時候站定
@@ -804,6 +954,8 @@
     }
     // 淺灘急流：站在上面會被水流往下游推
     { const fl = G.maps[st.map].flow; if (fl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'r') move(p, fl[0] * 32 * dt, fl[1] * 32 * dt); }
+    // 熔岩：腳踩進去就燙傷、送回剛才站穩的地方（跳在空中時不算）
+    if (!p.leap) { if (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'l') burn(p); else p.safe = [p.x, p.y]; }
     // 迷宮：走出房門就換房間
     if (dun() && st.room) { const r = roomAt(p.x, p.y); if (r.rx !== st.room.rx || r.ry !== st.room.ry) { startSlide(r); return; } }
     // 出口
@@ -931,20 +1083,25 @@
       }
       if (e.type === 'shot') {
         e.x += e.vx * dt; e.y += e.vy * dt; e.life -= dt;
-        if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if (e.kind === 'crescent' && e.life > 0) fx_(e.x, e.y, 'spark'); continue; }
+        if (e.burn) { // 火葫蘆的火球：燒掉木柵、草叢
+          const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T), c = tileAt(tx, ty);
+          if (c === 'z') { e.dead = true; burnWood(tx, ty); continue; }
+          if (c && tiles[c].cut) { cutAt(e.x, e.y); fx_(e.x, e.y, 'boom'); e.dead = true; continue; }
+        }
+        if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if ((e.kind === 'crescent' && e.life > 0) || e.burn) fx_(e.x, e.y, 'spark'); continue; }
         if (e.friendly) {
           for (const o of st.ents) if (o.pot && !o.dead && Math.abs(o.x - e.x) < 8 && Math.abs(o.y - 7 - e.y) < 9) { breakPot(o); e.dead = true; break; }
           if (e.dead) continue;
           for (const o of st.ents) if (o.enemy && !o.dead && !o.under && reach(o, e.x, e.y, 9) && !(o.type === 'turret' && !o.up)) {
             if (e.kind === 'crescent' && o.flash > 0) continue; // 剛被棍子打到的敵人，月牙直接穿過去，不會白白消失
-            damage(o, e.dmg || 2, e.x - e.vx, e.y - e.vy); e.dead = true; break;
+            damage(o, e.dmg || 2, e.x - e.vx, e.y - e.vy, e.kind); e.dead = true; break;
           }
         }
         else if (Math.abs(e.x - p.x) < 6 && Math.abs(e.y - (p.y - 7)) < 8) { e.dead = true; hurt(1, e.x - e.vx, e.y - e.vy); }
         continue;
       }
       if (e.type === 'spike') { // 竹刺：t < 0 還在等；0～warn 地面裂痕（預兆）；之後冒出來 0.35 秒會刺傷人
-        if (!e.up && e.t >= e.warn) { e.up = true; if (e.water) sfx(420, 0.25, 'sine', 0.05, 300); else sfx(240, 0.08, 'square', 0.04, -160); }
+        if (!e.up && e.t >= e.warn) { e.up = true; if (e.water) sfx(420, 0.25, 'sine', 0.05, 300); else if (e.fire) sfx(300, 0.25, 'sawtooth', 0.04, 200); else sfx(240, 0.08, 'square', 0.04, -160); }
         if (e.up && e.t < e.warn + 0.35 && Math.abs(e.x - p.x) < 9 && p.y > e.y - 7 && p.y < e.y + 8) hurt(2, e.x, e.y + 8);
         if (e.t > e.warn + 0.6) e.dead = true;
         continue;
@@ -954,8 +1111,8 @@
       if (e.boss) { updateBoss(e, dt, frozen); continue; }
       if (e.kt > 0) { e.kt -= dt; move(e, e.kvx * dt, e.kvy * dt); }
       else if (!frozen) {
-        const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
-        if (e.type === 'ghost') {
+        const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy), ai = e.ai || e.type; // ai：用哪一套行為（第 3 區的妖怪沿用前面的）
+        if (ai === 'ghost') {
           if (dist < 130 && dist > 1) move(e, dx / dist * 24 * dt, dy / dist * 24 * dt);
           else { e.wt -= dt; if (e.wt <= 0) { const a = Math.random() * 6.283; e.wx = Math.cos(a) * 12; e.wy = Math.sin(a) * 12; e.wt = 1.5 + Math.random() * 2; } move(e, e.wx * dt, e.wy * dt); }
         } else if (e.type === 'archer') {
@@ -965,7 +1122,7 @@
             if (Math.abs(dy) > 4) move(e, 0, Math.sign(dy) * 38 * dt);
             else if (e.cd <= 0) { e.cd = 1.9; add.push({ type: 'shot', kind: 'arrow', x: e.x + e.face * 8, y: e.y - 7, vx: e.face * 130, vy: 0, life: 2.2, t: 0 }); sfx(1200, 0.05, 'triangle', 0.03, -700); }
           }
-        } else if (e.type === 'kappa') { // 河童：慢慢晃；跟主角對齊（同一行或同一列）時先蹲一下（預兆），再直直衝過去
+        } else if (ai === 'kappa') { // 河童：慢慢晃；跟主角對齊（同一行或同一列）時先蹲一下（預兆），再直直衝過去
           e.cd -= dt;
           if (e.dash > 0) { e.dash -= dt; if (!move(e, e.dvx * dt, e.dvy * dt)) e.dash = 0; }
           else if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0) { e.dash = 0.45; sfx(300, 0.08, 'square', 0.03, 300); } }
@@ -978,14 +1135,14 @@
           const ny = e.y + e.vy * dt, nx = e.x + e.vx * dt;
           if (!canStand(e, nx, e.y)) e.vx = -e.vx; else e.x = nx;
           if (!canStand(e, e.x, ny)) e.vy = -e.vy; else e.y = ny;
-        } else if (e.type === 'hopper') { // 跳跳花：原地跳；落地時往四周射出種子（十字和斜角輪流）
+        } else if (ai === 'hopper') { // 跳跳花：原地跳；落地時往四周射出種子（十字和斜角輪流）
           if (e.jump > 0) {
             e.jump -= dt;
             if (e.jump <= 0 && dist < 150) {
-              e.pat ^= 1; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + (e.pat ? Math.PI / 4 : 0); add.push({ type: 'shot', kind: 'seed', x: e.x, y: e.y - 7, vx: Math.cos(a) * 72, vy: Math.sin(a) * 72, life: 1.7, t: 0 }); }
+              e.pat ^= 1; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + (e.pat ? Math.PI / 4 : 0); add.push({ type: 'shot', kind: e.shotKind || 'seed', x: e.x, y: e.y - 7, vx: Math.cos(a) * 72, vy: Math.sin(a) * 72, life: 1.7, t: 0 }); }
               sfx(700, 0.05, 'square', 0.025, -300);
             }
-          } else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1.5; e.jump = 0.4; } }
+          } else { e.cd -= dt; if (e.cd <= 0) { e.cd = e.rate || 1.5; e.jump = 0.4; } }
         } else if (e.type === 'mole') { // 地鼠精：躲在洞裡（打不到）；主角靠近時地面先抖（預兆），再鑽出來衝撞，然後跑回洞裡
           e.st += dt;
           if (e.state === 'hide' && e.st > 1.2 && dist < 100) { e.state = 'peek'; e.st = 0; }
@@ -999,12 +1156,13 @@
         } else if (e.type === 'hopz') { // 跳屍：一跳一跳地追主角（只有跳在空中時會移動）
           if (e.air > 0) { e.air -= dt; move(e, e.hvx * dt, e.hvy * dt); if (e.air <= 0) sfx(120, 0.05, 'square', 0.03); }
           else { e.hop -= dt; if (e.hop <= 0 && dist < 170) { e.hop = 0.55; e.air = 0.4; const d = dist || 1; e.hvx = dx / d * 70; e.hvy = dy / d * 70; } }
-        } else if (e.type === 'bee') { // 大黃蜂：在空中繞小圈；主角靠近時對準主角俯衝一下
+        } else if (ai === 'bee') { // 大黃蜂：在空中繞小圈；主角靠近時對準主角俯衝一下
           e.cd -= dt;
           if (e.dive > 0) { e.dive -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt; if (e.dive <= 0) { e.hx = e.x - Math.cos(e.ang) * 26; e.hy = e.y - Math.sin(e.ang) * 12; } }
           else if (e.cd <= 0 && dist < 90) { e.cd = 2.6; e.dive = 0.5; const d = dist || 1; e.dvx = dx / d * 130; e.dvy = dy / d * 130; sfx(900, 0.1, 'sawtooth', 0.02, 300); }
           else { e.ang += 2.4 * dt; e.x = e.hx + Math.cos(e.ang) * 26; e.y = e.hy + Math.sin(e.ang) * 12; }
           e.x = Math.max(12, Math.min(st.mw * T - 12, e.x)); e.y = Math.max(24, Math.min(st.mh * T - 6, e.y));
+          if (e.bounds) { const b = e.bounds; e.x = Math.max(b[0], Math.min(b[2], e.x)); e.y = Math.max(b[1], Math.min(b[3], e.y)); }
         } else if (e.type === 'twister') { // 小旋風：路線不規則，常常突然轉向；有時會朝主角捲過來
           e.wt -= dt;
           if (e.wt <= 0) { const a = Math.random() < 0.4 && dist < 140 ? Math.atan2(dy, dx) : Math.random() * 6.283; e.wx = Math.cos(a) * 66; e.wy = Math.sin(a) * 66; e.wt = 0.3 + Math.random() * 0.6; }
@@ -1119,7 +1277,7 @@
   // ── 寶物畫面（原作規則：另外一個畫面列出所有寶物）──
   // 第一排是主道具（還沒拿到的顯示「？」），第二排是重要物品；右邊是蟠桃、魔王、圖鑑的統計
   const TREASURE = [
-    ['bomb', 'pole', 'whirl', 'water', '?飛雲履', '?照妖鏡', '?隱身衣'],
+    ['bomb', 'pole', 'whirl', 'water', 'fire', 'cloud', '?照妖鏡', '?隱身衣'],
     ['token', 'rod', 'goldHook']
   ];
   const KEYITEM = {
@@ -1127,7 +1285,7 @@
     rod: { name: '竹釣竿', icon: 'itemRod', has: () => st.flags.rod, desc: '老漁翁送的釣竿。面向水邊按 F 拋竿。' },
     goldHook: { name: '金魚鉤', icon: 'itemHook', has: () => st.flags.goldHook, desc: '把所有的魚都釣過一輪，老漁翁送的魚鉤。魚比較好上鉤、線也不容易斷。' }
   };
-  const BOSSES = [['boss_cellar', '青竹妖'], ['boss_palace', '鯰魚大王']];
+  const BOSSES = [['boss_cellar', '青竹妖'], ['boss_palace', '鯰魚大王'], ['boss_lavacave', '火鴉王']];
   function treasureInfo(id) {
     const p = st.p;
     if (id[0] === '?') return { has: false, name: '？？？', desc: '還沒有拿到的寶物。聽說打倒更遠地方的魔王就拿得到。' };
@@ -1168,7 +1326,7 @@
     { name: '雲來鎮', x: 160, y: 100, maps: ['hub', 'shop'] },
     { name: '迷霧竹林', x: 216, y: 100, maps: ['forest'], dun: 'cellar', boss: 'boss_cellar' },
     { name: '赤沙河', x: 160, y: 146, maps: ['river'], dun: 'palace', boss: 'boss_palace' },
-    { name: '赤焰谷', x: 104, y: 146 }, { name: '寒霜嶺', x: 104, y: 54 }, { name: '荒墳坡', x: 216, y: 146 },
+    { name: '赤焰谷', x: 104, y: 146, maps: ['valley'], dun: 'lavacave', boss: 'boss_lavacave' }, { name: '寒霜嶺', x: 104, y: 54 }, { name: '荒墳坡', x: 216, y: 146 },
     { name: '蜃氣沙漠', x: 104, y: 100 }, { name: '鳴雷山', x: 216, y: 54 }, { name: '幽影沼澤', x: 272, y: 100 },
     { name: '千機城', x: 48, y: 100 }, { name: '天外雲宮', x: 160, y: 54 }
   ];
@@ -1198,7 +1356,7 @@
       const x = ox + rx * cw, y = oy + ry * ch;
       // 通道：右邊和下面（任一邊的房間去過才畫）
       if (rx < cols - 1 && (seen(rx, ry) || seen(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
-      if (ry < rows - 1 && (seen(rx, ry) || seen(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
+      if (ry < rows - 1 && (seen(rx, ry) || seen(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
     for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
       const x = ox + rx * cw, y = oy + ry * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
