@@ -135,6 +135,8 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('b', { solid: true, cut: true });
   t('c', { solid: true }); t('L', { solid: true }); t('f', { solid: true });
   t('v', { solid: true, shot: true, crack: true }); // 有裂縫的大石頭：霹靂彈炸得開
+  t('r', { flow: true }); // 淺灘急流：走得過去，但水流會把人往下游推（方向由地圖的 flow 決定）
+  t('j', { solid: true, shot: true, sw: true }); t('J', { solid: true, shot: true }); // 機關開關（j 還沒打、J 打過了）：要用伸縮棍隔著水打
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -567,6 +569,83 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.px(4, 7, rgb('#ffe0e8')); a.px(5, 6, rgb('#ffe0e8')); a.px(9, 12, rgb('#e8a040'));
     for (let k = 0; k < 5; k++) { a.px(8 + k, 3 - (k >> 1), BLL[3]); a.px(8 + k, 4 - (k >> 1), BL[2]); }
     a.px(7, 3, C.wood[1]); a.px(7, 4, C.wood[2]);
+    return a.outline(0.3).canvas();
+  })();
+  // ═══════ 第 2 區：赤沙河／河底水府 ═══════
+  // 河童 22x25，兩格（走路）：綠色圓頭、頭頂一圈黑髮圍著白色碟子、黃色鳥嘴、背後露出龜殼邊
+  const KG = ramp('#5aa84a', 6, 0.42), KS = ramp('#8a6a3a', 5, 0.36), KY = ramp('#f0c040', 4, 0.32);
+  G.spr.kappa = [0, 1].map(f => {
+    const a = new Art(22, 25);
+    a.ball(11, 18, 7, 5.5, KS, { lift: -0.05 });                         // 背後的龜殼
+    a.ball(11, 17, 5.5, 5, KG, { lift: 0.05 });                          // 身體
+    for (const [x, d] of [[7, f ? -1 : 0], [14, f ? 0 : -1]]) a.rect(x, 22 + d, 2, 2 - d, KG[1]); // 腳
+    a.ball(11, 9, 7.2, 6.6, KG, { lift: 0.12 });                         // 頭
+    for (let x = 4; x <= 18; x++) { const y = 3 + Math.round(Math.abs(x - 11) * 0.12); a.px(x, y, rgb('#1e1a2a')); if (x % 2) a.px(x, y + 1, rgb('#1e1a2a')); } // 一圈頭髮
+    a.ball(11, 3, 4.2, 1.8, [rgb('#c8d4dc'), rgb('#e4ecf0'), rgb('#ffffff')], { lift: 0.2 }); // 頭頂的碟子
+    for (const ex of [7, 13]) { a.rect(ex, 8, 3, 3, rgb('#ffffff')); a.rect(ex + 1, 9, 2, 2, rgb('#1a1020')); }
+    a.ball(11, 13, 3, 1.8, KY, { lift: 0.1 }); a.px(10, 13, KY[0]); a.px(11, 13, KY[0]); a.px(12, 13, KY[0]); // 鳥嘴
+    for (const s of [-1, 1]) { a.px(11 + s * 7, 17 + f, KG[2]); a.px(11 + s * 8, 16 + f, KG[3]); }   // 手
+    return a.outline(0.3).canvas();
+  });
+  // 螃蟹 26x19，兩格（大螯一上一下）
+  const CR = ramp('#d8502a', 6, 0.4);
+  G.spr.crab = [0, 1].map(f => {
+    const a = new Art(26, 19);
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) a.line(13 + s * 6, 12 + i, 13 + s * (10 + i), 15 + i + ((i + f) & 1), CR[1]); // 腳
+    a.ball(13, 11, 8.5, 5.5, CR, { lift: 0.08 });                         // 殼
+    for (const s of [-1, 1]) { const cy = f ? 5 : 7; a.ball(13 + s * 10, cy, 3.4, 3, CR, { lift: 0.15 }); a.px(13 + s * 10, cy - 2, CR[0]); a.px(13 + s * 10 + s, cy - 2, CR[0]); a.line(13 + s * 7, 9, 13 + s * 9, cy + 2, CR[2]); } // 大螯
+    for (const ex of [10, 16]) { a.px(ex, 5, CR[2]); a.px(ex, 6, CR[2]); a.rect(ex, 3, 2, 2, rgb('#ffffff')); a.px(ex + (ex < 13 ? 1 : 0), 4, rgb('#1a1020')); } // 眼睛（長在柄上）
+    for (let x = 10; x <= 16; x++) if (x % 2) a.px(x, 13, CR[0]);
+    a.px(9, 8, CR[5]); a.px(10, 8, CR[5]);
+    return a.outline(0.3).canvas();
+  });
+  // 水母 20x24，兩格（觸手擺動）；半透明的傘
+  G.spr.jelly = [0, 1].map(f => {
+    const a = new Art(20, 24), J = ramp('#8ad0f0', 5, 0.34), P = rgb('#e890c8');
+    for (let i = 0; i < 4; i++) { const x0 = 5 + i * 3; for (let y = 11; y <= 21 - (i & 1) * 2; y++) a.px(x0 + Math.round(Math.sin((y + f * 3 + i) * 0.7)), y, i & 1 ? P : J[3], 200); }
+    for (let y = 2; y <= 12; y++) for (let x = 1; x <= 18; x++) {
+      const u = (x + 0.5 - 10) / 8.8, v = (y + 0.5 - 11) / 9; if (u * u + v * v > 1 || y > 11) continue;
+      const edge = u * u + v * v > 0.7 || y === 11; a.px(x, y, edge ? J[3] : pick(J, 0.62 - v * 0.2 - u * 0.15, x, y), edge ? 235 : 175);
+    }
+    a.ball(10, 7, 3, 2.4, [P, rgb('#f8b8e0'), rgb('#ffe0f4')], { lift: 0.1 }); a.px(6, 5, rgb('#ffffff')); a.px(7, 4, rgb('#ffffff'));
+    for (let x = 2; x <= 17; x += 3) a.px(x, 12, J[4]);
+    return a.canvas();
+  });
+  // 鯰魚大王：浮出水面的頭 64x40（[0] 閉嘴、[1] 張大嘴）——寬扁的深橄欖色頭、頭頂小金冠、兩條長長的鬍鬚
+  const CF = ramp('#5e6a4a', 6, 0.42), CFB = ramp('#c8c090', 4, 0.3);
+  G.spr.catHead = [0, 1].map(open => {
+    const a = new Art(64, 40);
+    for (const s of [-1, 1]) for (let t = 0; t < 26; t++) { const x = 32 + s * (14 + t), y = 25 + Math.round(Math.sin(t / 26 * 3.4) * 7 + t * 0.15); a.px(x, y, CF[t > 20 ? 3 : 1]); if (t < 12) a.px(x, y + 1, CF[0]); } // 鬍鬚
+    a.ball(32, 24, 20, 13, CF, { lift: 0.06, noise: 0.06, seed: 31 });   // 頭
+    a.ball(32, 30, 15, 6, CFB, { lift: 0.05, clip: (x, y) => y >= 28 });  // 下巴（淺色）
+    for (const s of [-1, 1]) { a.ball(32 + s * 12, 16, 3.4, 3, [rgb('#f8f0c0'), rgb('#fffae0')], { lift: 0.2 }); a.rect(32 + s * 12 - 1, 15, 2, 3, rgb('#1a1020')); a.px(32 + s * 12 - 1, 15, rgb('#ffffff')); } // 眼睛長在兩側上方
+    if (open) { a.ball(32, 28, 10, 6.5, [rgb('#3a0a1a'), rgb('#5a1428'), rgb('#7a2238')], { lift: -0.2 }); a.ball(32, 31, 6, 2.6, [rgb('#c85070'), rgb('#e87890')], { lift: 0.1 }); for (let x = 24; x <= 40; x += 3) a.px(x, 22, rgb('#f4f0e0')); }
+    else { for (let x = 19; x <= 45; x++) a.px(x, 27 + Math.round(Math.abs(x - 32) * 0.12), rgb('#2a1a20')); }
+    for (const [x, y] of [[26, 10], [38, 9], [32, 8], [22, 14], [42, 14]]) { a.px(x, y, CF[4]); }
+    // 小金冠
+    for (let x = 26; x <= 38; x++) { a.px(x, 9, C.gold[1]); a.px(x, 10, C.gold[2]); }
+    for (const x of [26, 29, 32, 35, 38]) { a.px(x, 8, C.gold[3]); a.px(x, 7, C.gold[3]); if (x === 32) { a.px(x, 6, rgb('#e8402f')); a.px(x, 5, C.gold[3]); } }
+    a.seams(0.8);
+    return a.outline(0.3).canvas();
+  });
+  // 被炸翻肚、躺在岸上暈倒的鯰魚大王 72x34（兩格：尾巴拍動）
+  G.spr.catBelly = [0, 1].map(f => {
+    const a = new Art(72, 34);
+    for (let t = 0; t < 14; t++) { const y = 22 + (f ? -t * 0.5 : t * 0.3); a.ball(61 + t * 0.6, y, 4 - t * 0.15, 5 - t * 0.2, CF, { lift: 0.05 }); } // 尾巴
+    a.ball(34, 20, 27, 10, CF, { lift: 0.05, noise: 0.05, seed: 7 });                   // 身體（側面）
+    a.ball(34, 15, 24, 5, CFB, { lift: 0.12, clip: (x, y) => y <= 15 });                  // 朝上的白肚皮
+    for (let t = 0; t < 14; t++) { a.px(9 - t * 0.5, 26 + t * 0.4, CF[1]); a.px(12 - t * 0.3, 27 + t * 0.45, CF[1]); } // 垂下的鬍鬚
+    for (const [x, y] of [[14, 19], [16, 21], [14, 21], [16, 19], [15, 20]]) a.px(x, y, rgb('#1a1020')); // ×眼
+    for (let x = 6; x <= 12; x++) a.px(x, 23, rgb('#2a1a20'));
+    for (const [x, y] of [[30, 26], [42, 27], [50, 25]]) { a.px(x, y, CF[0]); a.px(x + 1, y, CF[0]); }   // 小魚鰭
+    a.seams(0.8);
+    return a.outline(0.3).canvas();
+  });
+  // 伸縮棍的圖示 16x16：斜放的紅色棍子，兩端金箍，旁邊兩個小箭頭
+  G.spr.itemPole = (() => {
+    const a = new Art(16, 16);
+    for (let i = 0; i < 13; i++) { const x = 2 + i, y = 13 - i; const c = i < 2 || i > 10 ? C.gold[2 + (i & 1)] : C.red[i % 3 === 0 ? 1 : 2]; a.px(x, y, c); a.px(x, y - 1, i < 2 || i > 10 ? C.gold[3] : C.red[3]); }
+    for (const [x, y] of [[1, 6], [2, 5], [3, 4], [2, 7], [1, 7], [12, 10], [11, 11], [10, 12], [13, 11], [13, 12]]) a.px(x, y, rgb('#fff6c0'));
     return a.outline(0.3).canvas();
   })();
   // 彈弓小遊戲的燈籠靶 18x21

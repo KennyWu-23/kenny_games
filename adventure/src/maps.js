@@ -188,8 +188,9 @@
     },
 
     // ── 南：赤沙河 ──
+    // 河水往東流（flow）：踩在淺灘急流 r 上會被往東推
     river: {
-      name: '赤沙河', fishSpot: 'river',
+      name: '赤沙河', fishSpot: 'river', flow: [1, 0],
       build() {
         const m = M(40, 30, '.').frame('T');
         m.rect(19, 0, 2, 29, '_').rect(1, 11, 38, 1, '_').rect(1, 17, 38, 1, '_');
@@ -197,16 +198,94 @@
         m.scatter('T', 30, 707).scatter('b', 30, 808).scatter('o', 8, 909);
         // 東南角：一圈大石頭圍住寶箱，北邊那顆有裂縫——要用霹靂彈炸開
         m.rect(20, 24, 5, 5, 'o').rect(21, 25, 3, 3, '_').put(22, 24, 'v').rect(21, 22, 3, 2, '.');
+        // 河心小島：往下通到河底水府的石階，被一圈石頭和一顆裂石擋住；從南岸踩著淺灘急流過去
+        m.rect(30, 13, 5, 2, '.').put(31, 13, 'o').put(33, 13, 'o').put(31, 14, 'o').put(33, 14, 'o').put(32, 13, 'S').put(32, 14, 'v');
+        m.rect(30, 15, 5, 2, 'r');
+        // 西邊小島：島上有機關開關，要站在北岸用伸縮棍隔著河打；打中後會架起一座橋
+        m.rect(6, 14, 5, 2, '.').put(8, 14, 'j');
+        return m;
+      },
+      switches: [{ x: 8, y: 14, set: [[8, 12, '='], [8, 13, '=']], msg: '河面上架起了一座橋！' }],
+      ents: [
+        { type: 'turret', x: 18, y: 13 }, { type: 'turret', x: 21, y: 15 }, { type: 'turret', x: 11, y: 12 }, { type: 'turret', x: 36, y: 15 },
+        { type: 'archer', x: 10, y: 22 }, { type: 'archer', x: 31, y: 24 }, { type: 'archer', x: 30, y: 6 },
+        { type: 'kappa', x: 26, y: 8 }, { type: 'kappa', x: 8, y: 26 }, { type: 'crab', x: 13, y: 19 }, { type: 'crab', x: 33, y: 19 },
+        { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
+        { type: 'chest', id: 'c_river_gold', item: 'money', amount: 300, x: 9, y: 15 },
+        { type: 'sign', x: 17, y: 27, text: ['【赤沙河】', '河心的小島底下，據說有一座河伯的水府。', '最近水府裡的鯰魚大王作怪，連河水都染紅了。'] }
+      ],
+      exits: [
+        { x: 19, y: 0, w: 2, h: 1, to: 'hub', tx: 19, ty: 28, dir: 1 },
+        { x: 32, y: 13, w: 1, h: 1, to: 'palace', tx: 30, ty: 32, dir: 1, tile: 'S' }
+      ]
+    },
+
+    // ── 第 2 座迷宮：河底水府（3x3 的房間格，9 間全用）──
+    //   (0,0) 大鑰匙房   (1,0) 魔王房（鯰魚大王）  (2,0) 寶物房（水龍珠）
+    //   (0,1) 河童房     (1,1) 中央大廳           (2,1) 東廂（往北的通道被裂石擋住）
+    //   (0,2) 急流房     (1,2) 入口               (2,2) 螃蟹房（入口被裂石擋住）
+    // 流程：入口東邊用霹靂彈炸開 → 螃蟹房清房得小鑰匙①；入口西邊逆著急流走到底，打破藍罐得小鑰匙②
+    //       → 大廳兩側的鎖門 → 西邊拿大鑰匙；東邊再炸一次裂石，拿水龍珠 → 大廳北邊的魔王大門
+    palace: {
+      name: '河底水府', indoor: true, dungeon: true, theme: 'water', flow: [1, 0],
+      build() {
+        const m = Dungeon(3, 3);
+        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right', 'v');
+        m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
+        m.door(0, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        m.at(2, 1, 9, 1, 'v').at(2, 1, 10, 1, 'v');
+        // 入口：上樓的樓梯、兩盞燈、兩個小水池
+        m.at(1, 2, 10, 10, 'u').at(1, 2, 7, 3, 'L').at(1, 2, 12, 3, 'L').box(1, 2, 2, 3, 3, 2, '~').box(1, 2, 15, 3, 3, 2, '~');
+        // 急流房：中間一大片往東流的急流，要逆流往西走
+        m.box(0, 2, 6, 2, 8, 9, 'r').box(0, 2, 2, 2, 1, 3, 'w').box(0, 2, 2, 8, 1, 3, 'w');
+        // 螃蟹房：上下兩排水池
+        m.box(2, 2, 4, 3, 3, 2, '~').box(2, 2, 13, 3, 3, 2, '~').box(2, 2, 4, 8, 3, 2, '~').box(2, 2, 13, 8, 3, 2, '~');
+        // 中央大廳：中間的水池、大門兩側的燈
+        m.box(1, 1, 7, 5, 6, 3, '~').at(1, 1, 7, 3, 'L').at(1, 1, 12, 3, 'L');
+        // 河童房：兩道矮牆
+        m.box(0, 1, 6, 2, 1, 4, 'w').box(0, 1, 13, 7, 1, 4, 'w');
+        // 大鑰匙房：水池（有水妖）
+        m.box(0, 0, 6, 4, 8, 3, '~');
+        // 東廂：一條往東流的水道，中間一座橋
+        m.box(2, 1, 1, 5, 18, 2, 'r');
+        // 寶物房：四根柱子
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(2, 0, x, y, 'w');
+        // 魔王房：中間一大片深水池，鯰魚大王在裡面游；進門後柵門關上
+        m.box(1, 0, 5, 4, 10, 5, '~').at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
         return m;
       },
       ents: [
-        { type: 'turret', x: 18, y: 13 }, { type: 'turret', x: 21, y: 15 }, { type: 'turret', x: 9, y: 12 }, { type: 'turret', x: 30, y: 16 },
-        { type: 'archer', x: 10, y: 22 }, { type: 'archer', x: 31, y: 24 }, { type: 'archer', x: 30, y: 6 },
-        { type: 'ghost', x: 26, y: 21 }, { type: 'ghost', x: 8, y: 26 },
-        { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
-        { type: 'sign', x: 17, y: 27, text: ['【告示】', '前方道路施工中——', '後續的冒險敬請期待！'] }
+        // 入口
+        R(1, 2, 5, 8, { type: 'sign', text: ['【河底水府】', '有裂縫的石頭，可以用霹靂彈炸開。', '急流會把人往下游（東邊）推，逆流走會比較慢。'] }),
+        R(1, 2, 3, 9, { type: 'pot' }), R(1, 2, 16, 9, { type: 'pot' }),
+        // 螃蟹房：清房後出現寶箱（小鑰匙①）
+        R(2, 2, 9, 3, { type: 'crab' }), R(2, 2, 3, 6, { type: 'crab' }), R(2, 2, 16, 7, { type: 'crab' }),
+        R(2, 2, 9, 6, { type: 'chest', id: 'c_pal_k1', item: 'key', clear: true }),
+        R(2, 2, 2, 2, { type: 'pot' }), R(2, 2, 17, 2, { type: 'pot', grey: true }), R(2, 2, 17, 10, { type: 'pot' }),
+        // 急流房：最西邊的藍罐藏著小鑰匙②
+        R(0, 2, 10, 4, { type: 'jelly' }), R(0, 2, 8, 8, { type: 'jelly' }),
+        R(0, 2, 2, 6, { type: 'pot', key: 'pal_k2' }), R(0, 2, 2, 7, { type: 'pot', grey: true }), R(0, 2, 3, 6, { type: 'pot', grey: true }),
+        // 中央大廳
+        R(1, 1, 3, 4, { type: 'kappa' }), R(1, 1, 16, 9, { type: 'kappa' }),
+        R(1, 1, 5, 9, { type: 'sign', text: ['北邊大門的深處住著鯰魚大王。', '聽說牠嘴巴一張，什麼東西都往肚子裡吞……'] }),
+        // 河童房
+        R(0, 1, 3, 9, { type: 'kappa' }), R(0, 1, 10, 4, { type: 'kappa' }), R(0, 1, 16, 3, { type: 'crab' }),
+        R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 9, { type: 'pot' }),
+        // 大鑰匙房：清房後出現寶箱（大鑰匙）
+        R(0, 0, 9, 5, { type: 'turret' }), R(0, 0, 3, 3, { type: 'kappa' }), R(0, 0, 16, 3, { type: 'kappa' }), R(0, 0, 16, 9, { type: 'crab' }),
+        R(0, 0, 10, 9, { type: 'chest', id: 'c_pal_bk', item: 'bigkey', clear: true }),
+        // 東廂
+        R(2, 1, 5, 3, { type: 'crab' }), R(2, 1, 14, 9, { type: 'crab' }), R(2, 1, 9, 8, { type: 'jelly' }),
+        R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 寶物房：清房後出現寶箱（水龍珠）
+        R(2, 0, 9, 3, { type: 'kappa' }), R(2, 0, 5, 6, { type: 'jelly' }), R(2, 0, 14, 6, { type: 'jelly' }), R(2, 0, 16, 9, { type: 'crab' }),
+        R(2, 0, 9, 6, { type: 'chest', id: 'c_pal_water', item: 'water', clear: true }),
+        // 魔王房：鯰魚大王；打倒後掉蟠桃，出現寶箱（伸縮棍）
+        R(1, 0, 10, 6, { type: 'boss', kind: 'catfish', name: '鯰魚大王', pool: [5, 4, 10, 5] }),
+        R(1, 0, 10, 2, { type: 'chest', id: 'c_pal_pole', item: 'pole', clear: true })
       ],
-      exits: [{ x: 19, y: 0, w: 2, h: 1, to: 'hub', tx: 19, ty: 28, dir: 1 }]
+      exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'river', tx: 32, ty: 15, dir: 0 }]
     }
   };
 })();

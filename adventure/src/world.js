@@ -21,12 +21,12 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水
-  const MAT = c => '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~='.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwShnNq'.includes(c) ? 6 : 1;
+  const MAT = c => '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=r'.includes(c) ? 7 : 'FcW^'.includes(c) ? 5 : 'kuwShnNq'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2;
 
   function buildGround(grid, mw, mh, indoor) {
     const w = mw * AT, h = mh * AT, mat = new Uint8Array(w * h);
-    const tileMat = (tx, ty) => { const m = MAT(grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)]); return indoor && m === 1 ? 6 : m; }; // 室內：物件底下一律是石地板
+    const tileMat = (tx, ty) => { const c = grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)], m = MAT(c); return indoor && (m === 1 || c === 'v') ? 6 : m; }; // 室內：物件底下一律是石地板
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
       let m = tileMat(px / AT | 0, py / AT | 0);
       if (NATURAL(m)) { // 草地和沙地的交界做成彎彎曲曲的自然邊緣
@@ -266,6 +266,14 @@
     for (const [x, y] of [[20, 6], [8, 18], [24, 21]]) { a.px(x, y, D); a.px(x + 1, y + 1, D); }
     return a.outline().canvas();
   }
+  // 機關開關：石柱上嵌一顆寶珠。還沒打是藍色，打過變成金色發亮
+  function switchPost(on) {
+    const a = new Art(20, 32), R = ramp('#8a8c98', 5, 0.4), O = on ? ramp('#e8b830', 5, 0.4) : ramp('#3a7ad0', 5, 0.42);
+    a.slab(5, 14, 10, 15, R, { gx: 0.5, gy: 0.15 }); a.slab(3, 27, 14, 4, R, { gx: 0.4 }); a.slab(4, 12, 12, 3, R, { lift: 0.15 });
+    for (let x = 5; x <= 14; x++) a.px(x, 20, R[0]);
+    a.ball(10, 7, 5.6, 5.6, O, { lift: 0.18 }); a.px(8, 4, rgb('#ffffff')); a.px(7, 5, rgb('#ffffff'));
+    return a.outline().canvas();
+  }
   function lantern() {
     const a = new Art(20, 44);
     a.slab(5, 40, 8, 3, PAL.plaza); a.rect(8, 8, 2, 33, PAL.beam[1]); a.rect(8, 8, 1, 33, PAL.beam[2]);
@@ -455,6 +463,9 @@
     if (maps[name]) return maps[name];
     const d = G.maps[name], grid = d.base, mw = d.w, mh = d.h;
     const g = buildGround(grid, mw, mh, d.indoor); bakeRaised(g.art, grid, mw, mh);
+    if (d.theme === 'water') { // 河底水府：整張地面和牆偏青藍色，像泡在水裡
+      const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.55 + D[i] * 0.2; D[i + 1] = l * 0.85 + D[i + 1] * 0.15 + 6; D[i + 2] = Math.min(255, l * 1.05 + D[i + 2] * 0.15 + 20); }
+    }
     // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
     const foam = [0, 1].map(f => {
       const a = new Art(g.w, g.h);
@@ -526,6 +537,7 @@
       case 'b': return [once('bush' + (v * 3 | 0), () => bush(50 + (v * 3 | 0))), 15, 22, 11, 4];
       case 'o': return [once('rock' + (v * 3 | 0), () => rock(70 + (v * 3 | 0))), 14, 19, 11, 4];
       case 'v': return [once('crack', crackRock), 15, 24, 12, 4];
+      case 'j': case 'J': return [once('sw' + c, () => switchPost(c === 'J')), 10, 29, 8, 3];
       case 'L': return [once('lantern', lantern), 9, 42, 6, 2];
       case 'f': return [once('fence', fence), 13, 21, 0, 0];
       case 'G': return [once('grave' + (v * 2 | 0), () => grave(v * 2 | 0)), 11, 24, 9, 3];
@@ -590,13 +602,24 @@
     // 1. 水（在地面底下，地面在水的位置是透明的）
     const wf = Math.floor(st.t * 3) % 4;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      const c = at(tx, ty); if (c !== '~' && c !== '=') continue;
+      const c = at(tx, ty); if (c !== '~' && c !== '=' && c !== 'r') continue;
       ctx.drawImage(WATER[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT);
     }
     // 2. 地面、浪花、貼地的東西（橋、樓梯、樹樁、地毯）
     ctx.drawImage(M.ground, -camX, -camY);
     ctx.globalAlpha = 0.75; ctx.drawImage(M.foam[Math.floor(st.t * 2.2) % 2], -camX, -camY); ctx.globalAlpha = 1;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const f = flatAt(at(tx, ty), tx, ty, at); if (f) ctx.drawImage(f, tx * AT - camX + ((AT - f.width) >> 1), ty * AT - camY + ((AT - f.height) >> 1)); }
+    // 淺灘急流：比深水淺、透出一點河底的顏色，再加上順著水流方向一直移動的白色水紋
+    const flow = G.maps[st.map].flow || [1, 0];
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (at(tx, ty) !== 'r') continue; const X = tx * AT - camX, Y = ty * AT - camY;
+      ctx.fillStyle = 'rgba(170,200,190,0.38)'; ctx.fillRect(X, Y, AT, AT);
+      ctx.fillStyle = 'rgba(235,250,255,0.75)';
+      for (let i = 0; i < 4; i++) {
+        const s = Math.floor(st.t * 46 + hash2(tx, ty, i) * AT + i * 6) % AT, side = 2 + (hash2(tx, ty, i + 7) * 19 | 0);
+        ctx.fillRect(X + (flow[0] ? (flow[0] > 0 ? s : AT - 1 - s) : side), Y + (flow[1] ? (flow[1] > 0 ? s : AT - 1 - s) : side), flow[0] ? 4 : 1, flow[1] ? 4 : 1);
+      }
+    }
     // 3. 收集要排序的東西：地圖物件、房子、角色
     const list = [];
     for (let ty = y0 - 1; ty <= y1 + 3; ty++) for (let tx = x0 - 2; tx <= x1 + 2; tx++) {
@@ -619,7 +642,7 @@
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (t === 'boss') s = it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb') s = [it.ex, it.ey, 6, 2]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab') s = [it.ex, it.ey, 8, 2]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
@@ -664,7 +687,7 @@
         ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
       } if (e.kind === 'leafdart') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(e.vy, e.vx)); ctx.drawImage(S.leafdart, -6, -4); ctx.restore(); break; }
       { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
-      case 'boss': { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
+      case 'boss': if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
         const im = S.bossBamboo[Math.floor(e.t * 2.4) % 2], h = Math.round(im.height * Math.max(0, Math.min(1, e.vis))), sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
         if (e.vis < 1) { ctx.fillStyle = '#5a3c22'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#7a5634'; ctx.beginPath(); ctx.ellipse(x, y, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
         if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 24 + sh, y + 4 - h, im.width, h);
@@ -672,7 +695,27 @@
         break;
       }
       case 'shoot': { const air = e.hopT > 0 ? Math.round(Math.sin((1 - e.hopT / 0.3) * Math.PI) * 6) : 0, im = S.shoot[air ? 1 : 0]; put(im, 10, im.height - 1 + air); break; }
-      case 'spike': { // 竹刺：先是一圈抖動的裂痕（預兆），時間到才從土裡竄出來
+      case 'kappa': { // 河童：衝刺前蹲低抖動
+        const im = S.kappa[e.dash > 0 ? 1 : Math.floor(e.t * 5) % 2], sq = e.wind > 0 ? Math.round(Math.sin(e.t * 60)) : 0; put(im, 11 + sq, im.height - 1 - (e.wind > 0 ? -1 : 0)); break;
+      }
+      case 'crab': { const im = S.crab[Math.floor(e.t * (e.pause > 0 ? 2 : 7)) % 2]; put(im, 13, im.height - 1); break; }
+      case 'jelly': { const im = S.jelly[Math.floor(e.t * 3) % 2]; put(im, 10, im.height + 4 - Math.round(Math.sin(e.t * 3) * 3)); break; }
+      case 'spike': if (e.water) { // 水柱：先冒泡（預兆），再往上噴
+        if (e.t < 0) break;
+        if (e.t < e.warn) {
+          const k = e.t / e.warn; ctx.fillStyle = 'rgba(40,90,150,0.55)'; ctx.beginPath(); ctx.ellipse(x, y - 2, 6 + k * 6, 2.5 + k * 2.4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(220,245,255,0.9)'; for (let i = 0; i < 4; i++) { const a = e.t * 9 + i * 1.6, r = 2 + k * 6; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 2 + Math.sin(a) * r * 0.45 - (i & 1)), 2, 2); }
+        } else {
+          const u = e.t - e.warn, k = u < 0.06 ? u / 0.06 : u > 0.4 ? Math.max(0, 1 - (u - 0.4) / 0.2) : 1, h = Math.round(42 * k), wob = Math.round(Math.sin(e.t * 40));
+          if (h > 0) {
+            ctx.fillStyle = 'rgba(70,140,220,0.85)'; ctx.fillRect(x - 6 + wob, y - h, 12, h);
+            ctx.fillStyle = 'rgba(170,225,255,0.9)'; ctx.fillRect(x - 3 + wob, y - h, 4, h); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2 + wob, y - h, 2, h);
+            ctx.fillStyle = 'rgba(230,248,255,0.95)'; for (let i = 0; i < 6; i++) { const a = i * 1.05 + e.t * 12; ctx.fillRect(Math.round(x + Math.cos(a) * 8), Math.round(y - h + Math.sin(a) * 3), 3, 3); }
+            ctx.fillStyle = 'rgba(200,235,255,0.7)'; ctx.beginPath(); ctx.ellipse(x, y - 1, 11, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        break;
+      } { // 竹刺：先是一圈抖動的裂痕（預兆），時間到才從土裡竄出來
         if (e.t < 0) break;
         if (e.t < e.warn) {
           const k = e.t / e.warn, j = Math.floor(e.t * 30) % 2;
@@ -694,6 +737,32 @@
       case 'fx': drawFx(e, x, y); break;
     }
   }
+  // 鯰魚大王：潛水時只看得到水面下的黑影；浮出來時畫露出水面的頭（vis = 露出的比例）；被炸暈時翻肚躺在岸上
+  function drawCatfish(st, e, x, y) {
+    const S = G.spr, sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0, land = ['fly', 'stun', 'hop'].includes(e.state);
+    if (land) {
+      const im = S.catBelly[e.state === 'stun' ? Math.floor(e.t * 6) % 2 : 0], air = Math.round((e.air || 0) * K);
+      if (e.dying) ctx.globalAlpha = Math.max(0.2, e.vis);
+      ctx.drawImage(im, x - 36, y - 30 - air);
+      if (e.dying && Math.floor(e.t * 16) % 2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(im, x - 36, y - 30 - air); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.globalAlpha = 1;
+      if (e.state === 'stun' && !e.dying) { ctx.fillStyle = '#ffe066'; for (let i = 0; i < 3; i++) { const a = e.t * 5 + i * 2.1; ctx.fillRect(Math.round(x - 18 + Math.cos(a) * 9), Math.round(y - 34 + Math.sin(a) * 3), 2, 2); } }
+      return;
+    }
+    // 水面下的黑影和漣漪
+    if (e.vis < 1) {
+      ctx.fillStyle = 'rgba(8,18,30,0.42)'; ctx.beginPath(); ctx.ellipse(x + Math.sin(e.t * 3) * 2, y - 4, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(220,245,255,0.35)'; ctx.lineWidth = 1; const r = (e.t * 20) % 24; ctx.beginPath(); ctx.ellipse(x, y - 4, 10 + r, 3 + r * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const vis = Math.max(0, Math.min(1, e.vis)); if (vis <= 0) return;
+    const im = S.catHead[e.state === 'inhale' ? 1 : 0], h = Math.round(im.height * vis), wide = e.state === 'gulp' ? 8 : 0;
+    ctx.drawImage(im, 0, 0, im.width, h, x - 32 + sh - wide / 2, y + 2 - h, im.width + wide, h);
+    ctx.strokeStyle = 'rgba(230,248,255,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, 26 + Math.sin(e.t * 6) * 2, 5, 0, 0, Math.PI * 2); ctx.stroke();
+    if (e.state === 'inhale' && e.st > 0.3) { // 吸氣：一圈白色的氣流往嘴巴收
+      ctx.fillStyle = 'rgba(235,250,255,0.8)';
+      for (let i = 0; i < 10; i++) { const a = i * 0.63, r = 70 - ((e.t * 90 + i * 23) % 64); ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 12 + Math.sin(a) * r * 0.7), 3, 1); }
+    }
+  }
   function drawFx(e, x, y) {
     const k = e.t / 0.45;
     if (e.kind === 'puff') { ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, r = 4 + k * 14, s = Math.max(1, 7 - k * 6) | 0; ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y + Math.sin(a) * r - s / 2 - k * 9), s, s); } }
@@ -710,6 +779,10 @@
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = `rgba(90,86,96,${0.7 * (1 - k)})`; for (let i = 0; i < 7; i++) { const a = i * 0.9, rr = 6 + k * 22, s = Math.round(9 - k * 4); ctx.fillRect(Math.round(x + Math.cos(a) * rr - s / 2), Math.round(y + Math.sin(a) * rr * 0.6 - k * 14 - s / 2), s, s); }
     }
+    else if (e.kind === 'splash') { // 水花：白色水滴往上噴再落下，加一圈往外擴散的漣漪
+      ctx.strokeStyle = `rgba(220,245,255,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 4, 8 + k * 20, 3 + k * 7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(235,250,255,${1 - k * 0.7})`; for (let i = 0; i < 10; i++) { const a = -Math.PI * (0.1 + 0.8 * i / 9), r = 4 + k * 18; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 1.3 + k * k * 26), 3, 3); }
+    }
     else if (e.kind === 'rubble') { const cols = ['#a89a80', '#6a5e4c', '#c8bca0', '#5a3c22']; for (let i = 0; i < 10; i++) { const a = i * 0.63 + 0.2, r = 3 + k * (14 + (i % 3) * 5); ctx.fillStyle = cols[i % 4]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6 - 10 * k + k * k * 22), i % 2 ? 3 : 2, 2); } }
     else if (e.kind === 'spark') { ctx.fillStyle = '#fff6c0'; for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 3 + k * 15; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } }
     else { const cols = ['#4c9a48', '#7cc060', '#2f6a34']; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 3 + k * 18; ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + k * k * 12), 3, 2); } }
@@ -721,11 +794,21 @@
   }
   function drawPlayer(st, x, y, camX, camY) {
     const p = st.p; if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;
-    const D = DIRS[p.dir], atk = p.atk > 0, f = atk ? 1 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
+    const D = DIRS[p.dir], atk = p.atk > 0 || !!p.pole, f = atk ? 1 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
     // 集氣：小龍女的光點拿在手前方；悟空把棍子往面向的方向伸出去拿著，光點在棍尖。面向上時都畫在身體後面
     const charging = p.chg && p.atk <= 0;
     const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 7) : 0), hy = y - 11, len = p.hero === 0 ? 22 : 18;
     const weapon = () => {
+      if (p.pole) { // 伸縮棍：紅色棍身、兩端金箍，伸得很長
+        const L = Math.round((8 + p.pole.len) * K);
+        for (let i = 0; i < L; i++) {
+          const px = hx + D[0] * i, py = hy + D[1] * i;
+          ctx.fillStyle = i < 4 || i > L - 5 ? '#ffd23a' : (i & 3) === 0 ? '#e85a3a' : '#c8302a';
+          ctx.fillRect(px - (D[1] ? 1 : 0), py - (D[0] ? 1 : 0), D[0] ? 1 : 3, D[1] ? 1 : 3); ctx.fillStyle = 'rgba(20,10,30,0.5)'; ctx.fillRect(px + (D[1] ? 2 : 0), py + (D[0] ? 2 : 0), 1, 1);
+        }
+        ctx.fillStyle = '#fff6c0'; ctx.fillRect(hx + D[0] * L - 2, hy + D[1] * L - 2, 4, 4);
+        return;
+      }
       if (!atk && !(charging && p.hero === 0)) return;
       for (let i = 0; i < len; i++) {
         const px = hx + D[0] * i, py = hy + D[1] * i;
