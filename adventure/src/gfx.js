@@ -157,6 +157,9 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('e', { solid: true, shot: true, post: true }); // 雷樁（還沒充電）：附近打下來的雷會被它吸過去，打中就充飽電
   t('g', { solid: true, shot: true, post: true }); // 雷樁（充飽電，發著藍光）：一樣會吸雷
   t('m', { solid: true, shot: true });        // 雷門：銅條做的門，旁邊的雷樁全部充電才會打開
+  t('p', { poison: true });                   // 毒沼：走得進去，但泡在裡面走得很慢、一直扣血，泡太久會被毒氣嗆得退回岸上（淨瓶的水淨化得掉）
+  t('t');                                     // 被淨瓶淨化過的毒沼：變成清澈的淺水，可以放心走
+  t('a', { solid: true, shot: true });        // 毒瘴：一團擋住去路的毒霧，用淨瓶的水化得掉
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -1343,6 +1346,116 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.outline(0.3).canvas();
   };
   G.spr.drumbeast = { idle: [0, 1].map(f => drumbeast('idle', f)), beat: drumbeast('beat', 0), charge: drumbeast('charge', 0), stun: drumbeast('stun', 0) };
+
+  // ═══════ 第 8 區：幽影沼澤／毒瘴洞 ═══════
+  const PUR = ramp('#8a4ab0', 5, 0.42), LIME = [rgb('#a8d040'), rgb('#d8f070'), rgb('#f8ffc0')];
+  // 毒瘴 24x30（a，兩格）：一團黃綠色夾著紫色的毒霧，擋住去路（淨瓶的水化得掉）
+  G.spr.toxic = [0, 1].map(f => {
+    const a = new Art(24, 30), TX = ramp('#7a9a3a', 5, 0.34);
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 24; x++) {
+      const n = G.vnoise(x / 5 + f * 1.7, y / 5 - f * 0.9, 27), edge = Math.min(x, 23 - x, y, 29 - y);
+      if (n + edge * 0.07 < 0.55) continue;
+      a.px(x, y, pick(n > 0.76 ? PUR : TX, n * 0.9 - y / 70, x, y), n > 0.7 ? 240 : 190);
+      if (n > 0.8 && hash2(x, y, f + 5) < 0.1) a.px(x, y, rgb('#e8ff90'));
+    }
+    return a.canvas();
+  });
+  // 毒蛙 20x18（[0] 蹲著、[1] 跳起來、[2] 鼓起喉嚨要吐毒液）：鮮綠色、背上一塊塊紫色毒斑，肚子淡黃，一對黃眼睛
+  const frog = pose => {
+    const a = new Art(20, 18), FG = ramp('#5ab040', 5, 0.42), BY = ramp('#e8e0a0', 3, 0.2), cx = 10, by = pose === 1 ? 9 : 11;
+    if (pose === 1) { for (const s of [-1, 1]) { a.line(cx + s * 4, 12, cx + s * 7, 16, FG[1]); a.line(cx + s * 5, 12, cx + s * 8, 16, FG[2]); a.rect(cx + s * 8 - 1, 17, 3, 1, FG[1]); } a.ball(cx, by, 6, 5.5, FG, { lift: 0.1 }); }
+    else { for (const s of [-1, 1]) { a.ball(cx + s * 6, 13, 3.5, 3, FG, { lift: 0.02 }); a.rect(cx + s * 7 - 1, 16, 3, 1, FG[1]); } a.ball(cx, by, 7, 5.5, FG, { lift: 0.1 }); for (const s of [-1, 1]) a.rect(cx + s * 3 - 1, 16, 2, 1, FG[2]); }
+    for (const [x, y] of [[-3, -2], [2, -3], [4, 0], [-5, 1], [0, 0]]) a.ball(cx + x, by + y, 1.3, 1.1, PUR, { lift: 0.1 });
+    if (pose === 2) a.ball(cx, by + 4, 4.5, 3, LIME, { lift: 0.2 }); else a.ball(cx, by + 3.5, 3.5, 1.6, BY, { lift: 0.1 });
+    for (const s of [-1, 1]) { a.ball(cx + s * 3.5, by - 4.5, 2.2, 2, FG, { lift: 0.2 }); a.px(cx + s * 3.5, by - 5, rgb('#1a1020')); a.px(cx + s * 3.5 - 1, by - 5, rgb('#ffe060')); }
+    a.rect(cx - 2, by + 1, 5, 1, FG[0]);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.frog = [frog(0), frog(1), frog(2)];
+  // 泥怪 24x22、小泥怪 14x12（兩格：一扭一扭地走）：一大團灰褐色的爛泥，身上冒著泡泡，一對發黃光的眼睛、一張歪嘴
+  const MUD = ramp('#6a5a48', 5, 0.38);
+  const mudBlob = (w, h, f) => {
+    const a = new Art(w, h), cx = w / 2 - 0.5, s = w / 24;
+    a.ball(cx, h - 3, w * 0.47, 2.6, MUD, { lift: -0.05 });
+    a.ball(cx + (f ? 0.6 : -0.6), h * 0.55, w * 0.4, h * 0.42, MUD, { lift: 0.06, noise: 0.12, seed: 41 + f });
+    for (const [x, y, r] of [[-0.22, 0.3, 1.4], [0.2, 0.24, 1], [0.05, 0.4, 0.8]]) a.ball(cx + x * w, y * h + (f ? 1 : 0), Math.max(0.8, r * s * 1.2), Math.max(0.8, r * s), [MUD[3], MUD[4], rgb('#c8b8a0')], { lift: 0.2 });
+    const es = Math.max(1, Math.round(2 * s)); for (const ex of [-0.17, 0.1]) a.rect(Math.round(cx + ex * w), Math.round(h * 0.47), es, es, rgb('#ffd040'));
+    a.line(cx - 3 * s, h * 0.68, cx + 3 * s, h * 0.64, rgb('#2a1e14'));
+    return a.outline(0.3).canvas();
+  };
+  G.spr.mud = [0, 1].map(f => mudBlob(24, 22, f)); G.spr.mudlet = [0, 1].map(f => mudBlob(14, 12, f));
+  // 毒菇 20x24（[0] 平常、[1] 菌傘鼓起來、快噴孢子了）：紫色的大菌傘、黃綠色的斑點，白色的柄上一對小眼睛
+  const shroom = sw => {
+    const a = new Art(20, 24), cx = 9.5, STK = ramp('#e8e0d0', 4, 0.24), up = sw ? 1 : 0;
+    a.slab(6, 13, 8, 10, STK, { gx: 0.5 }); a.rect(5, 22, 10, 2, STK[1]);
+    for (const ex of [7, 11]) { a.rect(ex, 16, 2, 2, rgb('#1a1020')); a.px(ex, 16, rgb('#ffffff')); }
+    a.ball(cx, 9 - up, sw ? 9.5 : 8.5, sw ? 7.5 : 6.5, PUR, { lift: 0.12, clip: (x, y) => y < 13 });
+    for (let x = 0; x < 20; x++) if (a.has(x, 12)) a.px(x, 12, PUR[1]);
+    for (const [x, y, r] of [[6, 6, 1.6], [12, 5, 1.3], [14, 9, 1.2], [4, 10, 1], [9, 9, 1.1]]) a.ball(x, y - up, r, r, LIME, { lift: 0.2 });
+    return a.outline(0.3).canvas();
+  };
+  G.spr.shroom = [shroom(false), shroom(true)];
+  G.spr.poisonShot = orbShot(ramp('#8ac040', 5, 0.46), '#f0ffb0'); // 毒蛙吐的毒液
+  G.spr.pureShot = orbShot(ramp('#8ad8f8', 5, 0.4), '#ffffff');   // 淨瓶灑出來的淨水
+  // 蟾蜍王吐的毒泡泡 16x16：半透明的紫色泡泡
+  G.spr.bubble = (() => {
+    const a = new Art(16, 16), BB = ramp('#9a5ac0', 5, 0.42);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8); if (d > 7) continue; a.px(x, y, d > 5.6 ? BB[3] : pick(BB, 0.4 + (8 - y) / 30, x, y), d > 5.6 ? 235 : 130); }
+    a.rect(5, 4, 2, 2, rgb('#ffffff')); a.px(4, 6, rgb('#f0d8ff')); a.px(10, 11, BB[4]);
+    return a.canvas();
+  })();
+  // 道具圖示 16x16：淨瓶（白瓷的細頸瓶、瓶口插著一枝柳條，瓶身一圈青色的花紋）、避毒珠（紫色的寶珠，裡面一團黃綠色的光）
+  G.spr.itemVase = (() => {
+    const a = new Art(16, 16), POR = ramp('#e8eef4', 4, 0.26);
+    a.ball(8, 11, 4.6, 4.2, POR, { lift: 0.12 }); a.slab(7, 4, 3, 4, POR, { gx: 0.5 }); a.ball(8.5, 4, 2.4, 1, POR, { lift: 0.2 });
+    for (let x = 3; x <= 13; x++) if (a.has(x, 11)) a.px(x, 11, rgb('#4aa0b8'));
+    a.px(6, 9, rgb('#ffffff')); a.px(6, 10, rgb('#ffffff'));
+    a.line(9, 3, 12, 0, rgb('#5a9a3a')); a.line(9, 3, 14, 3, rgb('#6ab040')); a.px(11, 0, rgb('#8ad050')); a.px(13, 2, rgb('#8ad050')); a.px(12, 4, rgb('#8ad050'));
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.itemPearlG = (() => {
+    const a = new Art(16, 16);
+    a.ball(8, 8, 6.5, 6.5, PUR, { lift: 0.16 }); a.ball(8.5, 8.5, 3.2, 3, LIME, { lift: 0.1 });
+    a.px(5, 4, rgb('#ffffff')); a.px(6, 4, rgb('#ffffff')); a.px(5, 5, rgb('#f0d8ff'));
+    return a.outline(0.3).canvas();
+  })();
+  // 第 8 隻魔王：蟾蜍王 76x58（正面朝下）：一身墨綠、長滿疙瘩和紫色毒斑的大蟾蜍，淡黃色的肚子，一對金色大眼，兩眼中間頂著一頂荷葉金冠
+  //   pose：idle（兩格：喉嚨一鼓一鼓）、gape（嘴巴張得老大，喉嚨深處發出綠光——弱點！）、air（跳起來：四條腿伸直）、stun（被淨瓶的水嗆到翻倒：肚子朝天、四腳亂踢，兩格）
+  const TD = ramp('#4a6a34', 6, 0.42), TB = ramp('#e0d090', 4, 0.26), DK = rgb('#1a1020');
+  const toad = (pose, f) => {
+    const a = new Art(76, 58), cx = 38;
+    if (pose === 'stun') {
+      for (const s of [-1, 1]) for (const [x0, y0, x1, y1] of [[14, 34, 26 + f * 2, 14 + f * 3], [8, 42, 30 - f * 2, 30 - f]]) { for (let k = 0; k < 3; k++) a.line(cx + s * x0, y0 + k, cx + s * x1, y1 + k, TD[2 + (k === 1 ? 1 : 0)]); a.ball(cx + s * x1, y1 + 1, 3.5, 2.5, TD, { lift: 0.15 }); }
+      a.ball(cx, 36, 25, 15, TB, { lift: 0.08 }); for (const y of [30, 35, 40]) for (let x = cx - 22; x <= cx + 22; x++) if (a.has(x, y) && (x + y) % 3) a.px(x, y, TB[1]);
+      a.ball(cx, 50, 17, 7, TD, { lift: 0.1 });
+      for (const s of [-1, 1]) { a.ball(cx + s * 9, 52, 4, 3.5, C.gold, { lift: 0.1 }); for (let t = 0; t < 9; t++) a.px(cx + s * 9 + Math.cos(t * 0.9 + s) * t * 0.35, 52 + Math.sin(t * 0.9 + s) * t * 0.3, DK); }
+      for (let i = -3; i <= 3; i++) a.px(cx + i, 46 - Math.abs(i) % 2, DK);
+      a.seams(0.82); return a.outline(0.3).canvas();
+    }
+    const air = pose === 'air', gape = pose === 'gape', by = air ? 30 : 34;
+    for (const s of [-1, 1]) { // 後腿
+      if (air) { for (let k = 0; k < 4; k++) a.line(cx + s * 16, by + 6 + k, cx + s * 30, by + 18 + k, TD[k === 0 ? 3 : 2]); a.ball(cx + s * 31, by + 22, 5, 2.5, TD, { lift: 0.1 }); }
+      else { a.ball(cx + s * 24, by + 12, 10, 8, TD, { lift: 0.02, noise: 0.08, seed: 97 }); for (let i = 0; i < 3; i++) a.rect(cx + s * (26 + i * 3) - 1, by + 19, 2, 2, TD[1]); }
+    }
+    a.ball(cx, by, 28, 18, TD, { lift: 0.06, noise: 0.1, seed: 95 });                                            // 身體
+    for (let i = 0; i < 28; i++) { const x = cx + (hash2(i, 1, 96) - 0.5) * 50, y = by - 15 + hash2(i, 2, 96) * 20; if (a.has(Math.round(x), Math.round(y))) a.ball(x, y, 1.6, 1.3, hash2(i, 3, 96) < 0.35 ? PUR : TD, { lift: 0.28 }); } // 疙瘩和毒斑
+    if (!air) a.ball(cx, by + 11, 17, 7, TB, { lift: 0.1, clip: (x, y) => a.has(x, y) });                        // 肚子
+    for (const s of [-1, 1]) { a.slab(cx + s * 15 - 2, by + 10, 5, air ? 12 : 9, TD, { lift: 0.04 }); for (let i = 0; i < 3; i++) a.px(cx + s * 15 - 2 + i * 2, by + (air ? 22 : 19), TD[1]); } // 前腳
+    for (const s of [-1, 1]) { a.ball(cx + s * 12, by - 16, 6.5, 6, TD, { lift: 0.2 }); a.ball(cx + s * 12, by - 17, 4.2, 3.8, C.gold, { lift: 0.12 }); a.rect(cx + s * 12 - 2, by - 17, 5, 1, DK); a.px(cx + s * 12 - 2, by - 19, rgb('#ffffff')); } // 金色大眼
+    for (let i = -5; i <= 5; i++) { const h = [2, 4, 2, 5, 2, 6, 2, 5, 2, 4, 2][i + 5]; for (let j = 0; j < h; j++) a.px(cx + i, by - 18 - j, C.gold[j === h - 1 ? 3 : 2]); } // 荷葉金冠
+    a.rect(cx - 5, by - 18, 11, 1, C.gold[1]); a.ball(cx, by - 21, 1.6, 1.6, [rgb('#3a8a3a'), rgb('#5ab050'), rgb('#8ad070')]);
+    if (gape) { // 張大嘴巴：嘴裡暗紫紅、喉嚨深處一團綠光、粉紅色的舌頭
+      a.ball(cx, by + 3, 19, 10, [rgb('#2a0a1a'), rgb('#4a1428'), rgb('#6a2038')], { lift: -0.1 });
+      a.ball(cx, by + 1, 7, 4.5, LIME, { lift: 0.1 }); a.ball(cx, by + 9, 9, 3, ramp('#e07090', 4, 0.3), { lift: 0.15 });
+      for (let x = cx - 19; x <= cx + 19; x++) { const y = by - 7 + Math.round(((x - cx) / 19) ** 2 * 6); a.px(x, y, TD[4]); }
+    } else {
+      for (let x = cx - 21; x <= cx + 21; x++) { const y = by + 1 + Math.round(((x - cx) / 21) ** 2 * -5 + 5); a.px(x, y, DK); a.px(x, y + 1, TD[1]); } // 一張大嘴（嘴角往下）
+      if (!air) a.ball(cx, by + 9, f ? 9 : 6.5, f ? 4.5 : 3, TB, { lift: 0.25 });                                // 喉嚨一鼓一鼓
+    }
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.toad = { idle: [0, 1].map(f => toad('idle', f)), gape: toad('gape', 0), air: toad('air', 0), stun: [0, 1].map(f => toad('stun', f)) };
 
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {

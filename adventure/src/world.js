@@ -28,7 +28,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩
-  const MAT = c => c === 'i' ? 1 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=r'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^'.includes(c) ? 5 : 'kuwShnNqz'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^'.includes(c) ? 5 : 'kuwShnNqz'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2;
 
   function buildGround(grid, mw, mh, indoor) {
@@ -245,6 +245,20 @@
       if (n > 0.74) a.px(x, y, n > 0.84 ? [58, 26, 26] : [84, 32, 26]);  // 冷掉的硬殼（小塊、不規則）
       else if (n > 0.6) a.px(x, y, [150, 44, 18]);                        // 硬殼邊緣：暗紅
       else a.px(x, y, pick(LAVA_R, 0.5 + s * 0.24 + (n > 0.45 ? 0.32 : 0), x, y)); // 靠近硬殼的地方最亮（黃色的裂縫）
+    }
+    return a.canvas();
+  });
+  // ───────────── 會動的毒沼 ─────────────
+  // 混濁的墨綠色毒水慢慢翻動，上面漂著一片片紫色的油光、黃綠色的浮渣；四格動畫循環，96 點無縫拼接
+  const POISON_R = ramp('#3e5a2a', 6, 0.34), POISON_P = ramp('#5a3a6a', 5, 0.3);
+  const POISON = [0, 1, 2, 3].map(f => {
+    const a = new Art(96, 96), T2 = Math.PI * 2, ph = f * Math.PI / 2;
+    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+      const s = Math.sin(T2 * (x / 96 + y / 48) + ph * 0.5) * 0.5 + Math.sin(T2 * (2 * x / 96 - y / 96) - ph * 0.5) * 0.3;
+      const n = Math.sin(T2 * (2 * x / 96 + y / 96) + ph * 0.25) * Math.sin(T2 * (x / 96 - 2 * y / 96) - ph * 0.25) + Math.sin(T2 * (5 * x / 96 + 3 * y / 96)) * 0.15;
+      if (n > 0.62) a.px(x, y, pick(POISON_P, 0.45 + (n - 0.62) * 2 + s * 0.08, x, y));     // 紫色的油光
+      else if (n < -0.72) a.px(x, y, pick([[120, 150, 50], [150, 180, 64]], 0.5 + s * 0.3, x, y)); // 黃綠色的浮渣
+      else a.px(x, y, pick(POISON_R, 0.42 + s * 0.1, x, y));
     }
     return a.canvas();
   });
@@ -608,6 +622,14 @@
         else { D[i] = l * 0.5 + D[i] * 0.22 + 6; D[i + 1] = l * 0.62 + D[i + 1] * 0.22 + 8; D[i + 2] = Math.min(255, l * 0.66 + D[i + 2] * 0.2 + 24); }
       }
     }
+    if (d.theme === 'swamp' || d.theme === 'bog') { // 幽影沼澤：草地偏暗的墨綠、帶一點紫灰，像泡在濕氣裡；毒瘴洞：石頭偏暗綠，像長滿了青苔
+      const D = g.art.d, bog = d.theme === 'bog';
+      for (let i = 0; i < D.length; i += 4) {
+        if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
+        if (bog) { D[i] = l * 0.6 + D[i] * 0.1 + 4; D[i + 1] = l * 0.78 + D[i + 1] * 0.12 + 12; D[i + 2] = l * 0.62 + D[i + 2] * 0.1 + 10; }
+        else { D[i] = l * 0.55 + D[i] * 0.15 + 10; D[i + 1] = l * 0.62 + D[i + 1] * 0.2 + 6; D[i + 2] = l * 0.56 + D[i + 2] * 0.15 + 16; }
+      }
+    }
     // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
     const foam = [0, 1].map(f => {
       const a = new Art(g.w, g.h);
@@ -701,6 +723,7 @@
       case 'e': return [G.spr.post[0], 8, 33, 7, 3];                                                   // 雷樁（沒電）
       case 'g': return [G.spr.post[1 + (Math.floor(NOW * 8 + tx) % 2)], 8, 33, 7, 3];                  // 雷樁（充飽電）
       case 'm': return [G.spr.tgate[Math.floor(NOW * 3 + tx * 0.7) % 3 === 0 ? 1 : 0], 12, 27, 0, 0]; // 雷門
+      case 'a': return [G.spr.toxic[Math.floor(NOW * 2 + tx * 0.5 + ty * 0.3) % 2], 12, 27, 0, 0]; // 毒瘴
       case 'n': case 'N': case 'q': { // 門寬兩格：只在第一格（最左或最上那格）畫整扇門
         if (at(tx - 1, ty) === c || at(tx + 1, ty) === c) { if (at(tx - 1, ty) === c) return null; return [once('door' + c, () => door(c, false)), 12, 25, 0, 0]; }
         if (at(tx, ty - 1) === c) return null; return [once('doorV' + c, () => door(c, true)), 14, 21, 0, 0];
@@ -746,8 +769,8 @@
       parts.forEach((q, i) => { const t = st.t * (0.9 + q.s * 0.3); let x = q.x - t * 90 - camX * 0.2 + i * 37, y = q.y + t * 300 - camY * 0.2; x = ((x % VW) + VW) % VW; y = ((y % VH) + VH) % VH; ctx.moveTo(x | 0, y | 0); ctx.lineTo((x - 4) | 0, (y + 13) | 0); });
       ctx.stroke(); return;
     }
-    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : kind === 'ember' ? ['#ffb040', '#ff7020', '#ffe080'] : kind === 'spirit' ? ['#8affc8', '#c8ffe8', '#5ad8a8'] : kind === 'snow' ? ['#ffffff', '#e8f2ff', '#d0e4f8'] : kind === 'sand' ? ['#f0d8a0', '#d8b070', '#fff0c8'] : ['#fff6d8', '#e8e0ff'];
-    const ember = kind === 'ember' || kind === 'spirit', snow = kind === 'snow', sand = kind === 'sand'; // 鬼火般的青綠光點（荒墳坡、古墓）跟火星一樣往上飄 // 火星：慢慢往上飄，一閃一閃；雪花：慢慢往下飄、左右晃；沙漠：細沙被風颳著橫著飛
+    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : kind === 'ember' ? ['#ffb040', '#ff7020', '#ffe080'] : kind === 'spirit' ? ['#8affc8', '#c8ffe8', '#5ad8a8'] : kind === 'snow' ? ['#ffffff', '#e8f2ff', '#d0e4f8'] : kind === 'sand' ? ['#f0d8a0', '#d8b070', '#fff0c8'] : kind === 'spore' ? ['#c8f080', '#a8d060', '#d8b0f0'] : ['#fff6d8', '#e8e0ff'];
+    const ember = kind === 'ember' || kind === 'spirit' || kind === 'spore', snow = kind === 'snow', sand = kind === 'sand'; // 鬼火般的青綠光點（荒墳坡、古墓）跟火星一樣往上飄 // 火星：慢慢往上飄，一閃一閃；雪花：慢慢往下飄、左右晃；沙漠：細沙被風颳著橫著飛
     parts.forEach((q, i) => {
       const t = st.t * q.s;
       let x = q.x + t * (kind === 'dust' ? 3 : ember ? 4 : snow ? 5 : sand ? 60 : 14) + Math.sin(t * 1.7 + q.p) * (snow ? 10 : 6) - camX * 0.15, y = q.y + t * (kind === 'dust' ? -2 : ember ? -16 : snow ? 13 : sand ? 4 : 9) + Math.cos(t * 1.3 + q.p) * 3 - camY * 0.15;
@@ -775,7 +798,8 @@
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const c = at(tx, ty);
       if (c === 'l' || (c === '=' && lavaMap)) { ctx.drawImage(LAVA[lf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 熔岩（熔岩地圖的橋底下也是熔岩）
-      if (c !== '~' && c !== '=' && c !== 'r') continue;
+      if (c === 'p') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒沼
+      if (c !== '~' && c !== '=' && c !== 'r' && c !== 't') continue;
       ctx.drawImage(WATER[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT);
     }
     // 2. 地面、浪花、貼地的東西（橋、樓梯、樹樁、地毯）
@@ -794,6 +818,16 @@
       }
     }
     if (st.quick) drawQuick(st, at, camX, camY, wf); // 流沙、海市蜃樓的綠洲
+    // 毒沼：一直冒出黃綠色的泡泡、啵一聲破掉；淨化過的清水：亮一點、透出一點水底，偶爾漂著一片小荷葉
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const c = at(tx, ty); if (c !== 'p' && c !== 't') continue; const X = tx * AT - camX, Y = ty * AT - camY;
+      if (c === 't') { ctx.fillStyle = 'rgba(170,236,224,0.3)'; ctx.fillRect(X, Y, AT, AT); if (hash2(tx, ty, 5) < 0.18) { ctx.fillStyle = '#4a9a4a'; ctx.beginPath(); ctx.ellipse(X + 12, Y + 12, 5, 3, 0, 0.4, Math.PI * 2); ctx.fill(); } continue; }
+      for (let i = 0; i < 2; i++) {
+        const ph = (st.t * (0.5 + hash2(tx, ty, i) * 0.5) + hash2(tx, ty, i + 4)) % 1, bx = X + 4 + (hash2(tx, ty, i + 9) * 16 | 0), by = Y + 5 + (hash2(tx, ty, i + 13) * 14 | 0);
+        if (ph < 0.7) { ctx.strokeStyle = 'rgba(200,240,110,0.65)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by, 1 + ph * 2.5, 0, Math.PI * 2); ctx.stroke(); }
+        else if (ph < 0.8) { ctx.fillStyle = 'rgba(220,250,150,0.8)'; ctx.fillRect(bx - 3, by - 1, 1, 1); ctx.fillRect(bx + 3, by - 1, 1, 1); ctx.fillRect(bx, by - 4, 1, 1); }
+      }
+    }
     // 3. 收集要排序的東西：地圖物件、房子、角色
     const list = [];
     for (let ty = y0 - 1; ty <= y1 + 3; ty++) for (let tx = x0 - 2; tx <= x1 + 2; tx++) {
@@ -809,14 +843,14 @@
       if (e.hidden) continue; // 還沒出現的寶箱（清房後才出現）
       const ex = A(e.x), ey = A(e.y);
       if (ex < camX - 40 || ex > camX + VW + 40 || ey < camY - 20 || ey > camY + VH + 60) continue;
-      list.push({ y: e.type === 'fx' ? 1e9 : ey, e, ex, ey });
+      list.push({ y: e.type === 'fx' ? 1e9 : e.type === 'puddle' || e.type === 'wave' ? ey - 1e6 : ey, e, ex, ey }); // 毒水窪、震波貼在地上：最先畫
     }
     if (st.p && !opt.noPlayer) list.push({ y: A(st.p.y), e: st.p, player: true, ex: A(st.p.x), ey: A(st.p.y) });
     list.sort((a, b) => a.y - b.y);
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (t === 'boss' && it.e.kind === 'drum') s = (it.e.vis == null || it.e.vis > 0.3) ? [it.ex, it.ey, 26, 6] : null; else if (t === 'guard') s = [it.ex, it.ey, 8, 2]; else if (t === 'tbird' || t === 'ballspark' || t === 'flag') s = [it.ex, it.ey, 4, 1]; else if (t === 'boss' && it.e.kind === 'queen') s = it.e.under || it.e.vis < 0.3 || it.e.state === 'erupt' ? null : [it.ex, it.ey, 28, 6]; else if (t === 'scorpion') s = [it.ex, it.ey, 9, 2]; else if (t === 'sandworm') s = it.e.under ? null : [it.ex, it.ey, 7, 2]; else if (t === 'vulture') s = [it.ex, it.ey, 6, 1]; else if (t === 'mirage') s = [it.ex, it.ey, 5, 2]; else if (t === 'sentry') s = [it.ex, it.ey, 14, 3]; else if (t === 'boss' && it.e.kind === 'general') s = it.e.vis > 0.3 ? [it.ex, it.ey, 22, 5] : null; else if (t === 'boss' && it.e.kind === 'wolf') s = it.e.under ? null : [it.ex, it.ey, 26, 5]; else if (t === 'boss' && it.e.kind === 'crow') s = [it.ex, it.ey, Math.max(8, Math.round(20 - (it.e.air || 0) * 0.18)), 4]; else if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz' || t === 'salamander' || t === 'magma' || t === 'snowman' || t === 'snowwolf' || (t === 'zombie' && it.e.state !== 'down' && it.e.state !== 'rise') || t === 'skeleton' || (t === 'ghosthand' && !it.e.under)) s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under) || t === 'icecrystal') s = [it.ex, it.ey, 7, 2]; else if (t === 'bee' || t === 'firebat' || t === 'icebat') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost' || t === 'wisp' || t === 'lanternghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (t === 'boss' && it.e.kind === 'toad') s = it.e.vis > 0.2 ? [it.ex, it.ey, Math.max(10, Math.round(30 - (it.e.air || 0) * 0.12)), 6] : null; else if (t === 'frog') s = [it.ex, it.ey, 7, 2]; else if (t === 'mud') s = it.e.state === 'walk' ? [it.ex, it.ey, 10, 3] : null; else if (t === 'mudlet') s = [it.ex, it.ey, 6, 2]; else if (t === 'shroom') s = [it.ex, it.ey, 8, 2]; else if (t === 'boss' && it.e.kind === 'drum') s = (it.e.vis == null || it.e.vis > 0.3) ? [it.ex, it.ey, 26, 6] : null; else if (t === 'guard') s = [it.ex, it.ey, 8, 2]; else if (t === 'tbird' || t === 'ballspark' || t === 'flag') s = [it.ex, it.ey, 4, 1]; else if (t === 'boss' && it.e.kind === 'queen') s = it.e.under || it.e.vis < 0.3 || it.e.state === 'erupt' ? null : [it.ex, it.ey, 28, 6]; else if (t === 'scorpion') s = [it.ex, it.ey, 9, 2]; else if (t === 'sandworm') s = it.e.under ? null : [it.ex, it.ey, 7, 2]; else if (t === 'vulture') s = [it.ex, it.ey, 6, 1]; else if (t === 'mirage') s = [it.ex, it.ey, 5, 2]; else if (t === 'sentry') s = [it.ex, it.ey, 14, 3]; else if (t === 'boss' && it.e.kind === 'general') s = it.e.vis > 0.3 ? [it.ex, it.ey, 22, 5] : null; else if (t === 'boss' && it.e.kind === 'wolf') s = it.e.under ? null : [it.ex, it.ey, 26, 5]; else if (t === 'boss' && it.e.kind === 'crow') s = [it.ex, it.ey, Math.max(8, Math.round(20 - (it.e.air || 0) * 0.18)), 4]; else if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz' || t === 'salamander' || t === 'magma' || t === 'snowman' || t === 'snowwolf' || (t === 'zombie' && it.e.state !== 'down' && it.e.state !== 'rise') || t === 'skeleton' || (t === 'ghosthand' && !it.e.under)) s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under) || t === 'icecrystal') s = [it.ex, it.ey, 7, 2]; else if (t === 'bee' || t === 'firebat' || t === 'icebat') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost' || t === 'wisp' || t === 'lanternghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
@@ -851,7 +885,7 @@
       }
     }
     ctx.globalCompositeOperation = 'source-over';
-    particles(st, lavaMap ? 'ember' : theme === 'grave' || theme === 'tomb' ? 'spirit' : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'desert' ? 'sand' : theme === 'storm' ? 'rain' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
+    particles(st, lavaMap ? 'ember' : theme === 'grave' || theme === 'tomb' ? 'spirit' : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'desert' ? 'sand' : theme === 'storm' ? 'rain' : theme === 'swamp' || theme === 'bog' ? 'spore' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
     if (theme === 'storm') { ctx.fillStyle = 'rgba(16,20,44,0.22)'; ctx.fillRect(0, 0, VW, VH); } // 烏雲罩頂：整個畫面暗一點
     const gale = G.maps[st.map].gale; // 山口的狂風：一道道往下吹的白色氣流
     if (gale) { ctx.fillStyle = st.flags.windpearl ? 'rgba(230,240,255,0.25)' : 'rgba(230,240,255,0.55)'; for (let i = 0; i < 26; i++) { const gx = (gale.x0 * G.T + ((i * 53) % ((gale.x1 - gale.x0 + 1) * G.T))) * K - camX, len = 10 + (i % 4) * 5, span = (gale.y1 - gale.y0 + 2) * G.T * K, gy = gale.y0 * G.T * K - camY + ((st.t * (220 + (i % 5) * 30) + i * 41) % span); ctx.fillRect(gx | 0, gy | 0, 1, len); } }
@@ -862,6 +896,7 @@
         const g = ctx.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, 'rgba(226,236,246,0.22)'); g.addColorStop(1, 'rgba(226,236,246,0)'); ctx.fillStyle = g; ctx.fillRect(mx - r, my - r, r * 2, r * 2);
       }
     }
+    if (G.maps[st.map].fog) fog(st, G.maps[st.map].fog, camX, camY); // 幽影沼澤的濃霧
     if (G.maps[st.map].dark) darkness(st, G.maps[st.map].dark, at, camX, camY, x0, y0, x1, y1, lavaMap);
     if (st.freeze > 0) { ctx.fillStyle = 'rgba(120,160,255,0.16)'; ctx.fillRect(0, 0, VW, VH); }
     return buf;
@@ -907,6 +942,38 @@
     }
     ctx.globalCompositeOperation = 'source-over';
   }
+  // ───────────── 濃霧（幽影沼澤）─────────────
+  // 整個畫面蓋一層灰綠色的霧，霧裡有幾團慢慢飄動的濃霧；只有主角身邊一小圈看得清楚。芭蕉扇的大風吹散後（st.fogClear），最後 2 秒慢慢聚回來
+  function fog(st, alpha, camX, camY) {
+    const p = st.p, c = st.fogClear || 0, A0 = alpha * (c > 2 ? 0.12 : c > 0 ? 0.12 + (1 - c / 2) * 0.88 : 1);
+    if (A0 <= 0.01) return;
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH);
+    dctx.fillStyle = `rgba(176,192,170,${A0})`; dctx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 7; i++) { // 飄動的濃霧
+      const t = st.t * (0.05 + i * 0.011), mx = ((i * 157 + t * 400 - camX * 0.7) % (VW + 260) + VW + 260) % (VW + 260) - 130, my = ((i * 97 + Math.sin(t * 2 + i) * 40 - camY * 0.7) % (VH + 180) + VH + 180) % (VH + 180) - 90, r = 80 + (i % 3) * 34;
+      const g = dctx.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, `rgba(206,218,200,${A0 * 0.55})`); g.addColorStop(1, 'rgba(206,218,200,0)'); dctx.fillStyle = g; dctx.fillRect(mx - r, my - r, r * 2, r * 2);
+    }
+    dctx.globalCompositeOperation = 'destination-out';
+    if (p) { const X = Math.round(p.x * K) - camX, Y = Math.round((p.y - 8) * K) - camY, r = 64 * K; const g = dctx.createRadialGradient(X, Y, r * 0.3, X, Y, r); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(X - r, Y - r, r * 2, r * 2); }
+    dctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(dbuf, 0, 0);
+  }
+  // 蟾蜍王：跳起來時往上畫（影子留在地上）；吐舌前一道紅色虛線（預兆），舌頭是一條粉紅色的粗線；張嘴時喉嚨發綠光；大跳時落點一圈紅色的瞄準圈；翻倒時頭上轉圈圈的星星
+  function drawToad(st, e, x, y) {
+    const S = G.spr.toad, air = Math.round((e.air || 0) * K), sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
+    const stun = e.state === 'stun' || (e.state === 'recover' && e.st < 0.3) || e.dying;
+    const im = stun ? S.stun[Math.floor(e.t * 6) % 2] : e.state === 'gape' || e.state === 'choke' ? S.gape : air > 6 ? S.air : S.idle[Math.floor(e.t * 2.5) % 2];
+    const my = y - 18; // 嘴巴的位置（畫面座標）
+    if (e.state === 'leap' && e.air > 100) { const k = 0.5 + 0.5 * Math.sin(st.t * 20); ctx.strokeStyle = `rgba(255,60,40,${0.45 + k * 0.45})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 2, 34, 13, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y - 2, 12, 5, 0, 0, Math.PI * 2); ctx.stroke(); }
+    if (e.state === 'tongue' && e.tx != null && !e.fired) { ctx.strokeStyle = Math.floor(st.t * 12) % 2 ? 'rgba(255,60,40,0.9)' : 'rgba(255,60,40,0.45)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, my); ctx.lineTo(x + e.tx * 110 * K, my + e.ty * 110 * K); ctx.stroke(); ctx.setLineDash([]); }
+    if (vis(e) <= 0) return;
+    ctx.drawImage(im, x - 38 + sh, y - 56 - air);
+    if (e.dying && Math.floor(e.t * 16) % 2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(im, x - 38, y - 56 - air); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (e.state === 'gape') { const k = 0.6 + 0.4 * Math.sin(st.t * 14); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, my - 2, 0, x, my - 2, 22); g.addColorStop(0, `rgba(190,255,90,${0.55 * k})`); g.addColorStop(1, 'rgba(120,220,60,0)'); ctx.fillStyle = g; ctx.fillRect(x - 22, my - 24, 44, 44); ctx.globalCompositeOperation = 'source-over'; }
+    if (e.tlen > 0) { const ex = x + e.tx * e.tlen * K, ey = my + e.ty * e.tlen * K; ctx.strokeStyle = '#a03a58'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, my); ctx.lineTo(ex, ey); ctx.stroke(); ctx.strokeStyle = '#e8708e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, my); ctx.lineTo(ex, ey); ctx.stroke(); ctx.lineCap = 'butt'; ctx.fillStyle = '#f090a8'; ctx.beginPath(); ctx.ellipse(ex, ey, 5, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (e.state === 'stun' && !e.dying) stars(x, y - 44, e.t);
+  }
+  const vis = e => Math.max(0, Math.min(1, e.vis == null ? 1 : e.vis));
   // 殭屍將軍：從土裡冒出來（vis＝露出的比例）；躲進黑暗時幾乎看不見；掃擊前舉起大刀、前方地上一道紅色的弧（預兆）
   function drawGeneral(st, e, x, y) {
     const S = G.spr, R = e.face > 0, sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
@@ -1060,7 +1127,7 @@
         ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
       } if (e.kind === 'gust') { drawGust(e, x, y); break; } if (e.kind === 'leafdart') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(e.vy, e.vx)); ctx.drawImage(S.leafdart, -6, -4); ctx.restore(); break; }
       { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
-      case 'boss': if (e.kind === 'drum') { drawDrum(st, e, x, y); break; } if (e.kind === 'queen') { drawQueen(st, e, x, y); break; } if (e.kind === 'general') { drawGeneral(st, e, x, y); break; } if (e.kind === 'wolf') { drawWolf(st, e, x, y); break; } if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } if (e.kind === 'crow') { drawCrow(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
+      case 'boss': if (e.kind === 'toad') { drawToad(st, e, x, y); break; } if (e.kind === 'drum') { drawDrum(st, e, x, y); break; } if (e.kind === 'queen') { drawQueen(st, e, x, y); break; } if (e.kind === 'general') { drawGeneral(st, e, x, y); break; } if (e.kind === 'wolf') { drawWolf(st, e, x, y); break; } if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } if (e.kind === 'crow') { drawCrow(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
         const im = S.bossBamboo[Math.floor(e.t * 2.4) % 2], h = Math.round(im.height * Math.max(0, Math.min(1, e.vis))), sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
         if (e.vis < 1) { ctx.fillStyle = '#5a3c22'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#7a5634'; ctx.beginPath(); ctx.ellipse(x, y, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
         if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 24 + sh, y + 4 - h, im.width, h);
@@ -1134,6 +1201,28 @@
       case 'tbird': { const im = S.tbird[Math.floor(e.t * (e.dive > 0 ? 14 : 8)) % 2]; put(im, 12, 30); if (e.dive > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,246,160,0.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 6, y - 22); ctx.lineTo(x, y - 17); ctx.lineTo(x + 6, y - 22); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } break; } // 雷雀：俯衝時身上帶電
       case 'guard': { const C2 = e.cracked; let im; if (e.state === 'statue') im = S.guard[0]; else if (e.state === 'wind' || e.state === 'lunge') im = C2 ? S.guardC[2] : S.guard[3]; else { const f = Math.floor(e.t * 4) % 2; im = C2 ? S.guardC[f] : S.guard[1 + f]; } const j = e.state === 'wind' ? Math.round(Math.sin(e.t * 50)) : 0; put(im, 10 - j, 33); break; } // 石像兵
       case 'ballspark': { const im = S.ballspark[Math.floor(e.t * 12) % 2]; put(im, 8, 18 + Math.round(Math.sin(e.t * 6) * 2)); break; } // 雷球
+      case 'frog': { const im = S.frog[e.state === 'jump' ? 1 : e.state === 'swell' ? 2 : 0], air = Math.round((e.air || 0) * K), j = e.state === 'swell' ? Math.round(Math.sin(e.t * 50)) : 0; put(im, 10 + j, 17 + air); break; } // 毒蛙：吐毒液前鼓起喉嚨抖一抖
+      case 'mud': { // 泥怪：躲著時是地上一灘冒泡的爛泥；站起來時從泥裡慢慢冒出來
+        if (e.state === 'hide' || e.state === 'rise') {
+          ctx.fillStyle = '#3e342a'; ctx.beginPath(); ctx.ellipse(x, y - 1, 15, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#5e5040'; ctx.beginPath(); ctx.ellipse(x, y - 2, 12, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          const ph = (st.t * 0.8 + (e.x % 7) / 7) % 1; if (ph < 0.6) { ctx.strokeStyle = '#9a8a70'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 4 + (e.x % 9), y - 3, 1 + ph * 2, 0, Math.PI * 2); ctx.stroke(); }
+          if (e.state === 'rise') { const im = S.mud[0], h = Math.round(im.height * Math.min(1, e.st / 0.6)); if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 12 + Math.round(Math.sin(e.t * 40)), y - h, im.width, h); }
+          break;
+        }
+        put(S.mud[Math.floor(e.t * 4) % 2], 12, 21); break;
+      }
+      case 'mudlet': put(S.mudlet[Math.floor(e.t * 6) % 2], 7, 11); break;
+      case 'shroom': { // 毒菇：快噴孢子時菌傘鼓起來、抖動，地上一圈越來越亮的綠色範圍（預兆）
+        if (e.swell > 0) { const k = 1 - e.swell / 0.8; ctx.strokeStyle = `rgba(170,230,80,${0.3 + k * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 2, 30 * K, 30 * K / 1.3, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = `rgba(170,230,80,${0.08 + k * 0.12})`; ctx.fill(); }
+        const j = e.swell > 0 ? Math.round(Math.sin(e.t * 50)) : 0; put(S.shroom[e.swell > 0 ? 1 : 0], 10 + j, 23); break;
+      }
+      case 'puddle': { // 蟾蜍王的毒水窪：一灘紫綠色的毒水，冒著泡泡，快乾的時候變淡
+        const k = Math.max(0, Math.min(1, e.t / 0.3, (e.life - e.t) / 0.8)); ctx.globalAlpha = k;
+        ctx.fillStyle = '#4a2e5a'; ctx.beginPath(); ctx.ellipse(x, y, 16, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#6a9a34'; ctx.beginPath(); ctx.ellipse(x - 1, y - 1, 12, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+        if (Math.floor(e.t * 3 + e.x) % 2) { ctx.fillStyle = '#d8f070'; ctx.fillRect(x + 3, y - 3, 2, 2); } else { ctx.fillStyle = '#b080d0'; ctx.fillRect(x - 5, y - 2, 2, 2); }
+        ctx.globalAlpha = 1; break;
+      }
+      case 'wave': { const r = (e.r0 + e.t * e.v) * K, k = Math.max(0, 1 - (e.r0 + e.t * e.v) / e.max); ctx.strokeStyle = `rgba(210,190,140,${0.25 + k * 0.6})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y - 2, r, r / 1.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = `rgba(255,250,220,${k * 0.6})`; ctx.lineWidth = 1; ctx.stroke(); break; } // 落地的震波
       case 'ghosthand': { // 躲著時只看得到土堆（快出來時土堆抖動）；伸出來時整隻手從土裡冒出來
         if (e.under) { const hx = x + Math.round((e.hx - e.x) * K), hy = y + Math.round((e.hy - e.y) * K), j = e.state === 'peek' ? (Math.floor(e.t * 30) % 2 ? 1 : -1) : 0; ctx.drawImage(S.ghosthand[1], hx - 11 + j, hy - 23); }
         else { const im = S.ghosthand[0]; put(im, 11, 23 + Math.round(Math.sin(e.t * 14))); }
@@ -1289,6 +1378,10 @@
   }
   function drawFx(e, x, y) {
     const k = e.t / 0.45;
+    if (e.kind === 'bubble') { ctx.strokeStyle = `rgba(190,240,110,${1 - k})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y - k * 14, 1.5 + k * 1.5, 0, Math.PI * 2); ctx.stroke(); return; } // 毒泡泡往上冒
+    if (e.kind === 'spore') { for (let i = 0; i < 18; i++) { const a = i * 0.349 + 0.2, r = 6 + k * 44; ctx.fillStyle = i % 2 ? `rgba(200,240,110,${1 - k})` : `rgba(170,110,220,${0.9 * (1 - k)})`; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.7 - k * 6), 3, 3); } return; } // 毒孢子往外噴
+    if (e.kind === 'mudsplat') { const cols = ['#6a5a48', '#3e342a', '#9a8a70']; for (let i = 0; i < 12; i++) { const a = i * 0.52 + 0.2, r = 3 + k * (14 + (i % 3) * 5); ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6 - 8 * k + k * k * 20), 3, 3); } return; } // 泥巴噴開
+    if (e.kind === 'purify') { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(170,235,255,${0.8 * (1 - k)})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, 4 + k * 12, 2 + k * 5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(x - 8 + i * 5), Math.round(y - 3 - k * 12 - (i % 2) * 4), 2, 2); ctx.globalCompositeOperation = 'source-over'; return; } // 淨化：一圈淡藍色的水光、白色的光點往上飄
     if (e.kind === 'zap') { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i * 1.05 + e.x, r = 4 + k * 14; ctx.strokeStyle = `rgba(${i & 1 ? '255,246,160' : '140,210,255'},${1 - k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * 0.5 + Math.sin(a * 3) * 3, y + Math.sin(a) * r * 0.5); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7); ctx.stroke(); } ctx.globalCompositeOperation = 'source-over'; } // 電花：往外劈啪散開
     if (e.kind === 'steam') { ctx.fillStyle = `rgba(235,235,240,${0.8 * (1 - k)})`; for (let i = 0; i < 7; i++) { const a = i * 0.9, r = 3 + k * 10, s = Math.round(5 + k * 4); ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y - k * 22 - (i % 3) * 4 - s / 2), s, s); } return; }
     if (e.kind === 'mirror') { // 照妖鏡：一圈金白色的光往外擴散
