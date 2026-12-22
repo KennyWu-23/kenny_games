@@ -270,7 +270,7 @@
   function enterRoom() {
     const r = st.room, k = rkey(r); st.flags['rm_' + st.map + '_' + k] = true; // 地圖畫面：去過的房間會亮起來
     st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
-    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) bossIntro(e); }
+    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) { bossIntro(e); bossCheckpoint(); } }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
   }
   // 房間裡的柵門：close = true 關上（h→q），false 打開（q→h）；回傳有沒有柵門
@@ -1009,7 +1009,7 @@
   function poisonHit(p) {
     if (p.inv > 0) return;
     p.hp -= 1; p.inv = 0.4; stopCharge(p); sfx(200, 0.12, 'square', 0.035, -100);
-    if (p.hp <= 0) { p.hp = 0; say(['體力耗盡了……', '回到標題畫面重新來過吧。'], () => startFade(() => { st.mode = 'title'; st.menu = 0; })); }
+    if (p.hp <= 0) playerDown();
   }
   // 淨瓶的淨水飛過的地方：腳下那一格和周圍一圈的毒沼淨化成清水（記在 flags）；迷宮房間裡的毒沼全部淨化乾淨 → 淨化寶箱出現
   const roomHasPoison = r => { for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'p') return true; return false; };
@@ -2030,12 +2030,25 @@
     lines.forEach((s, i) => { const y = top + i * 14; if (y < 4 || y > H - 12) return; const big = i === 0 || s === '全劇終'; text(s, 172, y, { size: big ? 14 : 9.5, align: 'center', color: big ? '#ffe066' : s.startsWith('──') ? '#ffd0dc' : '#ffffff' }); });
     if (st.end.t * END_SPEED > H - 60 + lines.length * 14 - 110 && Math.floor(st.t * 2) % 2) text('按 Z 回到標題畫面', 172, 184, { size: 9, align: 'center', color: '#c9c9d8' });
   }
+  // 輸給魔王可以從魔王房門口重打：走進魔王房那一刻記下門口的位置和主角的狀態
+  function bossCheckpoint() { const p = st.p; st.retry = { map: st.map, room: rkey(st.room), x: p.x, y: p.y, dir: p.dir, p: JSON.parse(JSON.stringify(p)) }; }
+  function playerDown() {
+    const p = st.p, r = st.retry, toTitle = () => startFade(() => { st.mode = 'title'; st.menu = 0; }); p.hp = 0; stopCharge(p);
+    const boss = st.ents.some(e => e.boss && !e.dead && !e.dying);
+    if (r && boss && r.map === st.map && st.room && rkey(st.room) === r.room) ask(['體力耗盡了……', '要從魔王房門口重新挑戰嗎？（選「否」回到標題畫面）'], yes => yes ? startFade(retryBoss) : toTitle());
+    else say(['體力耗盡了……', '回到標題畫面重新來過吧。'], toTitle);
+  }
+  function retryBoss() { // 道具、仙丹、定身符回到走進魔王房時的樣子，體力、法力補滿；魔王也從頭來過
+    const r = st.retry, p = Object.assign(st.p, JSON.parse(JSON.stringify(r.p)));
+    p.hp = p.maxHp; p.mp = 100; p.inv = 1.5; st.dialog = null;
+    loadMap(r.map, (r.x - 8) / T, (r.y - 14) / T, r.dir); toast('重新挑戰！', 2);
+  }
   function hurt(n, fromX, fromY) {
     const p = st.p; if (p.inv > 0) return;
     p.hp -= n; p.inv = 1.1; stopCharge(p); if (p.pole && p.pole.grab) { p.pole.grab.x = p.x; p.pole.grab.y = p.y; } p.pole = null; p.leap = null; p.dash = null; p.air = 0; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
     sfx(160, 0.18, 'sawtooth', 0.06, -90);
     if (st.fishing) { if (st.fishing.phase !== 'caught') st.toast = { s: '被打中了，釣線鬆脫了……', t: 2 }; st.fishing = null; }
-    if (p.hp <= 0) { p.hp = 0; say(['體力耗盡了……', '回到標題畫面重新來過吧。'], () => startFade(() => { st.mode = 'title'; st.menu = 0; })); }
+    if (p.hp <= 0) playerDown();
   }
 
   // ───────────── 更新：遊戲中 ─────────────
