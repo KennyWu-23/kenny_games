@@ -154,6 +154,9 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('C', { solid: true, shot: true });        // 仙人掌（蜃氣沙漠）
   t('x', { solid: true, shot: true });        // 斷掉的石柱（沙漠裡的古城遺跡）
   t('d');                                     // 迷宮裡的沙地（流沙古城）
+  t('e', { solid: true, shot: true, post: true }); // 雷樁（還沒充電）：附近打下來的雷會被它吸過去，打中就充飽電
+  t('g', { solid: true, shot: true, post: true }); // 雷樁（充飽電，發著藍光）：一樣會吸雷
+  t('m', { solid: true, shot: true });        // 雷門：銅條做的門，旁邊的雷樁全部充電才會打開
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -1130,6 +1133,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.canvas();
   });
   G.spr.sandbolt = orbShot(ramp('#d8a050', 5, 0.46), '#fff0c8'); // 蜃影、沙蠍女王吐的沙彈
+  G.spr.sparkShot = orbShot(ramp('#6aa8ff', 5, 0.46), '#ffffff'); // 雷球放出的電花
   // 守門石獸 30x36（[0] 平常、[1] 眼睛發光：看見人了）：砂岩雕的石獸，蹲坐在石台上，一頭捲捲的鬃毛、張開的大嘴
   const sentry = glow => {
     const a = new Art(30, 36);
@@ -1227,6 +1231,118 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.line(cx + 14, 30, cx + 28, 26, QN[2]); a.line(cx + 28, 26, cx + 30, 20, QN[2]); a.px(cx + 30, 19, rgb('#f4e8c0'));
     return a.outline(0.3).canvas();
   });
+
+  // ═══════ 第 7 區：鳴雷山／雷音塔 ═══════
+  const CU = ramp('#c08040', 5, 0.42), CUG = ramp('#5a9a8a', 5, 0.4), STN = ramp('#8a8c94', 5, 0.38), ZAP = [rgb('#ffffff'), rgb('#fff6a0'), rgb('#8ad8ff')];
+  const GLOW = [rgb('#3a6ad8'), rgb('#6aa8ff'), rgb('#b8e4ff'), rgb('#ffffff')];
+  // 雷樁 16x34（[0] 沒電：銅柱生了一層銅綠；[1][2] 充飽電：頂上的銅球發出藍白色的光、冒電花）
+  const post = (on, f) => {
+    const a = new Art(16, 34), P = on ? CU : CUG;
+    a.slab(2, 27, 12, 7, STN, { lift: 0.1, noise: 0.08, seed: 71 });
+    for (let y = 8; y < 28; y++) for (let x = 6; x <= 9; x++) a.px(x, y, pick(P, 0.78 - (x - 6) * 0.16, x, y));
+    for (const y of [12, 17, 22]) { a.rect(5, y, 6, 2, P[1]); a.rect(5, y, 6, 1, P[3]); } // 纏在柱子上的銅環
+    if (on) { a.ball(7.5, 5, 4.2, 4.2, GLOW, { lift: 0.2 }); for (let i = 0; i < 5; i++) { const ang = i * 1.26 + f * 0.6; a.line(7.5 + Math.cos(ang) * 5, 5 + Math.sin(ang) * 5, 7.5 + Math.cos(ang + 0.3) * 7.5, 5 + Math.sin(ang + 0.3) * 7, ZAP[1 + (i & 1)]); } }
+    else a.ball(7.5, 5, 4, 4, CUG, { lift: 0.18 });
+    return a.outline(0.3).canvas();
+  };
+  G.spr.post = [post(false, 0), post(true, 0), post(true, 1)];
+  // 雷門 24x30（m，兩格：銅條之間偶爾閃過電花）：石門框、一根根銅條、中間一面刻著閃電的金牌
+  G.spr.tgate = [0, 1].map(f => {
+    const a = new Art(24, 30);
+    for (let y = 5; y < 30; y++) for (let x = 4; x < 20; x++) a.px(x, y, rgb('#1a1626'));
+    for (const x of [5, 9, 13, 17]) for (let y = 5; y < 30; y++) { a.px(x, y, CU[3]); a.px(x + 1, y, CU[1]); }
+    a.slab(0, 0, 24, 5, STN, { lift: 0.2 }); a.slab(0, 4, 4, 26, STN, { lift: 0.1 }); a.slab(20, 4, 4, 26, STN, { lift: -0.1 });
+    a.ball(12, 15, 5, 5, C.gold, { lift: 0.15 });
+    const Z = [[14, 11], [10, 15], [14, 15], [10, 19]]; for (let i = 0; i < 3; i++) a.line(Z[i][0], Z[i][1], Z[i + 1][0], Z[i + 1][1], rgb('#5a3a10'));
+    if (f) for (const [x, y] of [[7, 9], [15, 22], [11, 26], [7, 21]]) { a.px(x, y, ZAP[1]); a.px(x + 1, y + 1, ZAP[2]); }
+    return a.outline(0.3).canvas();
+  });
+  // 雷雀 24x18（兩格：翅膀上揚／下壓）：藍色的小鳥，頭上一撮閃電形的黃色冠毛，翅膀尖端黃色
+  G.spr.tbird = [0, 1].map(f => {
+    const a = new Art(24, 18), BB = ramp('#3a6ad8', 5, 0.42), YB = ramp('#f0d040', 4, 0.34);
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = 12 + s * (3 + i), y0 = Math.round(f ? 8 + i * 0.45 : 8 - i * 0.6), h = Math.max(1, Math.round(4 - i * 0.3)); for (let j = 0; j < h; j++) a.px(x, y0 + j, pick(i > 6 ? YB : BB, 0.7 - j / h * 0.4, x, j)); }
+    a.ball(12, 10, 3.5, 4, BB, { lift: 0.1 }); a.rect(11, 11, 3, 3, YB[2]);
+    a.ball(12, 5, 2.8, 2.6, BB, { lift: 0.16 }); a.px(11, 5, rgb('#fff6a0')); a.px(13, 5, rgb('#fff6a0')); a.px(12, 7, YB[3]); a.px(12, 8, YB[1]);
+    a.line(12, 2, 10, 0, YB[3]); a.line(12, 2, 14, 0, YB[3]); a.px(12, 1, YB[2]);                // 閃電形的冠毛
+    a.line(11, 14, 10, 17, BB[1]); a.line(13, 14, 14, 17, BB[1]); a.px(12, 15, YB[2]);
+    return a.outline(0.3).canvas();
+  });
+  // 石像兵 22x34：石頭雕的兵將，戴頭盔、拿一根石矛。平常是一動也不動的石像（眼睛暗的）；有人靠近就醒過來（眼睛發出橘光）
+  //   cracked：被雷劈中或被炸過，身上裂開一道道發光的裂縫——這時才打得動
+  const guard = (f, awake, lunge, cracked) => {
+    const a = new Art(22, 34), S = ramp(awake ? '#8c8c9a' : '#7a7e84', 5, 0.38), cx = 10, st = awake && !lunge ? (f ? 1 : -1) : 0;
+    a.slab(cx - 5, 25 - (st > 0 ? 1 : 0), 4, 7, S, { lift: 0.06 }); a.slab(cx + 1, 25 - (st < 0 ? 1 : 0), 4, 7, S, { lift: -0.04 });
+    a.slab(cx - 6, 31, 5, 3, S, { lift: 0.1 }); a.slab(cx + 1, 31, 5, 3, S, { lift: 0.1 });
+    a.slab(cx - 6, 14, 12, 12, S, { lift: 0.12, noise: 0.08, seed: 72 }); a.rect(cx - 6, 21, 12, 1, S[1]); a.rect(cx - 1, 15, 2, 6, S[3]);
+    a.ball(cx - 7, 15, 3, 2.5, S, { lift: 0.15 }); a.ball(cx + 7, 15, 3, 2.5, S, { lift: 0.15 });
+    a.ball(cx, 9, 5, 5, S, { lift: 0.18 }); a.rect(cx - 5, 9, 10, 1, S[1]); a.rect(cx - 1, 2, 2, 3, S[3]);
+    const E = awake ? rgb('#ffb030') : S[0]; a.rect(cx - 3, 10, 2, 1, E); a.rect(cx + 1, 10, 2, 1, E);
+    if (!lunge) { a.line(18, 3, 18, 33, C.wood[1]); a.line(19, 3, 19, 33, C.wood[2]); for (let j = 0; j < 4; j++) a.rect(18 - (j >> 1), j, 2 + (j >> 1) * 2, 1, S[3]); a.ball(17.5, 19, 2.2, 2.2, S, { lift: 0.1 }); }
+    else { a.line(21, 8, 5, 32, C.wood[1]); a.line(20, 8, 4, 32, C.wood[2]); a.ball(4, 32, 2, 2, S, { lift: 0.2 }); a.ball(14, 19, 2.2, 2.2, S, { lift: 0.1 }); a.ball(17, 14, 2.2, 2.2, S, { lift: 0.1 }); }
+    if (cracked) for (const [x0, y0, x1, y1] of [[cx - 3, 15, cx, 19], [cx, 19, cx - 2, 24], [cx + 3, 6, cx + 1, 11], [cx + 4, 17, cx + 2, 22], [cx - 4, 26, cx - 3, 30]]) { a.line(x0, y0, x1, y1, rgb('#ffb040')); a.line(x0 + 1, y0, x1 + 1, y1, rgb('#a04010')); }
+    return a.outline(0.3).canvas();
+  };
+  G.spr.guard = [guard(0, false, false, false), guard(0, true, false, false), guard(1, true, false, false), guard(0, true, true, false)];
+  G.spr.guardC = [guard(0, true, false, true), guard(1, true, false, true), guard(0, true, true, true)];
+  // 雷球 16x16（兩格）：一團劈啪作響的球形閃電，有一對小眼睛
+  G.spr.ballspark = [0, 1].map(f => {
+    const a = new Art(16, 16);
+    a.ball(8, 8, 4.5, 4.5, GLOW, { lift: 0.25 });
+    for (let i = 0; i < 6; i++) { const ang = i * 1.047 + f * 0.5, mx = 8 + Math.cos(ang + 0.35) * 5.5, my = 8 + Math.sin(ang + 0.35) * 5.5; a.line(8 + Math.cos(ang) * 4, 8 + Math.sin(ang) * 4, mx, my, ZAP[2]); a.line(mx, my, 8 + Math.cos(ang) * 7.4, 8 + Math.sin(ang) * 7.4, ZAP[1]); }
+    a.px(6, 7, rgb('#1a1040')); a.px(9, 7, rgb('#1a1040'));
+    return a.canvas();
+  });
+  // 雷令旗：道具圖示 16x16、插在地上的旗子 14x30（黃色三角旗、紅邊、中間一道紅色閃電）
+  const tflag = (w, h) => {
+    const a = new Art(w, h), YL = ramp('#f0c830', 4, 0.3), fh = Math.round(h * 0.3), y0 = 2;
+    a.line(2, 1, 2, h - 1, C.wood[1]); a.line(3, 1, 3, h - 1, C.wood[2]); a.ball(2.5, 1, 1.3, 1.3, C.gold, { lift: 0.2 });
+    for (let y = y0; y <= y0 + fh * 2; y++) { const ww = Math.round((w - 5) * (1 - Math.abs(y - y0 - fh) / (fh + 0.6))); for (let x = 4; x < 4 + ww; x++) a.px(x, y, x === 4 + ww - 1 || y === y0 || y === y0 + fh * 2 ? C.red[2] : pick(YL, 0.75 - (x - 4) / (w * 1.4), x, y)); }
+    const mx = 4 + Math.round((w - 5) * 0.32), my = y0 + fh; a.line(mx + 2, my - 3, mx, my, C.red[1]); a.line(mx, my, mx + 3, my, C.red[1]); a.line(mx + 3, my, mx + 1, my + 3, C.red[1]);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.itemFlag = tflag(16, 16); G.spr.flagPlant = tflag(15, 30);
+  // 風火輪 16x16：一個金色的輪子，外圈一圈火焰
+  G.spr.itemWheel = (() => {
+    const a = new Art(16, 16), FL = ramp('#ff7020', 4, 0.4);
+    for (let i = 0; i < 10; i++) { const ang = i * 0.628; a.ball(8 + Math.cos(ang) * 6.2 + Math.cos(ang + 1.4) * 0.9, 8 + Math.sin(ang) * 6.2 + Math.sin(ang + 1.4) * 0.9, 1.6, 1.6, FL, { lift: 0.2 }); }
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8); if (d > 3.4 && d < 5.4) a.px(x, y, pick(C.gold, 0.8 - y / 22, x, y)); }
+    for (let i = 0; i < 4; i++) { const ang = i * 1.571 + 0.4; a.line(8, 8, 8 + Math.cos(ang) * 4, 8 + Math.sin(ang) * 4, C.gold[2]); }
+    a.ball(8, 8, 1.4, 1.4, C.red, { lift: 0.2 });
+    return a.outline(0.3).canvas();
+  })();
+  // 第 7 隻魔王：雷鼓獸 76x64（正面朝下）：藍灰色長毛、一對彎角的大獸，背後一圈五面紅色的雷鼓，兩手各拿一根鼓槌
+  //   pose：idle（兩格：呼吸）、beat（舉起鼓槌往背上的鼓打下去）、charge（低頭、雙角朝前）、stun（被雷打中自己的鼓：一屁股坐在地上，眼睛轉圈圈、鼓冒煙）
+  const DF = ramp('#4a5a9a', 6, 0.42), DC = ramp('#9ab0d8', 4, 0.32), HN = ramp('#e8dcc0', 4, 0.32);
+  const drumbeast = (pose, f) => {
+    const a = new Art(76, 64), cx = 38, low = pose === 'charge' ? 4 : pose === 'stun' ? 8 : 0, br = pose === 'idle' && f ? 1 : 0, tilt = pose === 'stun' ? 3 : 0;
+    for (let i = 0; i < 5; i++) { // 背後一圈雷鼓（先畫，被身體擋住一部分）
+      const ang = Math.PI * (1.12 + i * 0.19) + (pose === 'stun' ? 0.08 : 0), x = cx + Math.cos(ang) * 31, y = 30 + low + Math.sin(ang) * 23;
+      if (i < 4) { const ang2 = Math.PI * (1.12 + (i + 1) * 0.19) + (pose === 'stun' ? 0.08 : 0); a.line(x, y, cx + Math.cos(ang2) * 31, 30 + low + Math.sin(ang2) * 23, C.gold[2]); }
+      a.ball(x, y, 6, 5.5, C.red, { lift: 0.1 }); a.ball(x, y - 1, 4, 3.4, [rgb('#c8b890'), rgb('#e8dcb8'), rgb('#f8f0d8')], { lift: 0.2 });
+      a.rect(Math.round(x) - 6, Math.round(y) + 3, 12, 1, C.gold[3]); a.px(x - 1, y - 1, C.red[1]); a.px(x, y - 1, C.red[1]);
+    }
+    if (pose === 'stun') { a.slab(cx - 22, 50, 14, 9, DF, { lift: 0.04 }); a.slab(cx + 8, 50, 14, 9, DF, { lift: -0.04 }); a.slab(cx - 24, 56, 9, 6, DF, { lift: 0.12 }); a.slab(cx + 15, 56, 9, 6, DF, { lift: 0.12 }); }
+    else { a.slab(cx - 13, 48 + low, 9, 14 - low, DF, { lift: 0.04 }); a.slab(cx + 4, 48 + low, 9, 14 - low, DF, { lift: -0.04 }); a.slab(cx - 15, 59, 12, 5, DF, { lift: 0.14 }); a.slab(cx + 3, 59, 12, 5, DF, { lift: 0.14 }); }
+    a.ball(cx, 38 + low - br, 18, 15, DF, { lift: 0.06, noise: 0.08, seed: 93 });                                 // 身體
+    a.ball(cx, 42 + low - br, 10, 9, DC, { lift: 0.12 });                                                        // 胸口淺色的毛
+    for (let i = 0; i < 9; i++) { const x = cx - 16 + i * 4, y = 50 + low + (i & 1); if (a.has(x, y)) a.px(x, y, DF[0]); if (a.has(x + 1, y + 1)) a.px(x + 1, y + 1, DF[1]); } // 毛的下緣
+    const arm = (s, hx, hy, ex, ey, sx2, sy2) => { a.line(cx + s * 14, 30 + low, hx, hy, DF[2]); for (let k = 0; k < 5; k++) a.ball(cx + s * 14 + (hx - cx - s * 14) * k / 4, 30 + low + (hy - 30 - low) * k / 4, 4.2, 4.2, DF, { lift: 0.08 }); a.ball(hx, hy, 3.6, 3.2, DC, { lift: 0.14 }); a.line(ex, ey, sx2, sy2, C.wood[1]); a.line(ex + 1, ey, sx2 + 1, sy2, C.wood[2]); a.ball(sx2, sy2, 2.4, 2.4, C.red, { lift: 0.2 }); };
+    for (const s of [-1, 1]) {
+      if (pose === 'beat') arm(s, cx + s * 22, 16, cx + s * 22, 16, cx + s * 18, 4);
+      else if (pose === 'charge') arm(s, cx + s * 24, 40 + low, cx + s * 24, 40 + low, cx + s * 32, 34 + low);
+      else if (pose === 'stun') arm(s, cx + s * 24, 50, cx + s * 24, 50, cx + s * 31, 57);
+      else arm(s, cx + s * 21, 46 - br, cx + s * 21, 46 - br, cx + s * 26, 56);
+    }
+    const hy = (pose === 'charge' ? 30 : 22) + low + tilt * 0.3;                                                // 頭（衝撞時低下來，雙角朝前）
+    for (const s of [-1, 1]) { const h0x = cx + s * 7, h0y = hy - 6; for (let k = 0; k < 9; k++) { const u = k / 8, x = h0x + s * (u * 9), y = h0y - Math.sin(u * 2.4) * (pose === 'charge' ? 4 : 9) + (pose === 'charge' ? u * 3 : 0); a.ball(x, y, 2.2 - u, 2 - u * 0.8, HN, { lift: 0.15 }); } }
+    a.ball(cx + tilt, hy, 10, 9, DF, { lift: 0.16 }); a.ball(cx + tilt, hy + 4, 6.5, 4.5, DC, { lift: 0.14 });
+    if (pose === 'stun') for (const ex of [cx - 5, cx + 4]) { for (let t = 0; t < 9; t++) a.px(ex + tilt + Math.cos(t * 0.9) * t * 0.25, hy - 2 + Math.sin(t * 0.9) * t * 0.25, rgb('#fff6a0')); }
+    else for (const ex of [cx - 6, cx + 3]) { a.rect(ex + tilt, hy - 2, 3, 2, rgb(pose === 'charge' ? '#ff5030' : '#ffd040')); a.px(ex + 1 + tilt, hy - 2, rgb('#ffffff')); }
+    a.rect(cx - 3 + tilt, hy + 5, 6, 1, rgb('#1a1030')); a.px(cx - 3 + tilt, hy + 6, rgb('#f0e8d0')); a.px(cx + 2 + tilt, hy + 6, rgb('#f0e8d0')); a.rect(cx - 1 + tilt, hy + 2, 2, 1, DF[0]);
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.drumbeast = { idle: [0, 1].map(f => drumbeast('idle', f)), beat: drumbeast('beat', 0), charge: drumbeast('charge', 0), stun: drumbeast('stun', 0) };
 
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {
