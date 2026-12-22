@@ -648,6 +648,77 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     for (const [x, y] of [[1, 6], [2, 5], [3, 4], [2, 7], [1, 7], [12, 10], [11, 11], [10, 12], [13, 11], [13, 12]]) a.px(x, y, rgb('#fff6c0'));
     return a.outline(0.3).canvas();
   })();
+  // 寶物畫面用的圖示：竹釣竿、金魚鉤 16x16
+  G.spr.itemRod = (() => {
+    const a = new Art(16, 16), B = ramp('#c8a050', 4, 0.3);
+    for (let i = 0; i < 13; i++) { a.px(2 + i, 14 - i, B[(i % 4 === 0) ? 0 : 2]); a.px(3 + i, 14 - i, B[3]); }
+    for (let y = 2; y <= 12; y++) a.px(15, y, rgb('#e8e8f0'));
+    a.rect(14, 12, 3, 2, rgb('#e8402f')); a.px(15, 14, rgb('#ffffff'));
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.itemHook = (() => {
+    const a = new Art(16, 16);
+    for (let y = 1; y <= 10; y++) { a.px(9, y, C.gold[2]); a.px(10, y, C.gold[3]); }
+    for (let t = 0; t <= 8; t++) { const ang = Math.PI * t / 8, x = Math.round(6.5 + Math.cos(ang) * 3.5), y = Math.round(10 + Math.sin(ang) * 3.5); a.px(x, y, C.gold[2]); a.px(x + 1, y, C.gold[3]); }
+    a.px(3, 9, C.gold[3]); a.px(3, 8, C.gold[2]); a.px(4, 8, C.gold[1]);
+    a.ball(9.5, 1.5, 1.6, 1.4, [C.gold[1], C.gold[3]], { lift: 0.2 });
+    return a.outline(0.3).canvas();
+  })();
+  // ═══════ 補齊的敵人類型 ═══════
+  // 跳跳花 22x24（[0] 蹲著、[1] 跳起來張開花瓣）：紫紅色花苞頂著一圈花瓣，底下兩片大葉子
+  const FP = ramp('#c8408a', 5, 0.4), FL = ramp('#4c9a3c', 5, 0.4);
+  G.spr.hopper = [0, 1].map(f => {
+    const a = new Art(22, 24), cy = f ? 9 : 11;
+    for (const s of [-1, 1]) for (let t = 0; t < 8; t++) { const x = 11 + s * (2 + t), y = 20 - Math.round(Math.sin(t / 7 * Math.PI) * 3) - (f ? 1 : 0); a.px(x, y, FL[2]); a.px(x, y + 1, FL[1]); if (t > 1 && t < 6) a.px(x, y - 1, FL[3]); } // 葉子
+    a.rect(10, cy + 4, 2, 20 - cy - 4, FL[1]); a.px(10, cy + 6, FL[3]);                       // 莖
+    const petals = f ? 6 : 5;
+    for (let i = 0; i < petals; i++) { const ang = i / petals * Math.PI * 2 - Math.PI / 2, r = f ? 6 : 4.5; a.ball(11 + Math.cos(ang) * r, cy + Math.sin(ang) * r * 0.8, 3.2, 2.8, FP, { lift: 0.1 }); }
+    a.ball(11, cy, 3.6, 3.4, [rgb('#c88a1a'), rgb('#f0b830'), rgb('#ffe066'), rgb('#fff4b0')], { lift: 0.1 });
+    a.px(10, cy, rgb('#1a1020')); a.px(12, cy, rgb('#1a1020')); if (f) { a.px(11, cy + 2, rgb('#a8344a')); }
+    return a.outline(0.3).canvas();
+  });
+  G.spr.seed = (() => { const a = new Art(8, 8); a.ball(4, 4, 3, 3, FL, { lift: 0.2 }); a.px(3, 3, rgb('#d8ffb0')); return a.outline(0.3).canvas(); })();
+  // 地鼠精 22x20：咖啡色圓滾滾、粉紅鼻子、兩隻大爪子；地洞 26x10
+  const MO = ramp('#8a5a36', 5, 0.4);
+  G.spr.mole = [0, 1].map(f => {
+    const a = new Art(22, 20);
+    a.ball(11, 12, 8, 7.5, MO, { lift: 0.08 });
+    a.ball(11, 14, 4.5, 3.5, [rgb('#c89a70'), rgb('#e0b890'), rgb('#f0d0a8')], { lift: 0.1 }); // 肚子
+    a.ball(11, 9, 2, 1.6, [rgb('#d86080'), rgb('#f090a8')], { lift: 0.2 });                    // 鼻子
+    for (const ex of [7, 14]) { a.px(ex, 7, rgb('#1a1020')); a.px(ex + 1, 7, rgb('#1a1020')); a.px(ex, 6, rgb('#ffffff')); }
+    for (const s of [-1, 1]) { const y = f ? 9 : 13; a.ball(11 + s * 8, y, 2.6, 2.2, [rgb('#c8a080'), rgb('#e8c8a8')], { lift: 0.1 }); for (let k = -1; k <= 1; k++) a.px(11 + s * 10, y + k, rgb('#f4f0e0')); } // 爪子
+    a.px(11, 11, rgb('#f4f4f4')); a.px(12, 11, rgb('#f4f4f4'));                                  // 門牙
+    return a.outline(0.3).canvas();
+  });
+  G.spr.moleHole = (() => {
+    const a = new Art(26, 10);
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 26; x++) { const u = (x + 0.5 - 13) / 12.5, v = (y + 0.5 - 5) / 4.6, d = u * u + v * v; if (d > 1) continue; a.px(x, y, d > 0.55 ? pick(C.dirt, 0.6 - v * 0.3, x, y) : rgb('#1a1010')); }
+    return a.canvas();
+  })();
+  // 跳屍 22x30（[0] 站著、[1] 跳在空中）：清朝官帽、藍灰長袍、額頭貼黃符、雙手平舉
+  const ZR = ramp('#4a5a7a', 5, 0.4), ZF = ramp('#9ab89a', 4, 0.32);
+  G.spr.hopz = [0, 1].map(f => {
+    const a = new Art(22, 30), lift = f ? 0 : 1;
+    a.slab(6, 13 + lift, 10, 15, ZR, { gx: 0.4 });                                  // 長袍
+    for (let y = 14 + lift; y < 28; y++) { a.px(10, y, ZR[1]); a.px(11, y, ZR[3]); }  // 衣襟
+    a.rect(6, 27, 4, 2, rgb('#2a2030')); a.rect(12, 27, 4, 2, rgb('#2a2030'));       // 鞋
+    for (const s of [-1, 1]) { a.slab(s < 0 ? 0 : 16, 14 + lift, 6, 3, ZR, { lift: 0.1 }); a.rect(s < 0 ? 0 : 20, 14 + lift, 2, 3, ZF[2]); } // 平舉的手
+    a.ball(11, 9 + lift, 5, 5, ZF, { lift: 0.06 });                                  // 臉
+    a.slab(4, 2 + lift, 14, 3, ZR, { lift: -0.1 }); a.slab(6, 0 + lift, 10, 3, ZR, { lift: 0.05 }); a.px(11, lift, C.red[2]); // 官帽
+    a.rect(10, 4 + lift, 3, 8, rgb('#f0d040')); for (let y = 5; y < 11; y += 2) a.px(11, y + lift, C.red[1]); // 黃符
+    a.px(8, 9 + lift, rgb('#1a1020')); a.px(14, 9 + lift, rgb('#1a1020'));
+    return a.outline(0.3).canvas();
+  });
+  // 大黃蜂 18x16（兩格：翅膀上下拍）
+  G.spr.bee = [0, 1].map(f => {
+    const a = new Art(18, 16), Y = ramp('#e8b020', 4, 0.36), K = rgb('#2a2028');
+    for (const s of [-1, 1]) a.ball(9 + s * 4, f ? 3 : 6, 3.4, 2.4, [rgb('#c8e0f0'), rgb('#e8f4ff'), rgb('#ffffff')], { lift: 0.2 }); // 翅膀
+    a.ball(9, 10, 6.5, 4.2, Y, { lift: 0.1 });
+    for (const x of [7, 10, 13]) for (let y = 7; y <= 13; y++) if (a.has(x, y)) a.px(x, y, K);
+    a.ball(3.5, 9, 2.8, 2.6, [K, rgb('#4a3a48')], { lift: 0.1 }); a.px(2, 8, rgb('#ffffff')); // 頭
+    a.px(16, 10, K); a.px(17, 10, K);                                                           // 尾針
+    return a.outline(0.3).canvas();
+  });
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {
     const a = new Art(18, 21);

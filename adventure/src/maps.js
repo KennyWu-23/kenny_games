@@ -100,8 +100,10 @@
       hidden: [{ x: 34, y: 21, to: 'S' }],
       ents: [
         { type: 'sign', x: 5, y: 12, text: ['【迷霧竹林】', '遊魂出沒，請勿逗留。', '聽說茂密的草叢底下別有洞天。'] },
-        { type: 'ghost', x: 26, y: 8 }, { type: 'ghost', x: 33, y: 10 }, { type: 'ghost', x: 37, y: 6 },
-        { type: 'ghost', x: 26, y: 20 }, { type: 'ghost', x: 40, y: 16 }, { type: 'ghost', x: 14, y: 6 },
+        // 墳地一帶有跳屍；竹林裡有跳跳花、地鼠精、大黃蜂
+        { type: 'ghost', x: 26, y: 8 }, { type: 'hopz', x: 33, y: 9 }, { type: 'hopz', x: 38, y: 5 },
+        { type: 'ghost', x: 26, y: 20 }, { type: 'bee', x: 40, y: 16 }, { type: 'bee', x: 14, y: 6 },
+        { type: 'hopper', x: 8, y: 9 }, { type: 'hopper', x: 16, y: 22 }, { type: 'mole', x: 23, y: 17 }, { type: 'mole', x: 11, y: 17 },
         { type: 'archer', x: 20, y: 21 }, { type: 'archer', x: 41, y: 23 }
       ],
       exits: [
@@ -210,6 +212,7 @@
         { type: 'turret', x: 18, y: 13 }, { type: 'turret', x: 21, y: 15 }, { type: 'turret', x: 11, y: 12 }, { type: 'turret', x: 36, y: 15 },
         { type: 'archer', x: 10, y: 22 }, { type: 'archer', x: 31, y: 24 }, { type: 'archer', x: 30, y: 6 },
         { type: 'kappa', x: 26, y: 8 }, { type: 'kappa', x: 8, y: 26 }, { type: 'crab', x: 13, y: 19 }, { type: 'crab', x: 33, y: 19 },
+        { type: 'twister', x: 27, y: 21 }, { type: 'twister', x: 5, y: 21 },
         { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
         { type: 'chest', id: 'c_river_gold', item: 'money', amount: 300, x: 9, y: 15 },
         { type: 'sign', x: 17, y: 27, text: ['【赤沙河】', '河心的小島底下，據說有一座河伯的水府。', '最近水府裡的鯰魚大王作怪，連河水都染紅了。'] }

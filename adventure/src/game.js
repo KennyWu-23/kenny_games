@@ -11,13 +11,20 @@
     { name: '小龍女', speed: 84, desc: '身手輕快，集氣快、迴旋斬出招快' }
   ];
   const SAVE_KEY = 'kenny_games_adventure_slot';
+  // 觸控裝置（或網址加 ?touch=1）顯示虛擬搖桿與按鈕
+  const TOUCH = new URLSearchParams(location.search).get('touch') === '1' || (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
+  const PAD_H = 230; // 直立拿手機時，畫面下方留給按鈕的高度
 
   // ───────────── 畫面與文字 ─────────────
   let S = 3; const texts = [];
   function resize() {
     // 填滿視窗（維持 16:10），並依螢幕像素密度提高解析度
-    const dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(innerWidth / W, innerHeight / H);
+    // 觸控直立模式：畫面靠上，下方留空間給搖桿和按鈕；橫向則按鈕半透明蓋在畫面兩側
+    const portrait = TOUCH && innerHeight - PAD_H > innerWidth * H / W * 0.8;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(innerWidth / W, (innerHeight - (portrait ? PAD_H : 0)) / H);
     const cw = Math.floor(W * k), ch = Math.floor(H * k);
+    document.body.style.alignItems = portrait ? 'flex-start' : '';
+    stageEl.style.marginTop = portrait ? Math.max(0, Math.floor((innerHeight - PAD_H - ch) / 2)) + 'px' : '';
     stageEl.style.width = cw + 'px'; stageEl.style.height = ch + 'px'; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / W;
     const n = Math.max(1, Math.ceil(cv.width / G.VW)); up.width = G.VW * n; up.height = G.VH * n;
@@ -78,6 +85,56 @@
   addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); if (!down[k]) pressed[k] = true; down[k] = true; });
   addEventListener('keyup', e => { const k = KEY[e.code]; if (k) down[k] = false; });
 
+  // ───────────── 手機觸控 ─────────────
+  // 觸控裝置（或網址加 ?touch=1）會出現虛擬搖桿和按鈕：左下搖桿移動（8 方向），右下 Z（攻擊／確定，按住集氣）、X（道具），
+  // 上面一排小按鈕是定身符、仙丹、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
+  function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* 沒有音效也能玩 */ } }
+  function setKey(k, on) { if (on && !down[k]) pressed[k] = true; down[k] = on; }
+  if (TOUCH) {
+    const css = document.createElement('style');
+    css.textContent = `
+      body{touch-action:none;-webkit-user-select:none;user-select:none}
+      #pad{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:${'"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif'}}
+      #pad .b{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(255,255,255,0.14);border:2px solid rgba(255,255,255,0.35);color:rgba(255,255,255,0.9);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;line-height:1.05;-webkit-tap-highlight-color:transparent}
+      #pad .b.on{background:rgba(255,210,58,0.45);border-color:#ffe066}
+      #pad .b small{font-size:11px;font-weight:normal;opacity:.85}
+      #stick{position:absolute;pointer-events:auto;width:136px;height:136px;left:22px;bottom:26px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.3)}
+      #knob{position:absolute;width:56px;height:56px;left:40px;top:40px;border-radius:50%;background:rgba(255,255,255,0.35);border:2px solid rgba(255,255,255,0.6)}`;
+    document.head.appendChild(css);
+    const pad = document.createElement('div'); pad.id = 'pad';
+    pad.innerHTML = '<div id="stick"><div id="knob"></div></div>' +
+      '<div class="b" data-k="act" style="width:78px;height:78px;right:24px;bottom:44px;font-size:22px">Z<small>攻擊</small></div>' +
+      '<div class="b" data-k="magic" style="width:62px;height:62px;right:110px;bottom:22px;font-size:18px">X<small>道具</small></div>' +
+      '<div class="b" data-k="tal" style="width:44px;height:44px;right:126px;bottom:100px;font-size:15px">符</div>' +
+      '<div class="b" data-k="pill" style="width:44px;height:44px;right:78px;bottom:136px;font-size:15px">丹</div>' +
+      '<div class="b" data-k="fish" style="width:44px;height:44px;right:22px;bottom:140px;font-size:15px">釣</div>' +
+      '<div class="b" data-k="esc" style="width:46px;height:46px;right:12px;top:12px;font-size:18px;border-radius:12px">☰</div>';
+    document.body.appendChild(pad);
+    for (const b of pad.querySelectorAll('.b')) {
+      const k = b.dataset.k, off = e => { e.preventDefault(); b.classList.remove('on'); setKey(k, false); };
+      b.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); grab(b, e); b.classList.add('on'); setKey(k, true); });
+      b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    }
+    function grab(el, e) { try { el.setPointerCapture(e.pointerId); } catch (err) { /* 手指已離開就不用抓 */ } }
+    // 搖桿：手指離中心超過一點距離才算推動；推的方向分成 8 個方向
+    const stick = pad.querySelector('#stick'), knob = pad.querySelector('#knob');
+    const steer = e => {
+      const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), m = 44;
+      if (d > m) { dx = dx / d * m; dy = dy / d * m; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      const on = d > 14, ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+      setKey('right', on && ux > 0.38); setKey('left', on && ux < -0.38); setKey('down', on && uy > 0.38); setKey('up', on && uy < -0.38);
+    };
+    let sid = null; // 正在推搖桿的那根手指
+    const release = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; for (const k of ['up', 'down', 'left', 'right']) setKey(k, false); };
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); sid = e.pointerId; grab(stick, e); steer(e); });
+    stick.addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
+    stick.addEventListener('pointerup', release); stick.addEventListener('pointercancel', release); stick.addEventListener('lostpointercapture', release);
+    addEventListener('contextmenu', e => e.preventDefault());
+  }
+
   // ───────────── 音效 ─────────────
   let ac = null;
   function sfx(f, d = 0.08, type = 'square', v = 0.04, slide = 0) {
@@ -106,7 +163,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   const roomAt = (px, py) => ({ rx: Math.floor(px / (RW * T)), ry: Math.floor((py - 5) / (RH * T)) });
   const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
@@ -122,6 +179,11 @@
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
     if (d.type === 'kappa') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0, cd: 1, wind: 0, dash: 0 });
     if (d.type === 'crab') Object.assign(e, { hp: 3, enemy: true, face: 1, pause: 0 });
+    if (d.type === 'hopper') Object.assign(e, { hp: 2, enemy: true, fixed: true, cd: 0.6 + Math.random(), jump: 0, pat: 0 });
+    if (d.type === 'mole') Object.assign(e, { hp: 2, enemy: true, under: true, state: 'hide', st: 0, hx: e.x, hy: e.y, cvx: 0, cvy: 0 });
+    if (d.type === 'hopz') Object.assign(e, { hp: 4, enemy: true, hop: 0.5 + Math.random() * 0.5, air: 0, hvx: 0, hvy: 0 });
+    if (d.type === 'bee') Object.assign(e, { hp: 1, enemy: true, ghost: true, hx: e.x, hy: e.y, ang: Math.random() * 6.283, cd: 1.5, dive: 0 });
+    if (d.type === 'twister') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0 });
     if (d.type === 'jelly') { const a = Math.random() * 6.283; Object.assign(e, { hp: 2, enemy: true, ghost: true, vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 }); }
     if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
@@ -147,11 +209,11 @@
     const bd = d.ents.find(e => e.type === 'boss'); if (bd && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) { const at = st.flags['peachAt_' + name] || [bd.x * T + 8, bd.y * T + 14]; st.ents.push(peachPick(at[0], at[1])); }
     const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null;
     if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); }
-    camTarget(true); st.toast = { s: d.name, t: 2.2 };
+    st.flags['vis_' + name] = true; camTarget(true); st.toast = { s: d.name, t: 2.2 };
   }
   // 進入房間：清掉別的房間的妖怪和掉落物，放出這個房間的妖怪；還沒清房的話，柵門關上
   function enterRoom() {
-    const r = st.room, k = rkey(r);
+    const r = st.room, k = rkey(r); st.flags['rm_' + st.map + '_' + k] = true; // 地圖畫面：去過的房間會亮起來
     st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
     for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) bossIntro(e); }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
@@ -916,6 +978,37 @@
           const ny = e.y + e.vy * dt, nx = e.x + e.vx * dt;
           if (!canStand(e, nx, e.y)) e.vx = -e.vx; else e.x = nx;
           if (!canStand(e, e.x, ny)) e.vy = -e.vy; else e.y = ny;
+        } else if (e.type === 'hopper') { // 跳跳花：原地跳；落地時往四周射出種子（十字和斜角輪流）
+          if (e.jump > 0) {
+            e.jump -= dt;
+            if (e.jump <= 0 && dist < 150) {
+              e.pat ^= 1; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + (e.pat ? Math.PI / 4 : 0); add.push({ type: 'shot', kind: 'seed', x: e.x, y: e.y - 7, vx: Math.cos(a) * 72, vy: Math.sin(a) * 72, life: 1.7, t: 0 }); }
+              sfx(700, 0.05, 'square', 0.025, -300);
+            }
+          } else { e.cd -= dt; if (e.cd <= 0) { e.cd = 1.5; e.jump = 0.4; } }
+        } else if (e.type === 'mole') { // 地鼠精：躲在洞裡（打不到）；主角靠近時地面先抖（預兆），再鑽出來衝撞，然後跑回洞裡
+          e.st += dt;
+          if (e.state === 'hide' && e.st > 1.2 && dist < 100) { e.state = 'peek'; e.st = 0; }
+          else if (e.state === 'peek' && e.st > 0.45) { e.state = 'out'; e.st = 0; e.under = false; const d = dist || 1; e.cvx = dx / d * 100; e.cvy = dy / d * 100; sfx(260, 0.08, 'square', 0.03, 200); }
+          else if (e.state === 'out') { if (!move(e, e.cvx * dt, e.cvy * dt) || e.st > 0.8) { e.state = 'back'; e.st = 0; } }
+          else if (e.state === 'back') {
+            const hx = e.hx - e.x, hy = e.hy - e.y, hd = Math.hypot(hx, hy);
+            if (hd < 4 || e.st > 2.5) { e.x = e.hx; e.y = e.hy; e.state = 'hide'; e.st = 0; e.under = true; }
+            else if (!move(e, hx / hd * 70 * dt, hy / hd * 70 * dt)) { e.x += hx / hd * 70 * dt; e.y += hy / hd * 70 * dt; } // 卡住就直接鑽地回去
+          }
+        } else if (e.type === 'hopz') { // 跳屍：一跳一跳地追主角（只有跳在空中時會移動）
+          if (e.air > 0) { e.air -= dt; move(e, e.hvx * dt, e.hvy * dt); if (e.air <= 0) sfx(120, 0.05, 'square', 0.03); }
+          else { e.hop -= dt; if (e.hop <= 0 && dist < 170) { e.hop = 0.55; e.air = 0.4; const d = dist || 1; e.hvx = dx / d * 70; e.hvy = dy / d * 70; } }
+        } else if (e.type === 'bee') { // 大黃蜂：在空中繞小圈；主角靠近時對準主角俯衝一下
+          e.cd -= dt;
+          if (e.dive > 0) { e.dive -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt; if (e.dive <= 0) { e.hx = e.x - Math.cos(e.ang) * 26; e.hy = e.y - Math.sin(e.ang) * 12; } }
+          else if (e.cd <= 0 && dist < 90) { e.cd = 2.6; e.dive = 0.5; const d = dist || 1; e.dvx = dx / d * 130; e.dvy = dy / d * 130; sfx(900, 0.1, 'sawtooth', 0.02, 300); }
+          else { e.ang += 2.4 * dt; e.x = e.hx + Math.cos(e.ang) * 26; e.y = e.hy + Math.sin(e.ang) * 12; }
+          e.x = Math.max(12, Math.min(st.mw * T - 12, e.x)); e.y = Math.max(24, Math.min(st.mh * T - 6, e.y));
+        } else if (e.type === 'twister') { // 小旋風：路線不規則，常常突然轉向；有時會朝主角捲過來
+          e.wt -= dt;
+          if (e.wt <= 0) { const a = Math.random() < 0.4 && dist < 140 ? Math.atan2(dy, dx) : Math.random() * 6.283; e.wx = Math.cos(a) * 66; e.wy = Math.sin(a) * 66; e.wt = 0.3 + Math.random() * 0.6; }
+          if (!move(e, e.wx * dt, e.wy * dt)) e.wt = 0;
         } else if (e.type === 'shoot') { // 竹筍精：一跳一跳地追主角
           if (e.hopT > 0) { e.hopT -= dt; move(e, e.hvx * dt, e.hvy * dt); }
           else { e.hop -= dt; if (e.hop <= 0) { e.hop = 0.6 + Math.random() * 0.5; e.hopT = 0.3; const d = dist || 1; e.hvx = dx / d * 80; e.hvy = dy / d * 80; sfx(520, 0.03, 'square', 0.015, 300); } }
@@ -925,7 +1018,7 @@
           else if (dist < 150 && e.shots < 3 && cyc > 0.9 + e.shots * 0.45) { e.shots++; const s = 85 / (dist || 1); add.push({ type: 'shot', kind: 'fire', x: e.x, y: e.y - 8, vx: dx * s, vy: (dy - 7 + 8) * s, life: 3, t: 0 }); sfx(260, 0.1, 'sawtooth', 0.03, 200); }
         }
       }
-      if (e.type === 'turret' && !e.up) continue;
+      if ((e.type === 'turret' && !e.up) || e.under) continue;
       if (!e.dead && Math.abs(e.x - p.x) < 10 && Math.abs(e.y - p.y) < 10) hurt(1, e.x, e.y);
     }
     st.ents = st.ents.filter(e => !e.dead).concat(add);
@@ -987,7 +1080,7 @@
   }
 
   // ───────────── 暫停選單 ─────────────
-  const PAUSE = ['繼續遊戲', '道具', '釣魚圖鑑', '儲存進度', '回到標題'];
+  const PAUSE = ['繼續遊戲', '道具', '寶物', '地圖', '釣魚圖鑑', '儲存進度', '回到標題'];
   function updatePause() {
     const pz = st.pause, p = st.p;
     if (pz.items) { // 道具清單：選一個裝到 X 鍵
@@ -997,19 +1090,135 @@
       else if (pressed.act) { if (n) { p.item = p.items[pz.items.sel]; sfx(784, 0.08); setTimeout(() => sfx(1047, 0.1), 60); } else { pz.items = null; sfx(440, 0.05); } }
       return;
     }
+    if (pz.treasure) { // 寶物畫面：方向鍵移動游標，看每樣寶物的說明
+      const tr = pz.treasure, row = tr.sel < TREASURE[0].length ? 0 : 1, n0 = TREASURE[0].length, n1 = TREASURE[1].length;
+      if (pressed.left || pressed.right) { const d = pressed.left ? -1 : 1; tr.sel = row ? n0 + (tr.sel - n0 + d + n1) % n1 : (tr.sel + d + n0) % n0; sfx(660, 0.04); }
+      if (pressed.up || pressed.down) { tr.sel = row ? Math.min(tr.sel - n0, n0 - 1) : n0 + Math.min(tr.sel, n1 - 1); sfx(660, 0.04); }
+      if (pressed.esc || pressed.act) { pz.treasure = null; sfx(440, 0.05); }
+      return;
+    }
+    if (pz.map) { // 地圖畫面：迷宮裡可以用左右切換「迷宮地圖／世界地圖」
+      if (dun() && (pressed.left || pressed.right)) { pz.map.world = !pz.map.world; sfx(660, 0.04); }
+      if (pressed.esc || pressed.act) { pz.map = null; sfx(440, 0.05); }
+      return;
+    }
     const n = PAUSE.length; if (pressed.up) { pz.sel = (pz.sel + n - 1) % n; pz.msg = null; sfx(660, 0.04); } if (pressed.down) { pz.sel = (pz.sel + 1) % n; pz.msg = null; sfx(660, 0.04); }
     if (pressed.esc) { st.pause = null; return; }
     if (pressed.act) {
-      if (pz.sel === 0) st.pause = null;
-      else if (pz.sel === 1) { pz.items = { sel: Math.max(0, p.items.indexOf(p.item)) }; sfx(660, 0.04); }
-      else if (pz.sel === 2) st.book = true;
-      else if (pz.sel === 3) { if (dun()) { pz.msg = '在此無法存檔！'; sfx(120, 0.1); } else st.slots = { mode: 'save', sel: 0 }; } // 迷宮裡不能存檔（原作規則）
+      const s = PAUSE[pz.sel];
+      if (s === '繼續遊戲') st.pause = null;
+      else if (s === '道具') { pz.items = { sel: Math.max(0, p.items.indexOf(p.item)) }; sfx(660, 0.04); }
+      else if (s === '寶物') { pz.treasure = { sel: 0 }; sfx(660, 0.04); }
+      else if (s === '地圖') { pz.map = { world: !dun() }; sfx(660, 0.04); }
+      else if (s === '釣魚圖鑑') st.book = true;
+      else if (s === '儲存進度') { if (dun()) { pz.msg = '在此無法存檔！'; sfx(120, 0.1); } else st.slots = { mode: 'save', sel: 0 }; } // 迷宮裡不能存檔（原作規則）
       else { st.pause = null; startFade(() => { st.mode = 'title'; st.menu = 0; }); }
     }
+  }
+
+  // ── 寶物畫面（原作規則：另外一個畫面列出所有寶物）──
+  // 第一排是主道具（還沒拿到的顯示「？」），第二排是重要物品；右邊是蟠桃、魔王、圖鑑的統計
+  const TREASURE = [
+    ['bomb', 'pole', 'whirl', 'water', '?飛雲履', '?照妖鏡', '?隱身衣'],
+    ['token', 'rod', 'goldHook']
+  ];
+  const KEYITEM = {
+    token: { name: '土地公令牌', icon: 'token', has: () => st.flags.token, desc: '土地公的令牌。給雲來鎮南邊的石獅看，石獅就會讓出往赤沙河的路。' },
+    rod: { name: '竹釣竿', icon: 'itemRod', has: () => st.flags.rod, desc: '老漁翁送的釣竿。面向水邊按 F 拋竿。' },
+    goldHook: { name: '金魚鉤', icon: 'itemHook', has: () => st.flags.goldHook, desc: '把所有的魚都釣過一輪，老漁翁送的魚鉤。魚比較好上鉤、線也不容易斷。' }
+  };
+  const BOSSES = [['boss_cellar', '青竹妖'], ['boss_palace', '鯰魚大王']];
+  function treasureInfo(id) {
+    const p = st.p;
+    if (id[0] === '?') return { has: false, name: '？？？', desc: '還沒有拿到的寶物。聽說打倒更遠地方的魔王就拿得到。' };
+    if (ITEMS[id]) { const it = ITEMS[id], has = p.items.includes(id); return { has, icon: it.icon, name: has ? it.name : '？？？', desc: has ? it.desc : '還沒有拿到的寶物。' }; }
+    const k = KEYITEM[id], has = !!k.has(); return { has, icon: k.icon, name: has ? k.name : '？？？', desc: has ? k.desc : '還沒有拿到的寶物。' };
+  }
+  function drawTreasure() {
+    const tr = st.pause.treasure, p = st.p, blink = Math.floor(st.t * 3) % 2;
+    box(14, 10, 292, 180);
+    text('— 寶物 —', 160, 16, { size: 10, align: 'center', color: '#ffe066' });
+    const slot = (id, i, x, y) => {
+      const info = treasureInfo(id), on = tr.sel === i;
+      bx.fillStyle = on ? 'rgba(255,210,58,0.25)' : 'rgba(255,255,255,0.06)'; bx.fillRect(x, y, 26, 26);
+      bx.strokeStyle = on && blink ? '#ffe066' : 'rgba(200,200,230,0.35)'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, 25, 25);
+      if (info.has) { const im = spr[info.icon]; pxImg(im, x + 13 - im.width / G.K / 2, y + 13 - im.height / G.K / 2); }
+      else text('？', x + 13, y + 7, { size: 10, align: 'center', color: '#6a6a88' });
+    };
+    text('主道具', 26, 32, { size: 8, color: '#c9c9d8' });
+    TREASURE[0].forEach((id, i) => slot(id, i, 26 + i * 33, 44));
+    text('重要物品', 26, 80, { size: 8, color: '#c9c9d8' });
+    TREASURE[1].forEach((id, i) => slot(id, TREASURE[0].length + i, 26 + i * 33, 92));
+    // 統計
+    const peach = Math.max(0, (p.maxHp - 8) / 2), beat = BOSSES.filter(([f]) => st.flags[f]), fish = Object.keys(st.flags.book || {}).length;
+    pxImg(spr.peach, 136, 94); text(`蟠桃　${peach} 顆`, 150, 94, { size: 9 });
+    text(`魔王　${beat.length}／10`, 136, 108, { size: 9 }); if (beat.length) text(beat.map(b => b[1]).join('、'), 198, 109, { size: 7, color: '#c9c9d8' });
+    text(`魚類圖鑑　${fish}／${Object.keys(G.fish).length}`, 236, 94, { size: 9 });
+    // 說明
+    const sel = tr.sel < TREASURE[0].length ? TREASURE[0][tr.sel] : TREASURE[1][tr.sel - TREASURE[0].length], info = treasureInfo(sel);
+    bx.fillStyle = 'rgba(0,0,0,0.25)'; bx.fillRect(22, 126, 276, 48);
+    text(info.name, 30, 130, { size: 10, color: info.has ? '#ffe066' : '#8f8fa8' });
+    wrap(info.desc, 27).slice(0, 2).forEach((s, i) => text(s, 30, 145 + i * 12, { size: 9, color: '#e6e6f0' }));
+    text('方向鍵選擇　Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
+  }
+
+  // ── 地圖畫面（原作規則：去過的地方會亮起來）──
+  // 世界地圖：雲來鎮在中間，10 個區域圍在四周；迷宮地圖：去過的房間會亮，目前所在的房間會閃
+  const WORLD = [
+    { name: '雲來鎮', x: 160, y: 100, maps: ['hub', 'shop'] },
+    { name: '迷霧竹林', x: 216, y: 100, maps: ['forest'], dun: 'cellar', boss: 'boss_cellar' },
+    { name: '赤沙河', x: 160, y: 146, maps: ['river'], dun: 'palace', boss: 'boss_palace' },
+    { name: '赤焰谷', x: 104, y: 146 }, { name: '寒霜嶺', x: 104, y: 54 }, { name: '荒墳坡', x: 216, y: 146 },
+    { name: '蜃氣沙漠', x: 104, y: 100 }, { name: '鳴雷山', x: 216, y: 54 }, { name: '幽影沼澤', x: 272, y: 100 },
+    { name: '千機城', x: 48, y: 100 }, { name: '天外雲宮', x: 160, y: 54 }
+  ];
+  const ROADS = [[0, 1], [0, 2], [0, 6], [0, 10], [1, 7], [1, 5], [1, 8], [2, 3], [2, 5], [6, 3], [6, 4], [6, 9], [10, 4], [10, 7]];
+  function drawWorldMap() {
+    const blink = Math.floor(st.t * 3) % 2, here = WORLD.findIndex(r => (r.maps || []).includes(st.map) || r.dun === st.map);
+    const lit = r => (r.maps || []).some(m => st.flags['vis_' + m]);
+    box(14, 10, 292, 180); text('— 世界地圖 —', 160, 16, { size: 10, align: 'center', color: '#ffe066' });
+    for (const [a, b] of ROADS) { const A = WORLD[a], B = WORLD[b], on = lit(A) && lit(B); bx.strokeStyle = on ? 'rgba(232,200,120,0.8)' : 'rgba(140,140,170,0.25)'; bx.lineWidth = on ? 2 : 1; bx.setLineDash(on ? [] : [3, 3]); bx.beginPath(); bx.moveTo(A.x, A.y); bx.lineTo(B.x, B.y); bx.stroke(); }
+    bx.setLineDash([]);
+    WORLD.forEach((r, i) => {
+      const on = lit(r), x = r.x - 25, y = r.y - 11;
+      bx.fillStyle = on ? (i === 0 ? '#5a3a20' : '#2e4a3a') : '#24223a'; bx.fillRect(x, y, 50, 22);
+      bx.strokeStyle = i === here && blink ? '#ffe066' : on ? '#c8a860' : '#4a4868'; bx.lineWidth = i === here ? 2 : 1; bx.strokeRect(x + 0.5, y + 0.5, 49, 21);
+      text(on ? r.name : '？？？', r.x, y + (r.dun && on ? 2 : 6), { size: 8, align: 'center', color: on ? '#fff' : '#6a6a88' });
+      if (r.dun && on) { const dv = st.flags['vis_' + r.dun]; text((dv ? G.maps[r.dun].name : '？？？') + (st.flags[r.boss] ? '★' : ''), r.x, y + 12, { size: 7, align: 'center', color: dv ? '#9ad0ff' : '#6a6a88' }); }
+    });
+    if (here >= 0) { const r = WORLD[here]; bx.fillStyle = blink ? '#ff5a3a' : '#ffe066'; bx.beginPath(); bx.arc(r.x + 22, r.y - 9, 3, 0, Math.PI * 2); bx.fill(); }
+    text('★ 已打倒魔王　● 目前位置', 160, 166, { size: 8, align: 'center', color: '#c9c9d8' });
+    text(dun() ? '← → 切換迷宮地圖　Z／Esc 返回' : 'Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
+  }
+  function drawDungeonMap() {
+    const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = 30, ox = 160 - cols * cw / 2, oy = 104 - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry];
+    box(14, 10, 292, 180); text(`— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
+    for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
+      const x = ox + rx * cw, y = oy + ry * ch;
+      // 通道：右邊和下面（任一邊的房間去過才畫）
+      if (rx < cols - 1 && (seen(rx, ry) || seen(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
+      if (ry < rows - 1 && (seen(rx, ry) || seen(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
+    }
+    for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
+      const x = ox + rx * cw, y = oy + ry * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
+      bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
+      bx.strokeStyle = s ? '#a8c0f0' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + 4.5, y + 4.5, cw - 9, ch - 9);
+      if (!s) continue;
+      const inRoom = e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry;
+      if (d.ents.some(e => e.type === 'boss' && inRoom(e))) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' });
+      else if (d.exits.some(e => inRoom(e))) text('出口', x + cw / 2, y + 10, { size: 7, align: 'center', color: '#e6e6f0' });
+      if (cur) { bx.fillStyle = blink ? '#ffe066' : '#ff5a3a'; bx.beginPath(); bx.arc(x + cw - 12, y + 11, 3, 0, Math.PI * 2); bx.fill(); }
+    }
+    text(`小鑰匙 ×${st.flags['keys_' + st.map] || 0}　${st.flags['bk_' + st.map] ? '大鑰匙 ✔' : '大鑰匙 —'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
+    text('← → 切換世界地圖　Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawPause() {
     const pz = st.pause, p = st.p;
     bx.fillStyle = 'rgba(8,6,20,0.6)'; bx.fillRect(0, 0, W, H);
+    if (pz.treasure || pz.map) texts.length = 0; // 全畫面的寶物／地圖：HUD 的文字不要透出來
+    if (pz.treasure) return drawTreasure();
+    if (pz.map) return pz.map.world ? drawWorldMap() : drawDungeonMap();
     if (pz.items) {
       box(64, 34, 192, 132);
       text('— 道具 —', 160, 42, { size: 10, align: 'center', color: '#ffe066' });
@@ -1024,10 +1233,10 @@
       text(p.items.length ? 'Z 裝備到 X 鍵　Esc 返回' : 'Z／Esc 返回', 160, 152, { size: 8, align: 'center', color: '#c9c9d8' });
       return;
     }
-    box(100, 40, 120, 124);
-    text('— 暫停 —', 160, 48, { size: 10, align: 'center', color: '#ffe066' });
-    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 66 + i * 18, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
-    if (pz.msg) text(pz.msg, 160, 170, { size: 10, align: 'center', color: '#ff9a8a' });
+    box(100, 26, 120, 150);
+    text('— 暫停 —', 160, 33, { size: 10, align: 'center', color: '#ffe066' });
+    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 50 + i * 17, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
+    if (pz.msg) text(pz.msg, 160, 182, { size: 10, align: 'center', color: '#ff9a8a' });
   }
 
   // ───────────── 標題與選角 ─────────────

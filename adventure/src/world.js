@@ -642,7 +642,7 @@
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab') s = [it.ex, it.ey, 8, 2]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz') s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under)) s = [it.ex, it.ey, 7, 2]; else if (t === 'bee') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
@@ -697,6 +697,25 @@
       case 'shoot': { const air = e.hopT > 0 ? Math.round(Math.sin((1 - e.hopT / 0.3) * Math.PI) * 6) : 0, im = S.shoot[air ? 1 : 0]; put(im, 10, im.height - 1 + air); break; }
       case 'kappa': { // 河童：衝刺前蹲低抖動
         const im = S.kappa[e.dash > 0 ? 1 : Math.floor(e.t * 5) % 2], sq = e.wind > 0 ? Math.round(Math.sin(e.t * 60)) : 0; put(im, 11 + sq, im.height - 1 - (e.wind > 0 ? -1 : 0)); break;
+      }
+      case 'hopper': { const air = e.jump > 0 ? Math.round(Math.sin((1 - e.jump / 0.4) * Math.PI) * 9) : 0, im = S.hopper[air > 2 ? 1 : 0]; put(im, 11, im.height - 1 + air); break; }
+      case 'mole': { // 地洞一直留在原地；躲著時只看得到洞，快出來時洞口的土會抖
+        const hx = x + Math.round((e.hx - e.x) * K), hy = y + Math.round((e.hy - e.y) * K);
+        ctx.drawImage(S.moleHole, hx - 13, hy - 7);
+        if (e.state === 'peek') { const j = Math.floor(e.t * 30) % 2 ? 1 : -1; ctx.fillStyle = '#8a6a44'; for (let i = 0; i < 6; i++) ctx.fillRect(hx - 10 + i * 4 + j, hy - 7 - (i & 1) * 2, 2, 2); }
+        if (!e.under) { const im = S.mole[Math.floor(e.t * 8) % 2]; put(im, 11, im.height - 1); }
+        break;
+      }
+      case 'hopz': { const air = e.air > 0 ? Math.round(Math.sin((1 - e.air / 0.4) * Math.PI) * 10) : 0, im = S.hopz[air > 1 ? 1 : 0]; put(im, 11, im.height - 1 + air); break; }
+      case 'bee': { const im = S.bee[Math.floor(e.t * 16) % 2], fl = e.dvx > 0 && e.dive > 0; if (fl || (e.dive <= 0 && Math.sin(e.ang) < 0)) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -9, y - 30); ctx.restore(); } else put(im, 9, 30); break; }
+      case 'twister': { // 小旋風：一層層轉動的灰白橢圓，越上面越寬，底下捲起塵土
+        for (let i = 0; i < 7; i++) {
+          const k = i / 6, w = 5 + k * 13, yy = y - 3 - i * 5, ox = Math.round(Math.sin(e.t * 9 + i * 0.9) * (2 + k * 3));
+          ctx.strokeStyle = `rgba(${230 - i * 6},${236 - i * 4},${240},${0.85 - k * 0.25})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(x + ox, yy, w, 2 + k * 1.5, 0, e.t * 12 + i, e.t * 12 + i + Math.PI * 1.4); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(160,130,90,0.7)'; for (let i = 0; i < 5; i++) { const a = e.t * 10 + i * 1.3; ctx.fillRect(Math.round(x + Math.cos(a) * 10), Math.round(y - 2 + Math.sin(a) * 3), 2, 2); }
+        break;
       }
       case 'crab': { const im = S.crab[Math.floor(e.t * (e.pause > 0 ? 2 : 7)) % 2]; put(im, 13, im.height - 1); break; }
       case 'jelly': { const im = S.jelly[Math.floor(e.t * 3) % 2]; put(im, 10, im.height + 4 - Math.round(Math.sin(e.t * 3) * 3)); break; }
