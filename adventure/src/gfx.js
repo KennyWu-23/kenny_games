@@ -144,6 +144,10 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('I', { solid: true, shot: true, burn: true }); // 冰塊：用火葫蘆融得掉
   t('E', { solid: true, shot: true });        // 積雪的松樹（寒霜嶺）
   t('Q', { solid: true, shot: true, fake: true }); // 障眼法變出來的假石頭：用照妖鏡一照就消失
+  t('U', { solid: true, shot: true });        // 還沒點的燭台：用火葫蘆的火球（或長明燈的強光）點亮
+  t('V', { solid: true, shot: true });        // 點著的燭台：在黑暗的地方照亮四周
+  t('M', { solid: true, shot: true });        // 陰氣：一團黑霧擋住去路，用長明燈的強光驅散
+  t('Z', { solid: true, shot: true });        // 墓門的石板：點亮兩旁的燭台才會打開
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -917,6 +921,146 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   };
   G.spr.wolf = [0, 1].map(f => wolfBody(f, false)); G.spr.wolfA = [0, 1].map(f => wolfBody(f, true));
   G.spr.wolfR = G.spr.wolf.map(flip); G.spr.wolfAR = G.spr.wolfA.map(flip); // 朝右
+
+  // ═══════ 第 5 區：荒墳坡／古墓 ═══════
+  const ZS = ramp('#8aa07a', 5, 0.36), ZC = ramp('#4a4a5e', 5, 0.36), RAG = ramp('#6a5a48', 4, 0.32), BN = ramp('#e0d8c0', 5, 0.3), GF = ramp('#5adcb0', 5, 0.46);
+  // 殭屍 22x30（兩格：搖搖晃晃地走）：灰綠色的皮膚、破爛的灰布衣，雙手往前伸，眼睛是兩個黃點
+  G.spr.zombie = [0, 1].map(f => {
+    const a = new Art(22, 30), sw = f ? 1 : -1;
+    a.rect(7 + sw, 25, 3, 4, ZC[1]); a.rect(12 - sw, 25, 3, 4, ZC[1]); a.rect(6 + sw, 28, 4, 2, rgb('#2a2028')); a.rect(12 - sw, 28, 4, 2, rgb('#2a2028')); // 腿、鞋
+    a.slab(5, 13, 12, 13, ZC, { gx: 0.4, noise: 0.15, seed: 11 });
+    for (const [x, y] of [[6, 24], [9, 25], [14, 24], [16, 22]]) a.px(x, y, rgb('#1a1424'));        // 破掉的衣角
+    a.rect(5, 18, 12, 1, RAG[1]);                                                                   // 腰繩
+    for (const s of [-1, 1]) { const y0 = 14 + (s === sw ? 0 : 1); a.slab(s < 0 ? 0 : 16, y0, 6, 3, ZC, { lift: 0.08 }); a.rect(s < 0 ? 0 : 20, y0, 2, 3, ZS[2]); } // 往前伸的手
+    a.ball(11, 8, 5.5, 5.5, ZS, { lift: 0.04, noise: 0.12, seed: 13 });                            // 頭
+    for (let x = 6; x <= 16; x++) if (hash2(x, 0, 17) < 0.7) a.px(x, 3 + (hash2(x, 1, 17) * 2 | 0), rgb('#2a2430')); // 亂髮
+    for (const ex of [8, 13]) { a.rect(ex, 7, 2, 2, rgb('#1a1424')); a.px(ex + (f ? 1 : 0), 7, rgb('#ffe060')); }
+    a.rect(9, 11, 4, 1, rgb('#3a2a30')); a.px(10, 12, BN[3]);
+    return a.outline(0.3).canvas();
+  });
+  // 倒在地上的殭屍 24x12：還在抽動，過一下會爬起來（被火燒掉就不會）
+  G.spr.zombieDown = (() => {
+    const a = new Art(24, 12);
+    a.slab(5, 4, 13, 6, ZC, { gx: 0.3, noise: 0.15, seed: 11 }); a.ball(19, 6, 4, 4, ZS, { lift: 0.04 }); a.rect(1, 6, 5, 2, ZS[2]);
+    a.px(19, 5, rgb('#1a1424')); a.px(20, 7, rgb('#1a1424'));
+    return a.outline(0.3).canvas();
+  })();
+  // 燈籠鬼 22x28（兩格：飄動）：破紙燈籠成了精，一隻大眼睛、裂開的嘴，裡面燒著青綠色的鬼火
+  G.spr.lanternghost = [0, 1].map(f => {
+    const a = new Art(22, 28), PP = ramp('#d8c890', 5, 0.34);
+    a.rect(10, 0, 2, 3, C.wood[1]); a.rect(6, 3, 10, 2, C.wood[2]);
+    a.ball(11, 13, 8, 9, PP, { lift: 0.1 });
+    for (const x of [5, 8, 14, 17]) for (let y = 5; y <= 21; y++) if (a.has(x, y)) a.px(x, y, PP[1]);             // 竹骨
+    for (const [x, y] of [[15, 8], [16, 9], [15, 10], [6, 17], [7, 18]]) a.px(x, y, rgb('#2a2030'));             // 破洞
+    a.ball(10, 11, 3.2, 3, [rgb('#ffffff'), rgb('#ffffff')]); a.rect(10, 10, 2, 3, rgb('#1a1020')); a.px(10, 10, GF[4]); // 獨眼
+    for (let x = 6; x <= 15; x++) a.px(x, 16 + ((x + f) & 1), rgb('#2a0a10')); a.rect(7, 17, 8, 1, GF[3]);         // 裂開的嘴，透出鬼火
+    a.rect(6, 22, 10, 2, C.wood[2]);
+    for (let i = 0; i < 4; i++) a.px(9 + (i & 1) * 3 - f, 24 + i, PP[i & 1 ? 1 : 2]);                              // 下面飄的紙條
+    return a.outline(0.3).canvas();
+  });
+  G.spr.ghostfire = orbShot(GF, '#e8fff4'); // 燈籠鬼吐的鬼火
+  // 骷髏弓兵 24x26（[0] 面向左、[1] 面向右）：白骨、破頭盔、手上一把短弓
+  const skeleton = (() => {
+    const a = new Art(24, 26), B = BN, K = rgb('#1a1020');
+    for (const x of [9, 14]) { a.rect(x, 18, 2, 6, B[2]); a.rect(x - 1, 24, 4, 2, B[1]); }                        // 腿骨
+    a.rect(11, 11, 2, 8, B[2]); for (let y = 12; y <= 17; y += 2) { a.rect(8, y, 8, 1, B[3]); a.px(8, y, B[2]); } // 脊椎、肋骨
+    a.rect(9, 17, 6, 2, B[1]);                                                                                    // 骨盆
+    a.rect(15, 12, 2, 6, B[2]); a.rect(6, 12, 2, 4, B[2]); a.rect(4, 12, 3, 2, B[2]);                             // 手臂
+    a.ball(12, 7, 6, 5.5, B, { lift: 0.12 });                                                                     // 頭骨
+    a.rect(8, 6, 3, 3, K); a.rect(13, 6, 3, 3, K); a.px(9, 7, rgb('#ff5040')); a.px(14, 7, rgb('#ff5040'));       // 眼窩
+    for (let x = 9; x <= 15; x += 2) a.px(x, 11, K);                                                              // 牙
+    a.slab(6, 0, 12, 4, C.steel, { lift: -0.05 }); a.px(17, 1, rgb('#2a2030')); a.px(16, 3, rgb('#2a2030'));    // 破頭盔
+    for (let y = 5; y <= 21; y++) { const x = 3 - Math.round(Math.sin((y - 5) / 16 * Math.PI) * 2.4); a.px(x, y, C.wood[y < 13 ? 3 : 1]); a.px(x + 1, y, C.wood[y < 13 ? 2 : 0]); }
+    a.line(4, 5, 4, 21, B[2]);
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.skeleton = [skeleton, flip(skeleton)];
+  // 鬼手 22x24（[0] 從土裡伸出來抓、[1] 只剩土堆）：灰紫色、長指甲
+  G.spr.ghosthand = [0, 1].map(f => {
+    const a = new Art(22, 24), HN = ramp('#8a82a8', 5, 0.38);
+    for (let y = 19; y <= 23; y++) for (let x = 2; x <= 19; x++) { const u = (x + 0.5 - 11) / 9, v = (y + 0.5 - 21) / 3; if (u * u + v * v <= 1) a.px(x, y, pick(C.dirt, 0.7 - v * 0.3, x, y)); }
+    if (f) return a.outline(0.3).canvas();
+    a.slab(8, 9, 6, 11, HN, { gx: 0.4 });                                                            // 手臂
+    a.ball(11, 8, 5, 4, HN, { lift: 0.1 });                                                          // 手掌
+    for (const [x, h] of [[6, 5], [9, 7], [12, 7], [15, 5]]) { a.rect(x, 7 - h, 2, h, HN[3]); a.px(x, 7 - h, rgb('#e0e0f0')); a.px(x + 1, 7 - h, rgb('#c0c0d8')); } // 手指、指甲
+    a.rect(16, 7, 2, 3, HN[2]);
+    for (const y of [12, 15]) a.rect(8, y, 6, 1, HN[1]);
+    return a.outline(0.3).canvas();
+  });
+  // 燭台 20x30（U 沒點、V 點著兩格火）：石頭底座上一個青銅火盆
+  const brazier = lit => (f => {
+    const a = new Art(20, 30), BR = ramp('#8a6a3a', 5, 0.4);
+    a.slab(5, 18, 10, 10, G.stoneRamp || ramp('#8a8a96', 5, 0.36), { gx: 0.45 }); a.slab(3, 27, 14, 3, ramp('#7a7a86', 4, 0.3)); // 石柱
+    a.ball(10, 15, 8, 4, BR, { lift: 0.12 }); a.rect(3, 13, 15, 2, BR[3]);                                                   // 火盆
+    a.ball(10, 13.5, 6, 1.6, [rgb('#1a1014'), rgb('#2a1a14')]);                                                              // 盆裡的炭
+    if (lit) { flame(a, 10, 12, 11, 8, f); flame(a, 7, 12, 6, 3, f + 1); flame(a, 13, 12, 7, 3, f + 2); }
+    return a.outline(0.3).canvas();
+  });
+  G.spr.brazierU = brazier(false)(0); G.spr.brazierV = [0, 1].map(brazier(true));
+  // 陰氣 24x30（兩格）：一團黑紫色、會翻滾的霧，擋住去路（長明燈的強光驅散得了）
+  G.spr.miasma = [0, 1].map(f => {
+    const a = new Art(24, 30), MI = ramp('#3a2a52', 5, 0.3);
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 24; x++) {
+      const n = G.vnoise(x / 5 + f * 1.7, y / 5 - f * 0.9, 21), edge = Math.min(x, 23 - x, y, 29 - y);
+      if (n + edge * 0.07 < 0.55) continue;
+      a.px(x, y, pick(MI, n * 0.9 - y / 60, x, y), n > 0.7 ? 245 : 200);
+      if (n > 0.82 && hash2(x, y, f) < 0.08) a.px(x, y, rgb('#b080ff'));
+    }
+    return a.canvas();
+  });
+  // 墓門的石板 24x26：蓋住往下的石階，上面刻著符咒
+  G.spr.slab = (() => {
+    const a = new Art(24, 26), SL2 = ramp('#7a7a8a', 5, 0.36);
+    a.slab(1, 3, 22, 22, SL2, { gx: 0.35, noise: 0.12, seed: 31 }); a.slab(0, 0, 24, 4, SL2, { lift: 0.15 });
+    for (let y = 7; y < 22; y++) a.px(12, y, SL2[0]); for (const y of [9, 13, 17]) { a.rect(9, y, 7, 1, SL2[0]); }
+    a.rect(10, 6, 5, 14, rgb('#d8b840')); for (let y = 7; y < 19; y += 2) a.px(12, y, C.red[1]);
+    return a.outline(0.3).canvas();
+  })();
+  // 道具圖示 16x16：長明燈（提燈，暖黃的光）、隱身衣（半透明的青色披風）
+  G.spr.itemLamp = (() => {
+    const a = new Art(16, 16);
+    a.line(5, 3, 8, 0, C.wood[2]); a.line(11, 3, 8, 0, C.wood[2]);
+    a.rect(4, 3, 9, 2, C.gold[2]); a.rect(4, 13, 9, 2, C.gold[1]);
+    a.ball(8.5, 9, 4.2, 4.5, ramp('#ffd860', 4, 0.4), { lift: 0.2 }); a.rect(7, 7, 3, 4, rgb('#fffbe0'));
+    for (const x of [4, 12]) for (let y = 5; y < 13; y++) a.px(x, y, C.gold[0]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.itemCloak = (() => {
+    const a = new Art(16, 16), CL2 = ramp('#5ac8c0', 5, 0.42);
+    for (let y = 6; y < 15; y++) { const half = 3 + (y - 6) * 0.55; for (let x = Math.round(8 - half); x <= Math.round(8 + half); x++) a.px(x, y, pick(CL2, 0.72 - (y - 6) * 0.03 - (x - 8) * 0.05 + ((x + 1) % 3 ? 0 : -0.2), x, y), 225); } // 披風：往下散開，有幾道摺痕
+    a.ball(8, 5, 4, 3.8, CL2, { lift: 0.12 }); a.ball(8, 6, 2.2, 2, [rgb('#10202a'), rgb('#1a3040')]);                                               // 兜帽、帽子裡黑黑的
+    a.rect(6, 9, 5, 1, C.gold[2]); a.px(8, 9, C.gold[3]);                                                                                       // 領口的金扣
+    for (let x = 3; x < 14; x += 2) a.px(x, 14, CL2[1]);
+    return a.outline(0.3).canvas();
+  })();
+  // 第 5 隻魔王：殭屍將軍 56x66（兩格：走路；raise：舉起大刀；朝左，右邊用 flip）
+  //   鐵灰色的鎧甲、破爛的紅披風、灰綠色的臉、頭盔上一撮紅纓，手上一把長柄大刀
+  const GA = ramp('#5a6478', 6, 0.42), GC = ramp('#9a2a2a', 5, 0.4);
+  const general = (f, raise) => {
+    const a = new Art(56, 66), cx = 30, step = f ? 1 : -1;
+    for (const [x, s] of [[cx - 6, step], [cx + 4, -step]]) { a.slab(x, 48, 5, 13 + s, GA, { gx: 0.4 }); a.rect(x - 1, 61 + s, 7, 3, rgb('#2a2430')); } // 腿、靴
+    for (let y = 24; y < 58; y++) { const half = 9 + (y - 24) * 0.3; for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) { if (y > 52 && hash2(x, y, 5) < 0.3) continue; a.px(x + 3, y, pick(GC, 0.55 - (x - cx) / 40 - (y - 24) / 80, x, y)); } } // 披風（在身後偏右）
+    a.slab(cx - 11, 24, 22, 24, GA, { gx: 0.45, noise: 0.08, seed: 41 });                                  // 胸甲
+    for (let y = 27; y < 47; y += 4) for (let x = cx - 10; x <= cx + 10; x++) a.px(x, y, GA[1]);            // 甲片
+    a.rect(cx - 11, 40, 22, 3, ramp('#8a6a3a', 4, 0.3)[2]); a.rect(cx - 2, 40, 4, 3, C.gold[3]);           // 腰帶
+    a.ball(cx - 13, 27, 6, 4.5, GA, { lift: 0.14 }); a.ball(cx + 13, 27, 6, 4.5, GA, { lift: 0.08 });       // 肩甲
+    a.ball(cx, 16, 8, 8, ZS, { lift: 0.02, noise: 0.1, seed: 43 });                                         // 臉
+    for (const ex of [cx - 5, cx + 2]) { a.rect(ex, 15, 3, 2, rgb('#1a1020')); a.px(ex + 1, 15, rgb('#ff4030')); }
+    a.rect(cx - 4, 21, 8, 1, rgb('#2a1a20')); for (let x = cx - 3; x <= cx + 3; x += 2) a.px(x, 21, BN[3]);
+    a.ball(cx, 9, 10, 6, GA, { lift: 0.16, clip: (x, y) => y < 12 }); a.rect(cx - 10, 11, 20, 2, GA[1]);  // 頭盔
+    for (let j = 0; j < 7; j++) for (let i = -2; i <= 2; i++) a.px(cx + i + Math.round(j * 0.4), 3 - j * 0.5, GC[3 - (Math.abs(i) > 1 ? 1 : 0)]); // 紅纓
+    // 長柄大刀：raise 舉過頭頂，平常斜握在身前
+    const [x0, y0, x1, y1] = raise ? [cx + 16, 50, cx - 14, -0] : [cx + 14, 60, cx - 18, 18];
+    a.line(x0, y0, x1, y1, C.wood[1]); a.line(x0 + 1, y0, x1 + 1, y1, C.wood[2]);
+    const ux = (x1 - x0) / Math.hypot(x1 - x0, y1 - y0), uy = (y1 - y0) / Math.hypot(x1 - x0, y1 - y0), nx = uy, ny = -ux; // 刀身：沿著刀柄往回 14 點，往外側彎出一片月牙形的刀刃
+    for (let t = 0; t < 15; t++) { const w = Math.round(Math.sin(Math.PI * (t + 1) / 16) * 5); for (let k = 0; k <= w; k++) a.px(x1 - ux * t + nx * k, y1 - uy * t + ny * k, k === w ? C.steel[3] : k === 0 ? C.steel[1] : C.steel[2]); }
+    a.ball(cx + 13 + (raise ? 2 : 0), raise ? 22 : 36, 3, 3, ZS, { lift: 0.06 });                          // 握刀的手
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.general = [0, 1].map(f => general(f, false)); G.spr.generalUp = general(0, true);
+  G.spr.generalR = G.spr.general.map(flip); G.spr.generalUpR = flip(G.spr.generalUp);
 
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {

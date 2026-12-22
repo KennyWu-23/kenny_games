@@ -41,6 +41,8 @@
   }
   // 迷宮裡的物件座標用「房間＋房間內座標」寫，比較好讀：R(rx, ry, x, y, 其他屬性)
   const R = (rx, ry, x, y, o) => Object.assign({ x: rx * RW + x, y: ry * RH + y }, o);
+  // 荒墳坡的妖怪位置（依序輪流是殭屍、燈籠鬼、骷髏弓兵、鬼手；建地圖時把這些格子清空，免得卡在樹或墳裡）
+  const GRAVE_FOES = [[10, 10], [8, 6], [25, 10], [16, 9], [28, 14], [30, 5], [12, 25], [24, 18], [14, 17], [34, 15], [37, 12], [9, 16]];
 
   // ── 魚種（釣魚系統）──
   // spot：在哪種水域出現（地圖的 fishSpot）；w：出現權重；val：賣價（0 = 賣不掉）；size：長度範圍（公分）
@@ -207,6 +209,8 @@
         m.rect(6, 14, 5, 2, '.').put(8, 14, 'j');
         // 西南：往赤焰谷的小路
         m.rect(0, 21, 9, 2, '_');
+        // 東邊：往荒墳坡的小路，被兩顆障眼法變出來的假石頭（Q）堵住，要用照妖鏡照開
+        m.rect(21, 19, 15, 4, '.').rect(36, 18, 3, 6, 'T').rect(19, 20, 21, 2, '_').put(37, 20, 'Q').put(37, 21, 'Q');
         return m;
       },
       switches: [{ x: 8, y: 14, set: [[8, 12, '='], [8, 13, '=']], msg: '河面上架起了一座橋！' }],
@@ -218,10 +222,12 @@
         { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
         { type: 'chest', id: 'c_river_gold', item: 'money', amount: 300, x: 9, y: 15 },
         { type: 'sign', x: 17, y: 27, text: ['【赤沙河】', '河心的小島底下，據說有一座河伯的水府。', '最近水府裡的鯰魚大王作怪，連河水都染紅了。'] },
-        { type: 'sign', x: 4, y: 20, text: ['【往西：赤焰谷】', '谷裡到處是熔岩，小心別踩進去。'] }
+        { type: 'sign', x: 4, y: 20, text: ['【往西：赤焰谷】', '谷裡到處是熔岩，小心別踩進去。'] },
+        { type: 'sign', x: 34, y: 19, text: ['【往東：荒墳坡】', '路被幾顆石頭堵住了……', '這幾顆石頭陰森森的，好像在發著微光。'] }
       ],
       exits: [
         { x: 19, y: 0, w: 2, h: 1, to: 'hub', tx: 19, ty: 28, dir: 1 },
+        { x: 39, y: 20, w: 1, h: 2, to: 'grave', tx: 1, ty: 14, dir: 3 },
         { x: 0, y: 21, w: 1, h: 2, to: 'valley', tx: 38, ty: 21, dir: 2 },
         { x: 32, y: 13, w: 1, h: 1, to: 'palace', tx: 30, ty: 32, dir: 1, tile: 'S' }
       ]
@@ -513,6 +519,103 @@
         R(1, 0, 2, 9, { type: 'pot' }), R(1, 0, 17, 9, { type: 'pot' }), R(1, 0, 2, 2, { type: 'pot' }), R(1, 0, 17, 2, { type: 'pot' })
       ],
       exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'frost', tx: 19, ty: 3, dir: 0 }]
+    },
+
+    // ── 第 5 區：荒墳坡（赤沙河往東，用照妖鏡照開障眼法）──
+    // 夜晚（dark：畫面變暗，主角身邊、燭台、燈籠鬼附近才看得清楚）。滿坡的墳墓和枯樹
+    // 北邊古墓的墓門被石板封住，要用火葫蘆點亮兩旁的燭台才會打開；西南的石室有裂石（霹靂彈）；東南的石圈被陰氣擋住（長明燈）
+    grave: {
+      name: '荒墳坡', theme: 'grave', dark: 0.6,
+      build() {
+        const m = M(40, 30, '.').frame('K');
+        for (const y of [8, 11, 17, 20]) for (let x = 26; x <= 36; x += 2) m.put(x, y, 'G');   // 東邊一排排的墳
+        for (const y of [19, 22]) for (let x = 3; x <= 15; x += 3) m.put(x, y, 'G');            // 西邊的墳
+        m.scatter('K', 18, 1501).scatter('o', 6, 1502).scatter('G', 10, 1503).scatter('b', 10, 1504);
+        m.rect(0, 14, 22, 2, '_').rect(20, 4, 2, 12, '_');                                      // 西邊入口的路、往北到古墓的路
+        m.rect(16, 4, 10, 4, '.').rect(20, 4, 2, 4, '_');                                       // 墓門前的空地
+        m.rect(17, 1, 8, 2, 'o').rect(17, 3, 3, 1, 'o').rect(21, 3, 4, 1, 'o').put(20, 3, 'Z'); // 古墓：一圈大石頭圍著墓門的石板
+        m.put(18, 4, 'U').put(23, 4, 'U');                                                      // 墓門兩旁的燭台（還沒點）
+        m.rect(1, 23, 8, 6, '.').rect(2, 24, 5, 4, 'o').rect(3, 25, 3, 2, '.').put(4, 24, 'v'); // 西南：小石室（北邊那顆是裂石）
+        m.rect(28, 21, 10, 8, '.').rect(29, 24, 8, 5, 'o').rect(30, 25, 6, 3, '.').put(32, 24, 'M').put(33, 24, 'M'); // 東南：石圈的入口被陰氣擋住
+        for (const [x, y] of GRAVE_FOES.concat([[3, 12]])) m.put(x, y, '.');
+        return m;
+      },
+      lamps: [{ need: [[18, 4], [23, 4]], set: [[20, 3, 'S']], msg: '石板緩緩移開，露出往下的石階！' }],
+      ents: [
+        { type: 'sign', x: 3, y: 12, text: ['【荒墳坡】', '入夜後一片漆黑，殭屍和鬼火四處遊蕩。', '被打倒的殭屍還會再爬起來，最好用火把牠燒乾淨。'] },
+        { type: 'sign', x: 24, y: 6, text: ['古墓的門被一塊大石板封住了。', '兩旁的燭台要是點亮……'] },
+        { type: 'sign', x: 7, y: 23, text: ['小石室的門口被一顆有裂縫的大石頭堵住了。'] },
+        { type: 'sign', x: 30, y: 22, text: ['一團黑漆漆的陰氣擋住了石圈的入口。', '刀棍、火都散不掉……要是有更亮的光就好了。'] },
+        ...GRAVE_FOES.map(([x, y], i) => ({ type: ['zombie', 'lanternghost', 'skeleton', 'ghosthand'][i % 4], x, y })),
+        { type: 'chest', id: 'c_grave_gold', item: 'money', amount: 300, x: 4, y: 26 },
+        { type: 'chest', id: 'c_grave_heart', item: 'heart', x: 33, y: 26 }
+      ],
+      exits: [
+        { x: 0, y: 14, w: 1, h: 2, to: 'river', tx: 38, ty: 20, dir: 2 },
+        { x: 20, y: 3, w: 1, h: 1, to: 'tomb', tx: 30, ty: 32, dir: 1, tile: 'S' }
+      ]
+    },
+
+    // ── 第 5 座迷宮：古墓（3x3 的房間格，9 間全用）── 整座古墓一片漆黑（dark），點著的燭台附近才看得見
+    //   (0,0) 大鑰匙房   (1,0) 魔王房（殭屍將軍）  (2,0) 寶物房（長明燈）
+    //   (0,1) 西廂（往北被陰氣擋住）  (1,1) 中央大廳  (2,1) 東廂
+    //   (0,2) 燭台房     (1,2) 入口               (2,2) 殭屍房
+    // 流程：入口西邊的燭台房用火葫蘆點亮 4 座燭台，出現小鑰匙①；東邊的殭屍房清房（倒下的殭屍要用火燒掉）得小鑰匙②
+    //       → 大廳東邊的鎖門 → 寶物房拿長明燈 → 大廳西邊的鎖門 → 用長明燈的強光驅散陰氣 → 拿大鑰匙 → 大廳北邊的魔王大門
+    tomb: {
+      name: '古墓', indoor: true, dungeon: true, theme: 'tomb', dark: 0.94,
+      build() {
+        const m = Dungeon(3, 3);
+        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right');
+        m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
+        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        m.at(0, 1, 9, 1, 'M').at(0, 1, 10, 1, 'M');                                       // 西廂往北的通道被陰氣擋住
+        m.at(1, 2, 10, 10, 'u').at(1, 2, 7, 7, 'V').at(1, 2, 12, 7, 'V');                  // 入口：上樓的樓梯、兩座點著的燭台
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(0, 2, x, y, 'U');     // 燭台房：四座還沒點的燭台
+        m.at(2, 2, 6, 6, 'V').at(2, 2, 13, 6, 'V'); for (const x of [4, 9, 10, 15]) m.at(2, 2, x, 3, 'w'); // 殭屍房
+        m.at(1, 1, 7, 3, 'L').at(1, 1, 12, 3, 'L').at(1, 1, 3, 9, 'V').at(1, 1, 16, 9, 'V'); // 中央大廳
+        m.at(0, 1, 3, 3, 'U').at(0, 1, 16, 3, 'U').box(0, 1, 6, 5, 1, 4, 'w').box(0, 1, 13, 5, 1, 4, 'w'); // 西廂
+        m.at(2, 1, 2, 6, 'V').at(2, 1, 17, 7, 'V').box(2, 1, 8, 4, 4, 1, 'w').box(2, 1, 8, 8, 4, 1, 'w');  // 東廂
+        m.at(2, 0, 4, 4, 'V').at(2, 0, 15, 4, 'V').at(2, 0, 4, 8, 'w').at(2, 0, 15, 8, 'w');               // 寶物房
+        m.at(0, 0, 4, 4, 'U').at(0, 0, 15, 4, 'U').at(0, 0, 4, 8, 'w').at(0, 0, 15, 8, 'w');               // 大鑰匙房
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(1, 0, x, y, 'V');                    // 魔王房：四座燭台
+        m.at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
+        return m;
+      },
+      ents: [
+        // 入口
+        R(1, 2, 5, 8, { type: 'sign', text: ['【古墓】', '墓裡一片漆黑。用火葫蘆的火點亮燭台，四周就亮了。', '被打倒的殭屍還會再爬起來——趁牠倒在地上時用火燒掉。'] }),
+        R(1, 2, 3, 9, { type: 'pot' }), R(1, 2, 16, 9, { type: 'pot' }),
+        // 燭台房：四座燭台全部點亮後出現寶箱（小鑰匙①）
+        R(0, 2, 10, 3, { type: 'skeleton' }), R(0, 2, 10, 9, { type: 'skeleton' }),
+        R(0, 2, 10, 6, { type: 'chest', id: 'c_tomb_k1', item: 'key', lamp: true }),
+        R(0, 2, 17, 10, { type: 'sign', text: ['四個角落各有一座燭台。', '全部點亮的話，說不定會發生什麼事。'] }),
+        // 殭屍房：清房後出現寶箱（小鑰匙②）
+        R(2, 2, 5, 8, { type: 'zombie' }), R(2, 2, 14, 8, { type: 'zombie' }), R(2, 2, 10, 6, { type: 'zombie' }),
+        R(2, 2, 10, 2, { type: 'chest', id: 'c_tomb_k2', item: 'key', clear: true }),
+        // 中央大廳
+        R(1, 1, 4, 6, { type: 'lanternghost' }), R(1, 1, 15, 7, { type: 'lanternghost' }),
+        R(1, 1, 5, 10, { type: 'sign', text: ['北邊大門的深處是殭屍將軍的墓室。', '牠會吹熄燭火、躲進黑暗裡。被光照到的時候，才打得到牠。'] }),
+        // 西廂
+        R(0, 1, 3, 8, { type: 'lanternghost' }), R(0, 1, 16, 8, { type: 'skeleton' }), R(0, 1, 10, 6, { type: 'ghosthand' }),
+        R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 10, { type: 'pot' }),
+        R(0, 1, 12, 3, { type: 'sign', text: ['一團黑漆漆的陰氣擋住了往北的路。', '刀棍、火都散不掉……要是有更亮的光就好了。'] }),
+        // 東廂
+        R(2, 1, 5, 3, { type: 'skeleton' }), R(2, 1, 15, 9, { type: 'skeleton' }), R(2, 1, 6, 6, { type: 'ghosthand' }), R(2, 1, 14, 6, { type: 'ghosthand' }),
+        R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 寶物房：清房後出現寶箱（長明燈）
+        R(2, 0, 9, 3, { type: 'skeleton' }), R(2, 0, 3, 6, { type: 'zombie' }), R(2, 0, 16, 6, { type: 'zombie' }), R(2, 0, 9, 9, { type: 'lanternghost' }),
+        R(2, 0, 9, 6, { type: 'chest', id: 'c_tomb_lamp', item: 'lamp', clear: true }),
+        // 大鑰匙房：清房後出現寶箱（大鑰匙）
+        R(0, 0, 3, 3, { type: 'lanternghost' }), R(0, 0, 16, 3, { type: 'lanternghost' }), R(0, 0, 9, 9, { type: 'zombie' }), R(0, 0, 6, 6, { type: 'ghosthand' }), R(0, 0, 13, 6, { type: 'ghosthand' }),
+        R(0, 0, 10, 4, { type: 'chest', id: 'c_tomb_bk', item: 'bigkey', clear: true }),
+        // 魔王房：殭屍將軍；打倒後掉蟠桃，出現寶箱（隱身衣）。四個藍罐可以補法力
+        R(1, 0, 10, 6, { type: 'boss', kind: 'general', name: '殭屍將軍' }),
+        R(1, 0, 10, 2, { type: 'chest', id: 'c_tomb_cloak', item: 'cloak', clear: true }),
+        R(1, 0, 2, 2, { type: 'pot' }), R(1, 0, 17, 2, { type: 'pot' }), R(1, 0, 2, 10, { type: 'pot' }), R(1, 0, 17, 10, { type: 'pot' })
+      ],
+      exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'grave', tx: 20, ty: 4, dir: 0 }]
     }
   };
 })();
