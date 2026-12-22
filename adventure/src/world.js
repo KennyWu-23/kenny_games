@@ -18,10 +18,14 @@
     red: ramp('#c8402e', 5, 0.36), gold: ramp('#e8b830', 4, 0.36), plaster: ramp('#e6dcc4', 4, 0.2), beam: ramp('#6e4226', 4, 0.26),
     roof: ramp('#b8402e', 6, 0.4), paper: ramp('#f0e2b4', 3, 0.16), bamboo: ramp('#7cba4a', 5, 0.4), lion: ramp('#9a9ca8', 5, 0.42)
   };
+  // 雪地用的色盤（建寒霜嶺的地面時暫時換掉草地、沙路、崖壁的顏色）
+  const SNOWPAL = { grass: ramp('#d6e0ee', 6, 0.2), grassTop: ramp('#e4ecf6', 6, 0.18), sand: ramp('#a6b0c6', 5, 0.22), cliff: ramp('#76829e', 5, 0.3) };
+  let SNOWY = false, SNOWMAP = false; // SNOWMAP：目前畫的是雪地地圖（石頭要蓋雪）
+  const PINE = ramp('#2e6a52', 5, 0.36), SNOWC = ramp('#e8f0fa', 4, 0.18), ICEC = ramp('#8ad0f0', 6, 0.42);
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩
-  const MAT = c => '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=r'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^'.includes(c) ? 5 : 'kuwShnNqz'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : '_Xv'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=r'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^'.includes(c) ? 5 : 'kuwShnNqz'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2;
 
   function buildGround(grid, mw, mh, indoor) {
@@ -140,7 +144,7 @@
       if (here === 1 && r < 0.2) { // 小草叢：兩三片葉子，亮尖暗底
         const c0 = PAL.grass[0], c1 = PAL.grass[2], c2 = PAL.grass[4];
         a.px(x, y, c0); a.px(x + 2, y, c0); a.px(x, y - 1, c1); a.px(x + 2, y - 1, c1); a.px(x - 1, y - 2, c2); a.px(x + 3, y - 2, c2); a.px(x + 1, y - 1, c1); a.px(x + 1, y - 2, c2);
-      } else if (here === 1 && r < 0.235) {
+      } else if (here === 1 && r < 0.235 && !SNOWY) {
         const fc = rgb(['#f4f0e0', '#ffd84a', '#ff9ab8', '#c8a8ff'][hash2(cx, cy, 34) * 4 | 0]);
         a.px(x, y, fc); a.px(x - 1, y, fc); a.px(x + 1, y, fc); a.px(x, y - 1, fc); a.px(x, y + 1, fc); a.px(x, y, rgb('#ffe066')); a.px(x, y + 2, PAL.grass[0]);
       } else if (here === 2 && r < 0.08) { a.px(x, y, PAL.sand[0]); a.px(x + 1, y, PAL.sand[1]); a.px(x, y - 1, PAL.sand[4]); }
@@ -273,13 +277,57 @@
     for (let i = 0; i < 5; i++) { const x = 6 + (r() * 18 | 0), y = 8 + (r() * 12 | 0); if (!a.has(x, y)) continue; a.px(x, y, rgb('#e8402e')); a.px(x + 1, y, rgb('#b02a20')); a.px(x, y - 1, rgb('#ff9a8a')); }
     a.seams(0.8); return a.outline().canvas();
   }
-  function rock(seed) {
+  function rock(seed, snow) {
     const a = new Art(28, 22), r = G.rng(seed);
     a.ball(14, 12, 11, 8.5, PAL.rock, { noise: 0.12, seed }); a.ball(8 + r() * 3, 8, 6, 5, PAL.rock, { lift: 0.1, noise: 0.1, seed });
     a.ball(22, 16, 4, 3.2, PAL.rock, { lift: -0.05 });
     a.line(12, 9, 15, 13, PAL.rock[0]); a.line(15, 13, 14, 16, PAL.rock[1]);
-    for (let i = 0; i < 6; i++) { const x = 6 + (r() * 16 | 0), y = 12 + (r() * 6 | 0); if (a.has(x, y)) a.px(x, y, rgb('#5a8a3a')); } // 青苔
+    if (snow) { // 雪地的石頭：頂上蓋一層雪，邊緣彎彎曲曲
+      for (let x = 0; x < 28; x++) { let y0 = 0; while (y0 < 22 && !a.has(x, y0)) y0++; const d = 2 + Math.round(1.5 + Math.sin(x * 0.8 + seed) * 1.5); for (let k = 0; k < d && y0 + k < 22; k++) if (a.has(x, y0 + k)) a.px(x, y0 + k, pick(SNOWC, k === d - 1 ? 0.2 : 0.75 - x / 28 * 0.3, x, y0 + k)); }
+    } else for (let i = 0; i < 6; i++) { const x = 6 + (r() * 16 | 0), y = 12 + (r() * 6 | 0); if (a.has(x, y)) a.px(x, y, rgb('#5a8a3a')); } // 青苔
     return a.outline().canvas();
+  }
+  // 積雪的松樹 40x64：五層三角形的枝葉，每層上半部蓋著雪
+  function pine(seed) {
+    const a = new Art(40, 64), cx = 20, base = 62;
+    a.rect(cx - 2, base - 8, 4, 9, PAL.trunk[1]); a.rect(cx - 2, base - 8, 1, 9, PAL.trunk[2]);
+    for (const [by, hw, h] of [[base - 6, 17, 14], [base - 17, 14, 13], [base - 28, 11, 12], [base - 38, 8, 11], [base - 47, 5, 9]]) {
+      for (let j = 0; j < h; j++) {
+        const y = by - j, w = hw * (1 - j / h) + 1;
+        for (let x = Math.round(cx - w); x <= Math.round(cx + w); x++) {
+          const e = (x - cx) / w, snowLine = h * 0.5 + Math.sin(x * 0.9 + seed + by) * 1.6;
+          if (j >= snowLine) a.px(x, y, pick(SNOWC, 0.8 - e * 0.35 - (j < snowLine + 1 ? 0.25 : 0), x, y));
+          else a.px(x, y, pick(PINE, 0.55 - e * 0.28 - (j < 2 ? 0.22 : 0) + (hash2(x, y, seed) - 0.5) * 0.14, x, y));
+        }
+      }
+    }
+    a.seams(0.8);
+    return a.outline().canvas();
+  }
+  // 大冰塊 24x30：半透明的冰藍色方塊，頂面亮、正面有斜斜的反光和一道裂紋
+  function iceBlock() {
+    const a = new Art(24, 30), W = rgb('#ffffff');
+    a.slab(1, 9, 22, 20, ICEC, { gx: 0.35, gy: 0.3, lift: -0.06 }); a.slab(1, 3, 22, 7, ICEC, { lift: 0.28, gy: 0.2 });
+    for (let x = 1; x < 23; x++) a.px(x, 9, ICEC[5]);
+    for (let k = 0; k < 10; k++) { a.px(3 + k, 26 - k * 1.5, W); a.px(4 + k, 26 - k * 1.5, ICEC[5]); }
+    a.line(16, 12, 19, 19, ICEC[1]); a.line(19, 19, 17, 24, ICEC[1]); a.px(6, 5, W); a.px(7, 5, W);
+    return a.outline(0.35).canvas();
+  }
+  // 冰面 24x24：淡冰藍、斜斜的反光；旁邊不是冰面的那一側，上緣一圈白邊、下緣暗邊
+
+  function iceTile(mask, v) {
+    const a = new Art(AT, AT);
+    for (let j = 0; j < AT; j++) for (let i = 0; i < AT; i++) {
+      const s = (i + j) % 24, n = (hash2(i >> 3, j >> 3, 5 + v) - 0.5) * 6, u = j / AT; let c = [178 - u * 4 + n, 223 - u * 3 + n, 243 - u * 2], al = 235; // 平滑的冰藍漸層（不用抖色，才不會出現一排排網點）
+      if ((v === 0 && (s === 3 || s === 4) && i > 5 && i < 18) || (v === 2 && s === 12 && i > 2 && i < 11)) c = [236, 249, 255]; // 一小段斜斜的反光
+      if (hash2(i, j, 30 + v) < 0.01) c = [255, 255, 255];
+      if ((mask & 1) && j < 2) c = j ? [214, 240, 252] : [250, 254, 255];
+      if ((mask & 2) && j >= AT - 2) c = ICEC[j === AT - 1 ? 0 : 1];
+      if ((mask & 4) && i < 1) c = [226, 246, 255]; if ((mask & 8) && i >= AT - 1) c = ICEC[1];
+      a.px(i, j, c, al);
+    }
+    if (v === 1) { a.line(7, 9, 12, 12, ICEC[3]); a.line(12, 12, 11, 15, ICEC[3]); } // 淡淡的冰裂紋
+    return a.canvas();
   }
   // 有裂縫的大石頭（霹靂彈炸得開）：比一般石頭大、顏色偏黃，正面一道明顯的閃電形裂縫
   function crackRock() {
@@ -511,7 +559,14 @@
   function mapOf(name) {
     if (maps[name]) return maps[name];
     const d = G.maps[name], grid = d.base, mw = d.w, mh = d.h;
+    // 雪地（寒霜嶺）：草地換成積雪、沙路換成踩實的灰藍色雪路、崖壁偏冷色；畫完再換回來
+    const snow = d.theme === 'snow', keep = { grass: PAL.grass, grassTop: PAL.grassTop, sand: PAL.sand, cliff: PAL.cliff };
+    if (snow) Object.assign(PAL, SNOWPAL); SNOWY = snow;
     const g = buildGround(grid, mw, mh, d.indoor); bakeRaised(g.art, grid, mw, mh);
+    Object.assign(PAL, keep); SNOWY = false;
+    if (d.theme === 'ice') { // 冰晶宮：石頭偏冰藍、帶一點白
+      const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.62 + D[i] * 0.1 + 22; D[i + 1] = l * 0.8 + D[i + 1] * 0.1 + 34; D[i + 2] = Math.min(255, l * 0.95 + D[i + 2] * 0.1 + 62); }
+    }
     if (d.theme === 'water') { // 河底水府：整張地面和牆偏青藍色，像泡在水裡
       const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.55 + D[i] * 0.2; D[i + 1] = l * 0.85 + D[i + 1] * 0.15 + 6; D[i + 2] = Math.min(255, l * 1.05 + D[i + 2] * 0.15 + 20); }
     }
@@ -591,7 +646,10 @@
       case 'T': { const s = once('tree' + (v * 4 | 0), () => tree(17 + (v * 4 | 0) * 31, false)); return [s, 24 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 57, 14, 5]; }
       case 'Y': { const s = once('treeY' + (v * 2 | 0), () => tree(301 + (v * 2 | 0) * 7, true)); return [s, 24, 57, 14, 5]; }
       case 'b': return [once('bush' + (v * 3 | 0), () => bush(50 + (v * 3 | 0))), 15, 22, 11, 4];
-      case 'o': return [once('rock' + (v * 3 | 0), () => rock(70 + (v * 3 | 0))), 14, 19, 11, 4];
+      case 'o': case 'Q': if (SNOWMAP || c === 'Q') return [once('srock' + (v * 3 | 0), () => rock(70 + (v * 3 | 0), true)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟雪地的石頭一模一樣
+        return [once('rock' + (v * 3 | 0), () => rock(70 + (v * 3 | 0))), 14, 19, 11, 4];
+      case 'E': return [once('pine' + (v * 3 | 0), () => pine(7 + (v * 3 | 0) * 5)), 20, 62, 13, 4];
+      case 'I': return [once('iceblock', iceBlock), 12, 27, 0, 0];
       case 'v': return [once('crack', crackRock), 15, 24, 12, 4];
       case 'j': case 'J': return [once('sw' + c, () => switchPost(c === 'J')), 10, 29, 8, 3];
       case 'L': return [once('lantern', lantern), 9, 42, 6, 2];
@@ -616,6 +674,11 @@
       case 'u': return once('stairsUp', () => stairs(true));
       case 's': return once('stump', stump);
       case '^': return once('rug', rug);
+      case 'o': case 'i': { // 冰面（湖面上凍住的石頭，底下也畫冰面）
+        const ic = (x, y) => { const q = at(x, y); return q === 'i' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };
+        if (!ic(tx, ty)) return null;
+        const m = (ic(tx, ty - 1) ? 0 : 1) | (ic(tx, ty + 1) ? 0 : 2) | (ic(tx - 1, ty) ? 0 : 4) | (ic(tx + 1, ty) ? 0 : 8), v = hash2(tx, ty, 41) * 3 | 0; return once('ice' + m + '_' + v, () => iceTile(m, v));
+      }
     }
     return null;
   }
@@ -637,13 +700,14 @@
   function particles(st, kind, camX, camY) {
     if (!kind) return;
     while (parts.length < 26) parts.push({ x: Math.random() * VW, y: Math.random() * VH, p: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
-    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : kind === 'ember' ? ['#ffb040', '#ff7020', '#ffe080'] : ['#fff6d8', '#e8e0ff'];
-    const ember = kind === 'ember'; // 火星：慢慢往上飄，一閃一閃
+    const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : kind === 'ember' ? ['#ffb040', '#ff7020', '#ffe080'] : kind === 'snow' ? ['#ffffff', '#e8f2ff', '#d0e4f8'] : ['#fff6d8', '#e8e0ff'];
+    const ember = kind === 'ember', snow = kind === 'snow'; // 火星：慢慢往上飄，一閃一閃；雪花：慢慢往下飄、左右晃
     parts.forEach((q, i) => {
       const t = st.t * q.s;
-      let x = q.x + t * (kind === 'dust' ? 3 : ember ? 4 : 14) + Math.sin(t * 1.7 + q.p) * 6 - camX * 0.15, y = q.y + t * (kind === 'dust' ? -2 : ember ? -16 : 9) + Math.cos(t * 1.3 + q.p) * 3 - camY * 0.15;
+      let x = q.x + t * (kind === 'dust' ? 3 : ember ? 4 : snow ? 5 : 14) + Math.sin(t * 1.7 + q.p) * (snow ? 10 : 6) - camX * 0.15, y = q.y + t * (kind === 'dust' ? -2 : ember ? -16 : snow ? 13 : 9) + Math.cos(t * 1.3 + q.p) * 3 - camY * 0.15;
       x = ((x % VW) + VW) % VW; y = ((y % VH) + VH) % VH;
       ctx.fillStyle = col[i % col.length]; ctx.globalAlpha = kind === 'dust' ? 0.35 + Math.sin(t * 2 + q.p) * 0.25 : ember ? 0.5 + Math.sin(t * 4 + q.p) * 0.4 : 0.9;
+      if (snow) { ctx.globalAlpha = 0.85; ctx.fillRect(x | 0, y | 0, 2, 2); if (i % 3 === 0) ctx.fillRect((x | 0) - 1, (y | 0) + 1, 4, 1); return; }
       ctx.fillRect(x | 0, y | 0, kind === 'dust' ? 1 : 2, 1); if (kind !== 'dust' && Math.sin(t * 3 + q.p) > 0) ctx.fillRect((x | 0) + 1, (y | 0) + 1, 1, 1);
     });
     ctx.globalAlpha = 1;
@@ -654,6 +718,7 @@
   function draw(st, opt) {
     opt = opt || {};
     const M = mapOf(st.map), grid = st.grid, mw = st.mw, mh = st.mh, indoor = !!G.maps[st.map].indoor;
+    const theme = G.maps[st.map].theme; SNOWMAP = theme === 'snow';
     const at = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh ? grid[y][x] : null;
     const camX = Math.round(st.cam.x * K), camY = Math.round(st.cam.y * K), A = v => Math.round(v * K);
     ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, VW, VH);
@@ -703,7 +768,7 @@
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
       let s = it.sh;
-      if (it.e) { const t = it.e.type; if (t === 'boss' && it.e.kind === 'crow') s = [it.ex, it.ey, Math.max(8, Math.round(20 - (it.e.air || 0) * 0.18)), 4]; else if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz' || t === 'salamander' || t === 'magma') s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under)) s = [it.ex, it.ey, 7, 2]; else if (t === 'bee' || t === 'firebat') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost' || t === 'wisp') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
+      if (it.e) { const t = it.e.type; if (t === 'boss' && it.e.kind === 'wolf') s = it.e.under ? null : [it.ex, it.ey, 26, 5]; else if (t === 'boss' && it.e.kind === 'crow') s = [it.ex, it.ey, Math.max(8, Math.round(20 - (it.e.air || 0) * 0.18)), 4]; else if (t === 'boss') s = it.e.kind === 'catfish' ? (['stun', 'fly', 'hop'].includes(it.e.state) ? [it.ex, it.ey, 24, 5] : null) : it.e.vis > 0.2 ? [it.ex, it.ey, 20, 5] : null; else if (t === 'shoot' || t === 'bomb' || t === 'jelly') s = [it.ex, it.ey, 6, 2]; else if (t === 'kappa' || t === 'crab' || t === 'twister' || t === 'hopz' || t === 'salamander' || t === 'magma' || t === 'snowman' || t === 'snowwolf') s = [it.ex, it.ey, 8, 2]; else if (t === 'hopper' || (t === 'mole' && !it.e.under) || t === 'icecrystal') s = [it.ex, it.ey, 7, 2]; else if (t === 'bee' || t === 'firebat' || t === 'icebat') s = [it.ex, it.ey, 4, 1]; else if (it.player || t === 'npc' || t === 'archer') s = [it.ex, it.ey, 7, 2]; else if (t === 'ghost' || t === 'wisp') s = [it.ex, it.ey, 5, 2]; else if (t === 'chest' || t === 'sign') s = [it.ex, it.ey, 9, 2]; else if (t === 'pot') s = [it.ex, it.ey, 7, 2]; else if (t === 'pick') s = [it.ex, it.ey, 3, 1]; }
       if (!s) continue; const im = shadow(s[2], s[3]); ctx.drawImage(im, s[0] - s[2] - camX, s[1] - s[3] - camY);
     }
     // 5. 依前後順序畫
@@ -713,12 +778,18 @@
       if (it.player) { const air = Math.round((st.p.air || 0) * K); if (air) drawCloud(x, y - air + 2, st.t); drawPlayer(st, x, y - air, camX, camY); continue; } // 飛雲履跳起來時：腳下一朵雲
       if (e.flash > 0 && Math.floor(e.flash * 30) % 2) continue;
       drawEnt(st, e, x, y);
+      if (e.ice > 0 && !e.dead) drawFrozen(e, x, y); // 被寒冰珠凍住：包在一塊冰裡
     }
     // 6. 燈籠的光暈、飄落的粒子、定身符的藍光
     ctx.globalCompositeOperation = 'lighter';
     for (let ty = y0 - 1; ty <= y1 + 1; ty++) for (let tx = x0 - 1; tx <= x1 + 1; tx++) {
       if (at(tx, ty) !== 'L') continue; const gx = tx * AT + 15 - camX, gy = ty * AT + 2 - camY, r = 16 + Math.sin(st.t * 3 + tx) * 1.5;
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,150,70,0.35)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
+    }
+    // 障眼法的假石頭：偶爾閃過一道淡淡的紫光（仔細看才看得出來）
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (at(tx, ty) !== 'Q') continue; const ph = (st.t * 0.7 + hash2(tx, ty, 3)) % 1; if (ph > 0.12) continue;
+      const k = Math.sin(ph / 0.12 * Math.PI), X = tx * AT + 12 - camX, Y = ty * AT + 8 - camY; ctx.fillStyle = `rgba(200,150,255,${0.5 * k})`; ctx.fillRect(X - 9, Y - 1, 18, 2); ctx.fillRect(X - 1, Y - 7, 2, 14);
     }
     if (lavaMap) { // 熔岩微微發光（一明一暗），也照亮岸邊一圈
       const pulse = 0.07 + Math.sin(st.t * 2.2) * 0.03;
@@ -731,7 +802,7 @@
       }
     }
     ctx.globalCompositeOperation = 'source-over';
-    particles(st, lavaMap ? 'ember' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
+    particles(st, lavaMap ? 'ember' : theme === 'snow' || theme === 'ice' ? 'snow' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
     if (st.map === 'forest') { // 迷霧竹林：幾團慢慢飄動的白霧
       for (let i = 0; i < 6; i++) {
         const t = st.t * (0.08 + i * 0.013), mx = ((i * 157 + t * 420 - camX * 0.6) % (VW + 240) + VW + 240) % (VW + 240) - 120, my = ((i * 97 + Math.sin(t + i) * 30 - camY * 0.6) % (VH + 160) + VH + 160) % (VH + 160) - 80, r = 90 + (i % 3) * 30;
@@ -758,7 +829,7 @@
         ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
       } if (e.kind === 'leafdart') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(e.vy, e.vx)); ctx.drawImage(S.leafdart, -6, -4); ctx.restore(); break; }
       { const im = e.kind === 'arrow' ? S.arrow[e.vx < 0 ? 0 : 1] : S[e.kind]; put(im, im.width >> 1, im.height >> 1); break; }
-      case 'boss': if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } if (e.kind === 'crow') { drawCrow(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
+      case 'boss': if (e.kind === 'wolf') { drawWolf(st, e, x, y); break; } if (e.kind === 'catfish') { drawCatfish(st, e, x, y); break; } if (e.kind === 'crow') { drawCrow(st, e, x, y); break; } { // 青竹妖：vis 是露出地面的比例（從土裡冒出來／鑽回去時只畫上半截）；出招前抖動
         const im = S.bossBamboo[Math.floor(e.t * 2.4) % 2], h = Math.round(im.height * Math.max(0, Math.min(1, e.vis))), sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0;
         if (e.vis < 1) { ctx.fillStyle = '#5a3c22'; ctx.beginPath(); ctx.ellipse(x, y + 1, 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#7a5634'; ctx.beginPath(); ctx.ellipse(x, y, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
         if (h > 0) ctx.drawImage(im, 0, 0, im.width, h, x - 24 + sh, y + 4 - h, im.width, h);
@@ -793,9 +864,21 @@
       case 'firebat': { const im = S.firebat[Math.floor(e.t * 14) % 2]; put(im, 11, 30); break; }
       case 'wisp': { const im = S.wisp[Math.floor(e.t * 6) % 2]; put(im, 10, im.height + 2 - Math.round(Math.sin(e.t * 4) * 2)); break; }
       case 'magma': { const air = e.jump > 0 ? Math.round(Math.sin((1 - e.jump / 0.4) * Math.PI) * 8) : 0, im = S.magma[air > 2 ? 1 : 0]; put(im, 12, im.height - 1 + air); break; }
+      // 第 4 區的妖怪（雪球兵＝紅鬼弓手、冰蝠＝大黃蜂、雪狼崽＝河童、冰晶怪＝跳跳花）
+      case 'snowman': { const im = S.snowman[e.face < 0 ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
+      case 'icebat': { const im = S.icebat[Math.floor(e.t * 14) % 2]; put(im, 11, 30); break; }
+      case 'snowwolf': { const im = S.snowwolf[e.dash > 0 ? 1 : Math.floor(e.t * 5) % 2], sq = e.wind > 0 ? Math.round(Math.sin(e.t * 60)) : 0; put(im, 12 + sq, im.height - 1 - (e.wind > 0 ? -1 : 0)); break; }
+      case 'icecrystal': { const air = e.jump > 0 ? Math.round(Math.sin((1 - e.jump / 0.4) * Math.PI) * 8) : 0, im = S.icecrystal[air > 2 ? 1 : 0]; put(im, 11, im.height - 1 + air); break; }
       case 'crab': { const im = S.crab[Math.floor(e.t * (e.pause > 0 ? 2 : 7)) % 2]; put(im, 13, im.height - 1); break; }
       case 'jelly': { const im = S.jelly[Math.floor(e.t * 3) % 2]; put(im, 10, im.height + 4 - Math.round(Math.sin(e.t * 3) * 3)); break; }
-      case 'spike': if (e.fire) { // 火柱：地面先出現一圈越來越亮的橘光（預兆），再噴出一道火柱
+      case 'spike': if (e.icy) { // 冰柱：地上的影子越來越大（預兆），冰柱從上面掉下來，砸在地上碎掉
+        if (e.t < 0) break;
+        if (e.t < e.warn) {
+          const k = e.t / e.warn; ctx.fillStyle = `rgba(20,40,90,${0.2 + k * 0.35})`; ctx.beginPath(); ctx.ellipse(x, y - 2, 3 + k * 6, 1.5 + k * 2.4, 0, 0, Math.PI * 2); ctx.fill();
+          if (k > 0.35) { const yy = y - 6 - (1 - k) * 140; ctx.drawImage(S.icicle, x - 5, Math.round(yy) - 24); }
+        } else { const u = e.t - e.warn; if (u < 0.3) { ctx.globalAlpha = 1 - u / 0.3; ctx.drawImage(S.icicle, x - 5, y - 26); ctx.globalAlpha = 1; } const k = Math.min(1, u / 0.4), cols = ['#e8f8ff', '#9ad8f4', '#5ab0e0']; for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, r = 3 + k * 14; ctx.fillStyle = cols[i % 3]; ctx.globalAlpha = 1 - k; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 4 + Math.sin(a) * r * 0.5 - 8 * k + k * k * 10), 3, 2); } ctx.globalAlpha = 1; }
+        break;
+      } if (e.fire) {
         if (e.t < 0) break;
         ctx.globalCompositeOperation = 'lighter';
         if (e.t < e.warn) {
@@ -903,6 +986,33 @@
     for (let i = 0; i < 10; i++) { const a = i * 0.63 + e.t * 2, u = (e.t * 1.6 + i * 0.37) % 1, r = 14 + (i % 3) * 5; ctx.fillStyle = u < 0.4 ? 'rgba(255,230,140,0.8)' : 'rgba(255,120,40,0.7)'; ctx.fillRect(Math.round(x + Math.cos(a) * r * 1.3), Math.round(cy + Math.sin(a) * r * 0.6 - u * 14), 2, 3); }
     ctx.globalCompositeOperation = 'source-over';
   }
+  // 被寒冰珠凍住的妖怪：包在一塊半透明的冰裡
+  function drawFrozen(e, x, y) {
+    const w = 26, h = 28, X = x - 13, Y = y - 27; ctx.fillStyle = 'rgba(150,215,255,0.4)'; ctx.fillRect(X, Y, w, h);
+    ctx.strokeStyle = 'rgba(232,250,255,0.9)'; ctx.lineWidth = 1; ctx.strokeRect(X + 0.5, Y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; for (let k = 0; k < 8; k++) ctx.fillRect(X + 3 + k, Y + 12 - k, 1, 1); ctx.fillRect(X + 3, Y + 3, 3, 1);
+    if (e.ice < 0.6 && Math.floor(e.t * 12) % 2) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(X, Y, w, h); } // 快融化了：一閃一閃
+  }
+  // 霜狼：側面的大狼，依面向左右翻轉；披著冰甲時身上一圈冰藍色的寒氣。
+  //   衝撞的預兆：伏低身體抖動，前方出現一排紅色箭頭；冰甲被火融掉時冒白煙，重新結冰時冰甲慢慢浮現（預兆）
+  function drawWolf(st, e, x, y) {
+    const S = G.spr, R = e.face > 0, sh = e.shake > 0 ? Math.round(Math.sin(e.t * 70) * 1.5) : 0, air = Math.round((e.air || 0) * K);
+    const moving = ['prowl', 'charge'].includes(e.state) && !(e.state === 'charge' && !e.fired), f = moving ? Math.floor(e.t * (e.state === 'charge' ? 12 : 6)) % 2 : 0;
+    const bare = (R ? S.wolfR : S.wolf)[f], arm = (R ? S.wolfAR : S.wolfA)[f], crouch = e.state === 'charge' && !e.fired ? 3 : 0, bx = x - 32 + sh, by = y - 44 - air + crouch;
+    if (e.state === 'charge' && !e.fired && e.dx != null) { // 衝撞的方向：一排閃爍的紅色箭頭
+      ctx.fillStyle = Math.floor(st.t * 12) % 2 ? 'rgba(255,70,50,0.9)' : 'rgba(255,170,120,0.8)';
+      for (let i = 1; i <= 5; i++) { const px = x + e.dx * (20 + i * 14) * K, py = y - 4 + e.dy * (20 + i * 14) * K; ctx.fillRect(Math.round(px) - 2, Math.round(py) - 2, 4, 4); }
+    }
+    if (e.armor && !e.dying) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, by + 26, 0, x, by + 26, 36); g.addColorStop(0, 'rgba(140,210,255,0.28)'); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 36, by - 10, 72, 72); ctx.globalCompositeOperation = 'source-over'; }
+    if (e.dying) ctx.globalAlpha = Math.max(0.2, e.vis);
+    ctx.drawImage(e.armor ? arm : bare, bx, by);
+    if (e.state === 'refreeze' && !e.armor) { ctx.globalAlpha = Math.min(1, e.st / 1.1) * 0.85; ctx.drawImage(arm, bx, by); ctx.globalAlpha = 1; }
+    if (e.dying && Math.floor(e.t * 16) % 2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(bare, bx, by); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.globalAlpha = 1;
+    if (e.state === 'charge' && e.fired) { ctx.fillStyle = 'rgba(235,245,255,0.75)'; for (let i = 0; i < 6; i++) { const u = (e.t * 3 + i / 6) % 1; ctx.fillRect(Math.round(x - e.dx * (16 + u * 26) * K + Math.sin(i * 2.1) * 8), Math.round(y - 3 - e.dy * (16 + u * 26) * K - u * 6), 3, 3); } } // 衝撞時揚起的雪
+    if (e.state === 'stagger' || (e.melt > 0 && !e.armor && e.state !== 'refreeze' && Math.floor(e.t * 3) % 3 === 0)) { ctx.fillStyle = `rgba(235,240,248,${e.state === 'stagger' ? 0.7 : 0.35})`; for (let i = 0; i < 4; i++) { const u = (e.t * 0.9 + i / 4) % 1; ctx.fillRect(Math.round(x - 14 + i * 9 + Math.sin(u * 6 + i) * 3), Math.round(by + 16 - u * 26), 4, 4); } } // 冰甲融化冒出的白煙
+    if (e.state === 'bonk') { ctx.fillStyle = '#ffe066'; for (let i = 0; i < 3; i++) { const a = e.t * 6 + i * 2.1; ctx.fillRect(Math.round(x + (R ? 18 : -18) + Math.cos(a) * 8), Math.round(by + 6 + Math.sin(a) * 3), 2, 2); } } // 撞牆頭昏
+  }
   // 飛雲履：腳下的一朵小白雲
   function drawCloud(x, y, t) {
     for (const [ox, oy, r] of [[0, 0, 7], [-7, 1, 5], [7, 1, 5], [-3, -3, 4], [4, -3, 4]]) { ctx.fillStyle = 'rgba(190,206,236,0.95)'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy + 1, r + 1, r * 0.6 + 1, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -910,6 +1020,12 @@
   function drawFx(e, x, y) {
     const k = e.t / 0.45;
     if (e.kind === 'steam') { ctx.fillStyle = `rgba(235,235,240,${0.8 * (1 - k)})`; for (let i = 0; i < 7; i++) { const a = i * 0.9, r = 3 + k * 10, s = Math.round(5 + k * 4); ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y - k * 22 - (i % 3) * 4 - s / 2), s, s); } return; }
+    if (e.kind === 'mirror') { // 照妖鏡：一圈金白色的光往外擴散
+      const r = 8 + e.t / 0.45 * 90; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,236,170,${0.9 * (1 - k)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(200,160,255,${0.6 * (1 - k)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; return;
+    }
+    if (e.kind === 'frost') { ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (let i = 0; i < 6; i++) { const a = i * 1.05, r = 2 + k * 9; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6), 2, 2); } return; } // 水面結冰時冒出的冰花
+    if (e.kind === 'icebreak') { const cols = ['#e8f8ff', '#9ad8f4', '#5ab0e0']; for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = 3 + k * (12 + (i % 3) * 4); ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6 - 6 * k + k * k * 18), 3, 2); } return; } // 冰塊、冰甲碎掉
     if (e.kind === 'puff') { ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, r = 4 + k * 14, s = Math.max(1, 7 - k * 6) | 0; ctx.fillRect(Math.round(x + Math.cos(a) * r - s / 2), Math.round(y + Math.sin(a) * r - s / 2 - k * 9), s, s); } }
     else if (e.kind === 'shard') { // 罐子碎片：藍白色的碎片往外噴，再往下掉
       const cols = ['#3a72c8', '#e8eef8', '#2a4c90', '#7aa4e0'];

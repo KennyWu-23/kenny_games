@@ -140,6 +140,10 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('l', { lava: true });                     // 熔岩：主角走得進去，但會被燙傷、送回剛才站的地方；妖怪不會走進去
   t('K', { solid: true, shot: true });        // 燒焦的枯樹（赤焰谷）
   t('z', { solid: true, shot: true, burn: true }); // 木柵：用火葫蘆燒得掉
+  t('i', { ice: true });                      // 冰面：走得上去，但會滑（寒冰珠把水凍住也會變成冰面）
+  t('I', { solid: true, shot: true, burn: true }); // 冰塊：用火葫蘆融得掉
+  t('E', { solid: true, shot: true });        // 積雪的松樹（寒霜嶺）
+  t('Q', { solid: true, shot: true, fake: true }); // 障眼法變出來的假石頭：用照妖鏡一照就消失
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -814,6 +818,105 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     for (const [x, y] of [[18, 20], [36, 22], [27, 24]]) a.px(x, y, EMB[2]);
     return a.outline(0.3).canvas();
   })();
+
+  // ═══════ 第 4 區：寒霜嶺／冰晶宮 ═══════
+  const SNW = ramp('#e4ecf6', 5, 0.24), ICE = ramp('#7ccaf0', 6, 0.5), ICD = ramp('#3a7ab8', 5, 0.4);
+  const crystal = (a, x, base, h, w, R) => { // 一根往上尖的冰晶：左半亮、右半暗，中線一道白光
+    for (let j = 0; j < h; j++) { const half = w / 2 * Math.min(1, (h - j) / (h * 0.55)); for (let i = -Math.ceil(half); i <= Math.ceil(half); i++) { if (Math.abs(i + 0.5) > half + 0.2) continue; a.px(x + i, base - j, i === 0 && j > 1 ? R[R.length - 1] : R[i < 0 ? 3 : 1]); } }
+  };
+  // 雪球兵 24x28（[0] 面向左、[1] 面向右）：兩顆雪球疊成的身體，頭戴斗笠、圍紅圍巾，樹枝手抓著雪球
+  const snowman = (() => {
+    const a = new Art(24, 28);
+    a.ball(13, 20, 8.5, 7, SNW, { lift: 0.05 });
+    for (const y of [17, 21]) a.rect(12, y, 2, 2, rgb('#2a2a3a'));                       // 鈕扣（煤炭）
+    a.ball(13, 10, 6.5, 5.8, SNW, { lift: 0.14 });
+    a.rect(7, 14, 13, 2, C.red[2]); a.rect(7, 14, 13, 1, C.red[3]); a.rect(16, 15, 3, 4, C.red[1]); // 圍巾
+    for (const ex of [10, 14]) a.rect(ex, 9, 2, 2, rgb('#1a1424'));
+    for (let i = 0; i < 4; i++) a.px(9 - i, 11, rgb(i < 2 ? '#ff8a2a' : '#e8601a'));      // 紅蘿蔔鼻子（朝左）
+    for (let j = 0; j < 5; j++) for (let i = -(2 + j * 1.6); i <= 2 + j * 1.6; i++) a.px(13 + i, 1 + j, pick(C.paper, 0.75 - j * 0.1 - (i > 0 ? 0.15 : 0), i, j)); // 斗笠
+    a.line(6, 16, 2, 12, C.wood[1]); a.line(3, 13, 1, 11, C.wood[1]);                      // 樹枝手
+    a.ball(2.5, 10, 2.4, 2.4, SNW, { lift: 0.2 });
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.snowman = [snowman, flip(snowman)];
+  G.spr.snowball = (() => { const a = new Art(10, 10); a.ball(5, 5, 3.6, 3.6, SNW, { lift: 0.2 }); a.px(4, 3, rgb('#ffffff')); return a.outline(0.4).canvas(); })();
+  // 冰蝠 22x16（兩格：翅膀上下拍）：深藍身體、淺藍翅膜、頭上兩根小冰角
+  const IB = ramp('#2e3a6a', 5, 0.36), IW = ramp('#8ad0f0', 5, 0.4);
+  G.spr.icebat = [0, 1].map(f => {
+    const a = new Art(22, 16);
+    for (const s of [-1, 1]) for (let t = 0; t < 9; t++) { const x = 11 + s * (3 + t), top = f ? 7 + Math.round(t * 0.5) : 6 - Math.round(t * 0.55), bot = top + 4 - Math.round(Math.abs(Math.sin(t * 1.1)) * 2); for (let y = top; y <= bot; y++) a.px(x, y, y === top ? IW[4] : pick(IW, 0.65 - (y - top) * 0.1, x, y)); }
+    a.ball(11, 9, 4, 4, IB, { lift: 0.1 });
+    for (const s of [-1, 1]) { a.px(11 + s * 2, 4, ICE[4]); a.px(11 + s * 2, 3, ICE[5]); a.px(11 + s * 2, 5, ICE[3]); }
+    a.px(9, 8, rgb('#bff4ff')); a.px(13, 8, rgb('#bff4ff')); a.px(10, 11, rgb('#f4f0e0')); a.px(12, 11, rgb('#f4f0e0'));
+    return a.outline(0.3).canvas();
+  });
+  // 雪狼崽 24x22（[0][1] 走路兩格；衝刺時用 [1]）：白毛小狼，正面，冰藍色的眼睛
+  const WF = ramp('#d4dcea', 6, 0.36), WD = ramp('#7a86a8', 4, 0.3);
+  G.spr.snowwolf = [0, 1].map(f => {
+    const a = new Art(24, 22);
+    for (const [x, up] of [[7, f], [15, 1 - f]]) a.rect(x, 17 + (up ? -1 : 0), 3, 4 + (up ? 1 : 0), WF[1]);
+    a.ball(12, 15, 7.5, 5, WF, { lift: 0.04 });
+    for (const s of [-1, 1]) for (let j = 0; j < 5; j++) for (let i = 0; i <= 2 - j * 0.45; i++) a.px(12 + s * (5 - i), 1 + j, j < 2 ? WD[2] : WF[2]); // 尖耳朵
+    a.ball(12, 9, 7, 5.8, WF, { lift: 0.14 });
+    a.ball(12, 12, 3.2, 2.2, ramp('#f4f8ff', 3, 0.15), { lift: 0.1 }); a.rect(11, 11, 2, 1, rgb('#1a1424'));
+    for (const ex of [8, 15]) { a.rect(ex, 8, 2, 2, rgb('#3ad8ff')); a.px(ex, 8, rgb('#e8ffff')); }
+    for (const x of [9, 12, 15]) a.px(x, 5, WD[1]);                                         // 額頭的深色條紋
+    return a.outline(0.3).canvas();
+  });
+  // 冰晶怪 22x24（[0] 蹲著、[1] 跳起來）：雪堆上長出一叢冰晶，中間那根上有一張臉
+  G.spr.icecrystal = [0, 1].map(f => {
+    const a = new Art(22, 24), sp = f ? 1 : 0;
+    a.ball(11, 21, 9, 3, SNW, { lift: 0.1 });
+    crystal(a, 5 - sp, 21, 9 + sp, 5, ICE); crystal(a, 17 + sp, 21, 10 + sp, 5, ICE); crystal(a, 11, 21, 17 + sp * 2, 9, ICE);
+    for (const ex of [9, 12]) a.rect(ex, 13 - sp, 2, 2, rgb('#16264a'));
+    if (f) a.rect(9, 17 - sp, 5, 1, rgb('#16264a'));
+    return a.outline(0.3).canvas();
+  });
+  // 寒冰珠射出的寒氣、冰晶怪和霜狼吐的冰碴（都是冰藍色的小珠）
+  G.spr.iceShot = orbShot(ramp('#6ac0f0', 5, 0.5), '#ffffff'); G.spr.iceShard = G.spr.iceShot;
+  // 從天花板掉下來的冰柱 10x24
+  G.spr.icicle = (() => { const a = new Art(10, 24); for (let j = 0; j < 22; j++) { const half = 4 * (1 - j / 22); for (let i = -4; i <= 4; i++) if (Math.abs(i + 0.5) <= half + 0.3) a.px(5 + i, j, i === 0 ? rgb('#ffffff') : ICE[i < 0 ? 4 : 2]); } return a.outline(0.4).canvas(); })();
+  // 道具圖示 16x16：寒冰珠（藍色寶珠裡一朵雪花）、照妖鏡（青銅圓鏡，鏡面發亮）
+  G.spr.itemIce = (() => {
+    const a = new Art(16, 16); a.ball(8, 8, 6.2, 6.2, ramp('#4aa8e8', 5, 0.5), { lift: 0.12 });
+    const W = rgb('#ffffff'); for (let k = -3; k <= 3; k++) { a.px(8 + k, 8, W); a.px(8, 8 + k, W); if (Math.abs(k) < 3) { a.px(8 + k, 8 + k, rgb('#d8f4ff')); a.px(8 + k, 8 - k, rgb('#d8f4ff')); } }
+    a.px(5, 4, W); return a.outline(0.3).canvas();
+  })();
+  G.spr.itemMirror = (() => {
+    const a = new Art(16, 16), BR = ramp('#b8862e', 5, 0.42);
+    a.rect(7, 12, 3, 4, C.wood[2]); a.rect(7, 12, 1, 4, C.wood[3]);
+    a.ball(8, 7, 6.5, 6.5, BR, { lift: 0.1 }); a.ball(8, 7, 4.4, 4.4, ramp('#bfe6ff', 4, 0.35), { lift: 0.25 });
+    a.px(6, 5, rgb('#ffffff')); a.px(7, 4, rgb('#ffffff')); a.px(5, 6, rgb('#ffffff'));
+    return a.outline(0.3).canvas();
+  })();
+  // 第 4 隻魔王：霜狼 64x46（側面朝左，兩格：走路）——銀藍色的大狼，背上深藍色的斑紋，冰藍色的眼睛
+  //   wolfA：披著冰甲（背上一排冰晶、頭上冰盔、肩膀冰片）；wolf：冰甲被融掉、露出毛皮
+  const WL = ramp('#aab8d0', 6, 0.42), WS = ramp('#3a4a72', 4, 0.3), WB = ramp('#e8eef8', 4, 0.2);
+  const wolfBody = (f, armor) => {
+    const a = new Art(64, 46), lg = [[19, f], [26, 1 - f], [44, 1 - f], [51, f]];
+    for (const [x, fw] of lg.slice(1).concat([lg[0]])) { const sw = (fw ? 1 : -1) * 2; a.line(x, 30, x + sw, 42, WL[1]); a.line(x + 1, 30, x + 1 + sw, 42, WL[2]); a.line(x + 2, 30, x + 2 + sw, 42, WL[1]); a.rect(x - 1 + sw, 42, 4, 2, WS[1]); }
+    for (let t = 0; t < 14; t++) { const x = 52 + t * 0.8, y = 22 - Math.sin(t / 13 * 2.4) * 8 + (f ? 1 : 0); a.ball(x, y, 3.4 - t * 0.12, 3, WL, { lift: 0.08 }); } // 蓬鬆的尾巴
+    a.ball(38, 25, 17, 9.5, WL, { lift: 0.02 });                              // 身體
+    a.ball(37, 30, 12, 4, WB, { lift: 0.1, clip: (x, y) => y > 29 });         // 肚子
+    for (const x of [33, 40, 47]) for (let j = 0; j < 6; j++) a.px(x - j * 0.4, 17 + j, WS[2]); // 斑紋
+    a.ball(22, 23, 10, 11, WL, { lift: 0.08, noise: 0.1, seed: 7 });         // 胸口的鬃毛
+    a.ball(13, 16, 8.5, 7, WL, { lift: 0.14 });                              // 頭
+    a.slab(2, 17, 10, 5, WL, { lift: 0.1 }); a.rect(2, 21, 9, 2, WB[1]); a.rect(1, 17, 2, 2, rgb('#1a1424')); // 長嘴、鼻頭
+    for (let x = 3; x < 10; x += 2) a.px(x, 23, rgb('#ffffff'));                // 牙
+    for (const [x0, w] of [[11, 4], [17, 4]]) for (let j = 0; j < 6; j++) for (let i = 0; i < w - j * 0.6; i++) a.px(x0 + i + j * 0.3, 10 - j, j < 2 ? WL[2] : WS[1]); // 耳朵
+    a.rect(9, 13, 4, 2, rgb('#40e0ff')); a.px(9, 13, rgb('#e8ffff')); a.rect(9, 12, 5, 1, WS[1]); // 眼睛、眉
+    if (armor) { // 冰甲
+      for (let i = 0; i < 7; i++) crystal(a, 26 + i * 4.2, 17 - Math.round(Math.sin(i / 6 * Math.PI) * 2), 7 + (i % 2) * 4, 5, ICE);
+      a.ball(14, 12, 7.5, 4.5, ICE, { lift: 0.16, clip: (x, y) => y < 14 }); crystal(a, 15, 9, 6, 4, ICE); // 冰盔
+      a.ball(22, 23, 7, 6, ICE, { lift: 0.05, clip: (x, y) => (x + y) % 5 !== 0 });                       // 肩上的冰片
+      for (let k = 0; k < 6; k++) a.px(18 + k, 20 + (k & 1), rgb('#ffffff'));
+    }
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.wolf = [0, 1].map(f => wolfBody(f, false)); G.spr.wolfA = [0, 1].map(f => wolfBody(f, true));
+  G.spr.wolfR = G.spr.wolf.map(flip); G.spr.wolfAR = G.spr.wolfA.map(flip); // 朝右
 
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {

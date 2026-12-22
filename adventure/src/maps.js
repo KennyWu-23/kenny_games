@@ -310,6 +310,8 @@
         m.put(22, 20, 'j');                                                         // 對岸的機關柱
         m.scatter('o', 16, 1301).scatter('K', 22, 1302);
         m.rect(12, 25, 3, 3, '.');                                                  // 湖中的小島（最後才放，免得長出枯樹）
+        // 往西到寒霜嶺：一道兩格寬的熔岩溝擋在路口，要有飛雲履才跳得過去
+        m.rect(1, 9, 3, 8, 'l').rect(4, 12, 3, 2, '_').rect(0, 12, 2, 2, '_');
         return m;
       },
       switches: [{ x: 22, y: 20, set: [[23, 21, '='], [24, 21, '='], [25, 21, '='], [23, 22, '='], [24, 22, '='], [25, 22, '=']], msg: '熔岩河上架起了一座橋！' }],
@@ -319,13 +321,15 @@
         // 東半邊
         { type: 'salamander', x: 31, y: 13 }, { type: 'firebat', x: 35, y: 24 }, { type: 'magma', x: 29, y: 25 }, { type: 'turret', x: 36, y: 10 },
         // 西半邊
-        { type: 'wisp', x: 9, y: 14 }, { type: 'wisp', x: 18, y: 6 }, { type: 'magma', x: 13, y: 18 }, { type: 'magma', x: 3, y: 12 },
+        { type: 'wisp', x: 9, y: 14 }, { type: 'wisp', x: 18, y: 6 }, { type: 'magma', x: 13, y: 18 }, { type: 'magma', x: 8, y: 16 },
+        { type: 'sign', x: 6, y: 11, text: ['【往西：寒霜嶺】', '熔岩溝的對面就是上山的路。', '要是能一躍而過就好了……'] },
         { type: 'salamander', x: 19, y: 18 }, { type: 'salamander', x: 9, y: 4 }, { type: 'firebat', x: 15, y: 4 }, { type: 'firebat', x: 20, y: 25 },
         { type: 'chest', id: 'c_valley_heart', item: 'heart', x: 13, y: 26 },
         { type: 'chest', id: 'c_valley_gold', item: 'money', amount: 200, x: 37, y: 3 }
       ],
       exits: [
         { x: 39, y: 21, w: 1, h: 2, to: 'river', tx: 1, ty: 21, dir: 3 },
+        { x: 0, y: 12, w: 1, h: 2, to: 'frost', tx: 38, ty: 12, dir: 2 },
         { x: 5, y: 4, w: 1, h: 1, to: 'lavacave', tx: 30, ty: 32, dir: 1, tile: 'S' }
       ]
     },
@@ -402,6 +406,113 @@
         R(1, 0, 2, 9, { type: 'pot' }), R(1, 0, 17, 9, { type: 'pot' }), R(1, 0, 6, 2, { type: 'pot' }), R(1, 0, 13, 2, { type: 'pot' })
       ],
       exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'valley', tx: 5, ty: 5, dir: 0 }]
+    },
+
+    // ── 第 4 區：寒霜嶺（赤焰谷往西，跳過熔岩溝）──
+    // 中間是一大片結冰的湖（會滑）；北邊一道山崖，缺口被大冰塊堵住，要用火葫蘆融掉才到得了冰晶宮
+    // 西南的池塘中間有小島（要用寒冰珠把水凍成冰路）；東南那圈石頭是障眼法，要用照妖鏡照開
+    frost: {
+      name: '寒霜嶺', theme: 'snow',
+      build() {
+        const m = M(40, 30, '.').frame('#');
+        m.rect(26, 12, 14, 2, '_');                                                 // 東邊入口的路
+        m.rect(12, 9, 14, 10, 'i');                                                 // 結冰的湖
+        for (const [x, y] of [[15, 12], [22, 11], [19, 15], [24, 17], [14, 17]]) m.put(x, y, 'o'); // 湖面上凍住的石頭
+        m.rect(1, 6, 38, 2, '#').rect(18, 6, 2, 2, 'I');                            // 北邊的山崖；缺口被冰塊堵住
+        m.rect(18, 3, 2, 3, '_').rect(18, 8, 2, 1, '_');                            // 往冰晶宮的路
+        m.rect(17, 1, 5, 1, 'o').put(17, 2, 'o').put(18, 2, 'o').put(20, 2, 'o').put(21, 2, 'o').put(19, 2, 'S'); // 冰晶宮的入口
+        m.rect(2, 19, 10, 8, '~');                                                  // 西南的池塘
+        m.rect(30, 20, 7, 6, 'o').put(33, 25, 'Q');                                 // 東南：一圈石頭（下面中間那顆是假的）
+        m.scatter('E', 30, 1401).scatter('o', 8, 1402);
+        m.rect(5, 21, 3, 3, '.').rect(4, 17, 5, 2, '_').rect(31, 21, 5, 4, '.').rect(30, 26, 7, 2, '.'); // 池塘中的小島、池邊的空地、石圈裡面和前面（最後才放，免得長出樹）
+        return m;
+      },
+      ents: [
+        { type: 'sign', x: 35, y: 11, text: ['【寒霜嶺】', '湖面結了冰，走上去會一直滑。想停下來，要提早放開方向鍵。', '北邊山崖底下有一座冰晶宮。'] },
+        { type: 'sign', x: 21, y: 8, text: ['山崖的缺口被大冰塊堵住了。', '冰塊……用火烤得化嗎？'] },
+        { type: 'sign', x: 3, y: 17, text: ['池塘中間的小島上好像有東西。', '水這麼冷，要是能整片凍起來就好了……'] },
+        { type: 'sign', x: 31, y: 27, text: ['這圈石頭排得好整齊……', '像是有人故意擺在這裡的。'] },
+        { type: 'snowman', x: 9, y: 13 }, { type: 'snowman', x: 30, y: 16 }, { type: 'snowman', x: 22, y: 24 },
+        { type: 'icebat', x: 30, y: 4 }, { type: 'icebat', x: 8, y: 3 }, { type: 'icebat', x: 19, y: 13 },
+        { type: 'snowwolf', x: 14, y: 22 }, { type: 'snowwolf', x: 34, y: 9 }, { type: 'snowwolf', x: 26, y: 26 },
+        { type: 'icecrystal', x: 5, y: 10 }, { type: 'icecrystal', x: 37, y: 18 }, { type: 'icecrystal', x: 11, y: 4 },
+        { type: 'chest', id: 'c_frost_gold', item: 'money', amount: 300, x: 6, y: 22 },
+        { type: 'chest', id: 'c_frost_heart', item: 'heart', x: 33, y: 22 }
+      ],
+      exits: [
+        { x: 39, y: 12, w: 1, h: 2, to: 'valley', tx: 1, ty: 12, dir: 3 },
+        { x: 19, y: 2, w: 1, h: 1, to: 'icepalace', tx: 30, ty: 32, dir: 1, tile: 'S' }
+      ]
+    },
+
+    // ── 第 4 座迷宮：冰晶宮（3x3 的房間格，9 間全用）──
+    //   (0,0) 大鑰匙房   (1,0) 魔王房（霜狼）    (2,0) 寶物房（寒冰珠）
+    //   (0,1) 西廂（往北被冷水溝擋住）  (1,1) 中央大廳  (2,1) 東廂
+    //   (0,2) 滑冰房     (1,2) 入口             (2,2) 冰牆房
+    // 流程：入口西邊的滑冰房清房得小鑰匙①；東邊的冰牆房用火葫蘆融掉冰牆，拿牆後的小鑰匙②
+    //       → 大廳東邊的鎖門 → 寶物房拿寒冰珠 → 大廳西邊的鎖門 → 用寒冰珠把水溝凍成冰路 → 拿大鑰匙 → 大廳北邊的魔王大門
+    icepalace: {
+      name: '冰晶宮', indoor: true, dungeon: true, theme: 'ice',
+      build() {
+        const m = Dungeon(3, 3);
+        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right');
+        m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
+        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        // 入口：上樓的樓梯、兩片冰面
+        m.at(1, 2, 10, 10, 'u').box(1, 2, 3, 3, 4, 3, 'i').box(1, 2, 13, 3, 4, 3, 'i');
+        // 滑冰房：整片冰面，中間幾根冰柱
+        m.box(0, 2, 2, 3, 16, 7, 'i'); for (const [x, y] of [[5, 5], [14, 7], [9, 8]]) m.at(0, 2, x, y, 'w');
+        // 冰牆房：一整排冰塊把房間隔成兩半
+        m.box(2, 2, 12, 2, 1, 9, 'I'); m.box(2, 2, 3, 4, 6, 4, 'i');
+        // 中央大廳：大門兩側的燈籠、中間一片冰面
+        m.at(1, 1, 7, 3, 'L').at(1, 1, 12, 3, 'L').box(1, 1, 5, 5, 10, 4, 'i');
+        // 西廂：一條冷水溝橫過房間，擋住往北的路
+        m.box(0, 1, 1, 3, 18, 2, '~');
+        // 東廂：中間一條冰面
+        m.box(2, 1, 2, 6, 16, 2, 'i');
+        // 寶物房、大鑰匙房：四根柱子、冰面
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) { m.at(2, 0, x, y, 'w'); m.at(0, 0, x, y, 'w'); }
+        m.box(0, 0, 6, 4, 8, 5, 'i');
+        // 魔王房：中間一大片冰面、四根柱子；進門後柵門關上
+        m.box(1, 0, 5, 4, 10, 5, 'i');
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(1, 0, x, y, 'w');
+        m.at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
+        return m;
+      },
+      ents: [
+        // 入口
+        R(1, 2, 5, 8, { type: 'sign', text: ['【冰晶宮】', '地上的冰面會滑，小心別滑進妖怪堆裡。', '怕冷的妖怪怕火，怕熱的妖怪怕冰。'] }),
+        R(1, 2, 3, 9, { type: 'pot' }), R(1, 2, 16, 9, { type: 'pot' }),
+        // 滑冰房：清房後出現寶箱（小鑰匙①）
+        R(0, 2, 4, 3, { type: 'snowwolf' }), R(0, 2, 15, 4, { type: 'snowwolf' }), R(0, 2, 10, 6, { type: 'icebat' }),
+        R(0, 2, 10, 2, { type: 'chest', id: 'c_ice_k1', item: 'key', clear: true }),
+        // 冰牆房：冰牆後面的寶箱（小鑰匙②）
+        R(2, 2, 6, 3, { type: 'icecrystal' }), R(2, 2, 4, 9, { type: 'snowwolf' }), R(2, 2, 9, 7, { type: 'icecrystal' }),
+        R(2, 2, 16, 6, { type: 'chest', id: 'c_ice_k2', item: 'key' }),
+        R(2, 2, 2, 9, { type: 'sign', text: ['冰牆的後面好像有寶箱。', '這麼厚的冰，刀棍是劈不開的……'] }),
+        // 中央大廳
+        R(1, 1, 3, 7, { type: 'icecrystal' }), R(1, 1, 16, 7, { type: 'icecrystal' }),
+        R(1, 1, 5, 10, { type: 'sign', text: ['北邊大門的深處住著霜狼。牠披著一身冰甲，刀棍都打不進去。', '火的熱氣，說不定融得掉冰甲……'] }),
+        // 東廂
+        R(2, 1, 5, 3, { type: 'snowman' }), R(2, 1, 15, 9, { type: 'snowman' }), R(2, 1, 10, 7, { type: 'icebat' }),
+        R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 寶物房：清房後出現寶箱（寒冰珠）
+        R(2, 0, 9, 3, { type: 'snowman' }), R(2, 0, 3, 6, { type: 'snowwolf' }), R(2, 0, 16, 6, { type: 'snowwolf' }), R(2, 0, 9, 9, { type: 'icecrystal' }),
+        R(2, 0, 9, 6, { type: 'chest', id: 'c_ice_orb', item: 'ice', clear: true }),
+        // 西廂
+        R(0, 1, 4, 9, { type: 'snowman' }), R(0, 1, 14, 8, { type: 'icebat' }),
+        R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 9, { type: 'pot' }),
+        R(0, 1, 12, 6, { type: 'sign', text: ['冷水溝擋住了往北的路。', '水要是凍成冰，就走得過去了。'] }),
+        // 大鑰匙房：清房後出現寶箱（大鑰匙）
+        R(0, 0, 3, 3, { type: 'icebat' }), R(0, 0, 16, 3, { type: 'icebat' }), R(0, 0, 9, 9, { type: 'snowwolf' }), R(0, 0, 4, 9, { type: 'icecrystal' }),
+        R(0, 0, 10, 3, { type: 'chest', id: 'c_ice_bk', item: 'bigkey', clear: true }),
+        // 魔王房：霜狼；打倒後掉蟠桃，出現寶箱（照妖鏡）。四個藍罐可以補法力
+        R(1, 0, 10, 5, { type: 'boss', kind: 'wolf', name: '霜狼' }),
+        R(1, 0, 10, 2, { type: 'chest', id: 'c_ice_mirror', item: 'mirror', clear: true }),
+        R(1, 0, 2, 9, { type: 'pot' }), R(1, 0, 17, 9, { type: 'pot' }), R(1, 0, 2, 2, { type: 'pot' }), R(1, 0, 17, 2, { type: 'pot' })
+      ],
+      exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'frost', tx: 19, ty: 3, dir: 0 }]
     }
   };
 })();
