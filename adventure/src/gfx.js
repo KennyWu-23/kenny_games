@@ -148,6 +148,12 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   t('V', { solid: true, shot: true });        // 點著的燭台：在黑暗的地方照亮四周
   t('M', { solid: true, shot: true });        // 陰氣：一團黑霧擋住去路，用長明燈的強光驅散
   t('Z', { solid: true, shot: true });        // 墓門的石板：點亮兩旁的燭台才會打開
+  t('y', { quick: true });                    // 流沙：走得進去，但會被往中間拉；陷到深處會被吞下去（越深越快）
+  t('O', { quick: true, mirage: true });      // 海市蜃樓的綠洲：看起來是一池水，其實底下是流沙（照妖鏡一照就現形）
+  t('A', { solid: true, shot: true });        // 沙堆：擋住去路，用芭蕉扇的風吹得開
+  t('C', { solid: true, shot: true });        // 仙人掌（蜃氣沙漠）
+  t('x', { solid: true, shot: true });        // 斷掉的石柱（沙漠裡的古城遺跡）
+  t('d');                                     // 迷宮裡的沙地（流沙古城）
 })();
 
 // ───────────── 角色（Q 版，三頭身） ─────────────
@@ -1061,6 +1067,166 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   };
   G.spr.general = [0, 1].map(f => general(f, false)); G.spr.generalUp = general(0, true);
   G.spr.generalR = G.spr.general.map(flip); G.spr.generalUpR = flip(G.spr.generalUp);
+
+  // ═══════ 第 6 區：蜃氣沙漠／流沙古城 ═══════
+  const SND = ramp('#d8b070', 5, 0.34), SCO = ramp('#b8643a', 5, 0.42), SST = ramp('#c8a070', 5, 0.36);
+  // 沙蟲 22x28（[0] 閉嘴、[1] 張開一圈尖牙的圓嘴）：淡褐色、一節一節的長蟲，從沙堆裡鑽出上半身
+  G.spr.sandworm = [0, 1].map(f => {
+    const a = new Art(22, 28), WM = ramp('#c8946a', 5, 0.42);
+    for (let y = 22; y <= 27; y++) for (let x = 1; x <= 20; x++) { const u = (x + 0.5 - 11) / 10, v = (y + 0.5 - 25) / 3; if (u * u + v * v <= 1) a.px(x, y, pick(SND, 0.72 - v * 0.3, x, y)); } // 沙堆
+    for (let i = 0; i < 4; i++) { const cy = 21 - i * 4, sw = Math.round(Math.sin(i * 0.9 + f)); a.ball(11 + sw, cy, 5 - i * 0.2, 3.2, WM, { lift: 0.06 + i * 0.03 }); a.rect(7 + sw, cy + 2, 8, 1, WM[1]); } // 一節一節的身體
+    const hx = 11 + Math.round(Math.sin(3.6 + f)), hy = 6;
+    a.ball(hx, hy, 6, 5, WM, { lift: 0.14 });
+    if (f) { a.ball(hx, hy, 4, 3.4, [rgb('#3a0c14'), rgb('#5a1420')]); for (let k = 0; k < 8; k++) { const ang = k * 0.785; a.px(hx + Math.cos(ang) * 3.4, hy + Math.sin(ang) * 2.8, rgb('#f4f0e0')); } }
+    else { a.rect(hx - 3, hy, 6, 1, rgb('#3a0c14')); a.px(hx - 1, hy + 1, rgb('#f4f0e0')); a.px(hx + 1, hy + 1, rgb('#f4f0e0')); }
+    return a.outline(0.3).canvas();
+  });
+  // 沙蠍 28x22（朝左；[0][1] 走路、[2] 舉起尾巴準備刺；右邊用 flip）：紅褐色的甲殼、兩隻大螯擋在前面
+  const scorp = (f, raise) => {
+    const a = new Art(28, 22), K2 = rgb('#3a1a14');
+    for (let i = 0; i < 4; i++) { const lx = 9 + i * 4, s = (i + f) % 2 ? 1 : -1; a.line(lx, 15, lx - 2 + s, 20, SCO[1]); a.line(lx + 1, 15, lx - 1 + s, 20, SCO[0]); } // 腳
+    const pts = raise ? [[23, 12], [26, 7], [25, 2], [20, 0], [16, 2]] : [[23, 12], [26, 8], [25, 4], [21, 2], [18, 4]]; // 尾巴：從身體後端往上彎，尾針朝前
+    for (let i = 0; i < pts.length - 1; i++) { a.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], SCO[2]); a.line(pts[i][0] + 1, pts[i][1] + 1, pts[i + 1][0] + 1, pts[i + 1][1] + 1, SCO[1]); }
+    for (const [x, y] of pts.slice(1, -1)) a.ball(x, y, 1.6, 1.6, SCO, { lift: 0.1 });
+    const [sx, sy] = pts[pts.length - 1]; a.px(sx - 1, sy + 1, rgb('#f4e8c0')); a.px(sx - 2, sy + 2, rgb('#f4e8c0')); a.px(sx, sy + 1, rgb(raise ? '#ff5030' : '#a86a3a')); // 尾針
+    a.ball(16, 14, 8, 4.5, SCO, { lift: 0.08 }); for (const x of [12, 15, 18, 21]) for (let y = 10; y <= 18; y++) if (a.has(x, y)) a.px(x, y, SCO[1]); // 一節一節的身體
+    a.ball(7, 14, 4.5, 3.8, SCO, { lift: 0.12 }); a.px(5, 12, rgb('#ffd040')); a.px(7, 12, rgb('#ffd040'));                   // 頭、小眼睛
+    for (const cy of [10, 18]) { a.line(5, cy < 14 ? 12 : 16, 2, cy, SCO[2]); a.ball(2.5, cy, 2.8, 2.2, SCO, { lift: 0.18 }); a.px(0, cy, K2); } // 兩隻大螯
+    return a.outline(0.3).canvas();
+  };
+  G.spr.scorpion = [scorp(0, false), scorp(1, false), scorp(0, true)]; G.spr.scorpionR = G.spr.scorpion.map(flip);
+  // 被芭蕉扇吹翻、肚子朝天的沙蠍 28x18
+  G.spr.scorpionFlip = (() => {
+    const a = new Art(28, 18), BL = ramp('#e0b080', 4, 0.3);
+    for (let i = 0; i < 4; i++) { const lx = 9 + i * 4; a.line(lx, 9, lx - 2 + (i & 1) * 3, 2, SCO[1]); }
+    a.ball(15, 11, 9, 4.5, BL, { lift: 0.1 }); for (const x of [11, 14, 17, 20]) for (let y = 7; y <= 15; y++) if (a.has(x, y)) a.px(x, y, BL[1]);
+    a.ball(5, 12, 3.6, 3, SCO, { lift: 0.1 }); a.line(23, 12, 27, 14, SCO[2]); a.line(27, 14, 27, 10, SCO[2]);
+    return a.outline(0.3).canvas();
+  })();
+  // 禿鷲 30x20（兩格：翅膀上揚／下壓）：褐色的大翅膀、白色頸毛、粉紅色的禿頭、黃色鉤嘴
+  G.spr.vulture = [0, 1].map(f => {
+    const a = new Art(30, 20), VB = ramp('#6a4a34', 5, 0.4), HD = ramp('#e0a090', 4, 0.32);
+    for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const x = 15 + s * (3 + i), y0 = Math.round(f ? 8 + i * 0.5 : 9 - i * 0.55), h = Math.max(2, Math.round(6 - i * 0.35)); for (let j = 0; j < h; j++) a.px(x, y0 + j, pick(VB, 0.62 - j / h * 0.4 - i / 30, x, j)); if (i > 7 && i % 2 === 0) a.px(x, y0 + h, VB[0]); }
+    a.ball(15, 11, 4.5, 5.5, VB, { lift: 0.08 }); a.rect(12, 8, 7, 2, rgb('#f0e8e0'));
+    a.ball(15, 5, 3, 3, HD, { lift: 0.12 }); a.px(14, 4, rgb('#1a1020')); a.px(16, 4, rgb('#1a1020')); a.rect(14, 7, 3, 2, rgb('#e8c040')); a.px(15, 9, rgb('#a88020'));
+    a.rect(12, 16, 2, 2, rgb('#e8c040')); a.rect(16, 16, 2, 2, rgb('#e8c040'));
+    return a.outline(0.3).canvas();
+  });
+  // 蜃影 22x30（兩格：飄動）：沙漠熱氣化成的精怪——披著尖頂紗帽的半透明身影，帽子底下黑漆漆的，只看得到一對發光的眼睛；衣襬越往下越淡、散成熱氣
+  G.spr.mirage = [0, 1].map(f => {
+    const a = new Art(22, 30), VL = ramp('#d890c0', 5, 0.42), HZ = ramp('#f0a070', 5, 0.42);
+    for (let y = 12; y < 30; y++) { // 飄動的衣襬：上半是紗的粉紫色，往下變成熱氣的橘色、越來越透明
+      const k = (y - 12) / 18, half = 4 + k * 6, ox = Math.round(Math.sin(y * 0.5 + f * 2.2) * (0.5 + k * 2.5));
+      for (let x = Math.round(11 - half); x <= Math.round(11 + half); x++) {
+        const edge = Math.abs(x - 11) / half; if (y > 20 && hash2(x, y, f + 3) < (y - 20) / 11 + edge * 0.3) continue;
+        a.px(x + ox, y, pick(k < 0.45 ? VL : HZ, 0.72 - edge * 0.3 - k * 0.2, x, y), Math.round(235 - k * 120));
+      }
+    }
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) a.px(11 + s * (6 + i), 15 + i * 0.6 + Math.round(Math.sin(i + f * 2) * 0.8), VL[i < 3 ? 2 : 1], 200 - i * 20); // 往兩邊飄的袖子
+    for (let y = 1; y < 14; y++) { const half = y < 5 ? (y - 1) * 0.9 : 3.6 + Math.sin((y - 5) / 9 * Math.PI * 0.6) * 2.8; for (let x = Math.round(11 - half); x <= Math.round(11 + half); x++) a.px(x, y, pick(VL, 0.8 - (x - 11 + half) / (half * 2 + 1) * 0.4 - y / 40, x, y)); } // 尖頂紗帽
+    a.ball(11, 10, 3.6, 3.2, [rgb('#24102a'), rgb('#341a3a')]);                                                // 帽子底下黑漆漆的
+    a.rect(9, 9, 2, 1, rgb('#fff0a0')); a.rect(12, 9, 2, 1, rgb('#fff0a0')); a.px(9, 10, rgb('#ffb040')); a.px(13, 10, rgb('#ffb040')); // 發光的眼睛
+    a.rect(9, 14, 5, 1, rgb('#ffd860')); a.px(11, 15, rgb('#5ad8ff'));                                         // 領口的金扣、藍寶石
+    return a.canvas();
+  });
+  G.spr.sandbolt = orbShot(ramp('#d8a050', 5, 0.46), '#fff0c8'); // 蜃影、沙蠍女王吐的沙彈
+  // 守門石獸 30x36（[0] 平常、[1] 眼睛發光：看見人了）：砂岩雕的石獸，蹲坐在石台上，一頭捲捲的鬃毛、張開的大嘴
+  const sentry = glow => {
+    const a = new Art(30, 36);
+    a.slab(3, 26, 24, 10, SST, { gx: 0.4, noise: 0.1, seed: 61 }); a.slab(1, 24, 28, 3, SST, { lift: 0.15 });
+    a.ball(15, 20, 10, 7, SST, { lift: 0.04, noise: 0.08, seed: 62 });
+    for (const x of [8, 22]) { a.slab(x - 2, 20, 5, 6, SST, { lift: 0.08 }); for (let i = 0; i < 3; i++) a.px(x - 2 + i * 2, 25, SST[0]); }
+    for (let k = 0; k < 10; k++) { const ang = Math.PI * (0.92 + k * 0.128); a.ball(15 + Math.cos(ang) * 9.5, 11 + Math.sin(ang) * 8.5, 2.4, 2.4, SST, { lift: 0.02 }); } // 鬃毛
+    a.ball(15, 11, 7, 6.5, SST, { lift: 0.16, noise: 0.06, seed: 63 });
+    const E = glow ? [rgb('#ff6a30'), rgb('#ffe060')] : [rgb('#3a2a20'), rgb('#5a4430')];
+    for (const ex of [10, 18]) { a.rect(ex, 8, 3, 3, E[0]); a.px(ex + 1, 9, E[1]); }
+    a.rect(13, 12, 5, 1, SST[1]); a.ball(15.5, 15.5, 3.5, 2.2, [rgb('#2a1a14'), rgb('#3a2418')]); a.px(13, 14, rgb('#f0e0c0')); a.px(18, 14, rgb('#f0e0c0'));
+    return a.outline(0.3).canvas();
+  };
+  G.spr.sentry = [sentry(false), sentry(true)];
+  // 沙堆 24x22（A）：風吹出一道道沙紋的小沙丘，用芭蕉扇吹得開
+  G.spr.sandpile = (() => {
+    const a = new Art(24, 22);
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 24; x++) { const u = (x + 0.5 - 12) / 12, top = 22 - 15 * Math.max(0, 1 - u * u) - Math.sin(x * 0.7) * 1.2; if (y < top) continue; a.px(x, y, pick(SND, 0.8 - (y - top) / 22 * 0.5 - u * 0.18 + (hash2(x, y, 71) - 0.5) * 0.08, x, y)); }
+    for (const [x0, y0] of [[5, 14], [10, 11], [15, 13], [8, 17], [14, 18]]) for (let i = 0; i < 4; i++) a.px(x0 + i, y0 + Math.round(Math.sin(i) * 0.6), SND[1]);
+    return a.outline(0.25).canvas();
+  })();
+  // 仙人掌 22x34（兩種：一隻手臂頂著小花、兩隻手臂）
+  const cactus = v => {
+    const a = new Art(22, 34), CG = ramp('#5a9a48', 5, 0.42);
+    const col = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const u = (x + 0.5 - x0) / w; if (y < y0 + w / 2 && Math.hypot(u - 0.5, (y + 0.5 - y0 - w / 2) / w) > 0.5) continue; a.px(x, y, pick(CG, 0.75 - u * 0.55 + ((x - x0) % 2 ? 0 : 0.08), x, y)); } };
+    col(8, 3, 6, 31);
+    if (v) { col(2, 10, 4, 10); a.rect(4, 18, 5, 3, CG[2]); col(16, 6, 4, 12); a.rect(13, 15, 4, 3, CG[2]); }
+    else { col(15, 12, 4, 9); a.rect(13, 18, 3, 3, CG[2]); }
+    for (let y = 5; y < 32; y += 3) for (const x of [8, 13]) a.px(x + ((y / 3) & 1), y, rgb('#f0f0d0'));
+    if (!v) a.ball(11, 3, 2.2, 1.7, ramp('#ff7aa0', 3, 0.3));
+    return a.outline(0.3).canvas();
+  };
+  G.spr.cactus = [cactus(0), cactus(1)];
+  // 斷掉的石柱 18x36（x，兩種斷法）：古城遺跡，砂岩、有直溝紋
+  G.spr.pillar = [0, 1].map(v => {
+    const a = new Art(18, 36), top = v ? 9 : 4;
+    a.slab(1, 31, 16, 5, SST, { lift: 0.1 });
+    for (let y = top; y < 31; y++) for (let x = 3; x <= 14; x++) { if (y < top + 4 && hash2(x, v, 81) * 5 > y - top) continue; a.px(x, y, pick(SST, 0.72 - (x - 3) / 12 * 0.5 + ((x - 3) % 3 === 0 ? -0.15 : 0), x, y)); }
+    for (const [x, y] of [[6, 18], [7, 19], [11, 25], [10, 26]]) a.px(x, y, SST[0]);
+    return a.outline(0.3).canvas();
+  });
+  // 道具圖示 16x16：芭蕉扇（一大片綠色的芭蕉葉、紅色扇柄）、定風珠（淡青色寶珠，裡面捲著一道白風）
+  G.spr.itemFan = (() => {
+    const a = new Art(16, 16), LF = ramp('#6aaa3a', 5, 0.42), bx0 = 6, by0 = 11; // 扇面像一滴倒過來的水滴：上面圓、往下收成尖，邊緣有一道道缺口；葉脈從扇柄往外散開
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 14; x++) {
+      const u = (x + 0.5 - 7) / 6.6, v = (y + 0.5 - 5) / 5, w = y <= 5 ? Math.sqrt(Math.max(0, 1 - v * v)) : Math.max(0, 1 - (y + 0.5 - 5) / 6.5);
+      if (Math.abs(u) > w) continue; const ang = Math.atan2(y - by0, x - bx0 - 1); if (y < 4 && Math.abs(Math.sin(ang * 7)) < 0.18) continue;
+      a.px(x, y, pick(LF, 0.75 - v * 0.15 - u * 0.2, x, y));
+    }
+    for (const t of [-1.2, -0.6, 0, 0.6, 1.2]) { const ang = -Math.PI / 2 + t * 0.62; for (let r = 1; r < 9; r++) { const x = 7 + Math.cos(ang) * r, y = by0 - 1 + Math.sin(ang) * r; if (a.has(Math.floor(x), Math.floor(y))) a.px(x, y, LF[1]); } }
+    a.line(7, 11, 10, 15, C.red[2]); a.line(8, 11, 11, 15, C.red[1]); a.px(7, 11, C.gold[3]); a.px(8, 11, C.gold[2]);
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.itemPearl = (() => {
+    const a = new Art(16, 16), PR = ramp('#8ad8c8', 5, 0.42);
+    a.ball(8, 8, 6.5, 6.5, PR, { lift: 0.16 });
+    for (let t = 0; t < 22; t++) { const ang = t * 0.42, r = 1 + t * 0.2; a.px(8 + Math.cos(ang) * r, 8 + Math.sin(ang) * r * 0.8, rgb(t > 16 ? '#d8fff4' : '#ffffff')); }
+    a.px(5, 4, rgb('#ffffff')); a.px(6, 4, rgb('#ffffff'));
+    return a.outline(0.3).canvas();
+  })();
+  // 第 6 隻魔王：沙蠍女王 66x54（正面朝下；兩格：走路；raise：尾巴拱高、大螯張開）
+  //   紫紅色的甲殼、背上金色的紋路、頭上一頂小金冠；尾巴從背後拱起、越過頭頂，尾針朝下
+  const QN = ramp('#8a3a5a', 6, 0.44), QG = C.gold;
+  const queen = (f, raise) => {
+    const a = new Art(66, 54), cx = 33, top = raise ? 2 : 6;
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const y0 = 28 + i * 4, kx = cx + s * (15 + i * 2), fx = cx + s * (23 + i * 2 + ((i + f) % 2 ? 2 : 0)), fy = 50 + (i & 1); a.line(cx + s * 10, y0, kx, y0 - 5, QN[2]); a.line(kx, y0 - 5, fx, fy, QN[1]); a.line(kx + s, y0 - 5, fx + s, fy, QN[0]); } // 腳
+    for (let i = 0; i < 6; i++) { const k = i / 5, r = 4 - k * 1.2; a.ball(cx, 20 - k * (16 - top), r + 0.6, r, QN, { lift: 0.06 + k * 0.1 }); } // 尾巴
+    a.ball(cx, top + 2, 4, 3.6, QN, { lift: 0.24 }); // 尾針：圓鼓鼓的毒囊，底下一根往前勾的尖刺（舉尾時尖端發紅）
+    for (let j = 0; j < 6; j++) { const w = j < 3 ? 1 : 0; for (let i = -w; i <= w; i++) a.px(cx + i + (j > 3 ? 1 : 0), top + 5 + j, j < 4 ? rgb('#f4e8c0') : rgb(raise ? '#ff5030' : '#d8a070')); }
+    a.ball(cx, 30, 15, 12, QN, { lift: 0.06, noise: 0.06, seed: 91 });                                         // 背甲
+    for (const y of [22, 27, 32, 37]) for (let x = cx - 15; x <= cx + 15; x++) if (a.has(x, y)) a.px(x, y, QN[1]);
+    for (const y of [24, 29, 34]) { a.px(cx, y, QG[3]); a.px(cx - 6, y + 1, QG[2]); a.px(cx + 6, y + 1, QG[2]); }
+    for (const s of [-1, 1]) { // 大螯
+      const ex = cx + s * (raise ? 24 : 21), ey = 46;
+      a.line(cx + s * 9, 40, ex, ey - 3, QN[2]); a.line(cx + s * 9, 41, ex, ey - 2, QN[1]); a.line(cx + s * 9, 42, ex, ey - 1, QN[1]);
+      a.ball(ex, ey, 5.5, 4, QN, { lift: 0.14 });
+      const o = raise ? 2 : 0; a.line(ex - 2, ey + 2, ex - 3 - o, ey + 7, QN[3]); a.line(ex + 2, ey + 2, ex + 3 + o, ey + 7, QN[3]); a.px(ex - 3 - o, ey + 7, rgb('#f4e8c0')); a.px(ex + 3 + o, ey + 7, rgb('#f4e8c0'));
+    }
+    a.ball(cx, 41, 10, 6.5, QN, { lift: 0.18 });                                                                // 頭
+    for (const ex of [cx - 5, cx + 3]) { a.rect(ex, 40, 3, 2, rgb('#ff3a3a')); a.px(ex + 1, 40, rgb('#ffe0a0')); }
+    a.rect(cx - 3, 45, 6, 1, rgb('#2a0a14')); a.px(cx - 2, 46, rgb('#f0e8d0')); a.px(cx + 1, 46, rgb('#f0e8d0'));
+    for (let i = -4; i <= 4; i++) { const h = [3, 1, 4, 1, 6, 1, 4, 1, 3][i + 4]; for (let j = 0; j < h; j++) a.px(cx + i, 36 - j, QG[j === h - 1 ? 3 : 2]); } // 金冠
+    a.rect(cx - 4, 36, 9, 1, QG[1]); a.px(cx, 32, rgb('#5ad8ff'));
+    a.seams(0.82);
+    return a.outline(0.3).canvas();
+  };
+  G.spr.queen = [0, 1].map(f => queen(f, false)); G.spr.queenUp = queen(0, true);
+  // 被吹開沙子、翻倒在地上的沙蠍女王 66x44（兩格：腳亂踢）
+  G.spr.queenFlip = [0, 1].map(f => {
+    const a = new Art(66, 44), cx = 33, BL = ramp('#e8c8a8', 5, 0.34);
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const y0 = 24 + i * 3, tx = cx + s * (12 + i * 4), ty = 6 + i * 2 + ((i + f) % 2 ? 3 : 0); a.line(cx + s * 8, y0, tx, ty, QN[1]); a.line(cx + s * 9, y0, tx + s, ty, QN[0]); }
+    a.ball(cx, 28, 15, 10, BL, { lift: 0.1 }); for (const y of [22, 26, 30, 34]) for (let x = cx - 15; x <= cx + 15; x++) if (a.has(x, y)) a.px(x, y, BL[1]);
+    for (const s of [-1, 1]) a.ball(cx + s * 22, 36, 5, 3.5, QN, { lift: 0.08 });
+    a.ball(cx, 38, 8, 4.5, QN, { lift: 0.12 }); for (const ex of [cx - 5, cx + 3]) { a.line(ex, 36, ex + 2, 38, rgb('#ffe0a0')); a.line(ex + 2, 36, ex, 38, rgb('#ffe0a0')); }
+    a.line(cx + 14, 30, cx + 28, 26, QN[2]); a.line(cx + 28, 26, cx + 30, 20, QN[2]); a.px(cx + 30, 19, rgb('#f4e8c0'));
+    return a.outline(0.3).canvas();
+  });
 
   // 彈弓小遊戲的燈籠靶 18x21
   G.spr.lantern = (() => {
