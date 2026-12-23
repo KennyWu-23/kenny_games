@@ -568,6 +568,8 @@
     if (e.item === 'jindou') { f.jindou = true; hold('itemJindou', ['得到了「筋斗雲」！', '一個翻身就能駕著雲飛上天。', '聽說天外雲宮就在雲來鎮的正上方……'] ); }
     if (e.item === 'money') { st.p.money += e.amount; hold('coin', [`得到了 ${e.amount} 兩銀子！`]); }
     if (e.item === 'key') { f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！', '可以打開這座迷宮裡一扇上了鎖的門。']); }
+    if (e.item === 'dmap') { f['dmap_' + st.map] = true; hold('dmap', ['得到了這座迷宮的「地圖」！', '按 Esc 打開選單，在「地圖」裡可以看到整座迷宮的房間，還沒去過的房間也會畫出來。']); }
+    if (e.item === 'compass') { f['cmp_' + st.map] = true; hold('compass', ['得到了這座迷宮的「羅盤」！', '地圖上會標出魔王房，還有還沒打開的寶箱藏在哪個房間（◆）。']); }
     if (e.item === 'bigkey') { f['bk_' + st.map] = true; hold('bigkey', ['得到了「大鑰匙」！', '可以打開這座迷宮深處的大門。']); }
     if (ITEMS[e.item]) { const it = ITEMS[e.item]; giveItem(e.item); hold(it.icon, [`得到了「${it.name}」！`, it.desc, '按 Esc 打開選單，在「道具」裡可以切換要裝備的道具。']); }
   }
@@ -2891,25 +2893,29 @@
   }
   function drawDungeonMap() {
     const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = 30, ox = 160 - cols * cw / 2, oy = 104 - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
-    const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry];
+    const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
+    const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     box(14, 10, 292, 180); text(`— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
     for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
       const x = ox + rx * cw, y = oy + ry * ch;
       // 通道：右邊和下面（任一邊的房間去過才畫）
-      if (rx < cols - 1 && (seen(rx, ry) || seen(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
-      if (ry < rows - 1 && (seen(rx, ry) || seen(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
+      if (rx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
+      if (ry < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
     for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
       const x = ox + rx * cw, y = oy + ry * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
-      bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
-      bx.strokeStyle = s ? '#a8c0f0' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + 4.5, y + 4.5, cw - 9, ch - 9);
-      if (!s) continue;
-      const inRoom = e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry;
-      if (d.ents.some(e => e.type === 'boss' && inRoom(e))) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' });
+      const kn = known(rx, ry);
+      bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : kn ? '#2a3552' : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
+      bx.strokeStyle = s ? '#a8c0f0' : kn ? '#6a7aa8' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + 4.5, y + 4.5, cw - 9, ch - 9);
+      const inRoom = e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry, bossHere = d.ents.some(e => e.type === 'boss' && inRoom(e));
+      if (hasCmp && d.ents.some(e => e.type === 'chest' && inRoom(e) && !st.flags[e.id])) { const cx = x + 11, cy = y + ch - 11; bx.fillStyle = blink ? '#ffe066' : '#e8b830'; bx.beginPath(); bx.moveTo(cx, cy - 3.5); bx.lineTo(cx + 3, cy); bx.lineTo(cx, cy + 3.5); bx.lineTo(cx - 3, cy); bx.closePath(); bx.fill(); } // 羅盤：還沒打開的寶箱
+      if (!kn) { if (hasCmp && bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' }); continue; } // 羅盤：魔王房
+      if (bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' });
       else if (d.exits.some(e => inRoom(e))) text('出口', x + cw / 2, y + 10, { size: 7, align: 'center', color: '#e6e6f0' });
       if (cur) { bx.fillStyle = blink ? '#ffe066' : '#ff5a3a'; bx.beginPath(); bx.arc(x + cw - 12, y + 11, 3, 0, Math.PI * 2); bx.fill(); }
     }
-    text(`小鑰匙 ×${st.flags['keys_' + st.map] || 0}　${st.flags['bk_' + st.map] ? '大鑰匙 ✔' : '大鑰匙 —'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
+    if (hasCmp) text('◆ 還沒打開的寶箱', 160, 152, { size: 7, align: 'center', color: '#e8b830' });
+    text(`小鑰匙 ×${st.flags['keys_' + st.map] || 0}　大鑰匙 ${st.flags['bk_' + st.map] ? '✔' : '—'}　地圖 ${hasMap ? '✔' : '—'}　羅盤 ${hasCmp ? '✔' : '—'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
     text('← → 切換世界地圖　Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawPause() {
@@ -3001,6 +3007,8 @@
     if (dun()) { // 迷宮裡：小鑰匙數量、有沒有大鑰匙
       icon('key', 167, 16); text('×' + (st.flags['keys_' + st.map] || 0), 176, 16, { size: 9 });
       if (st.flags['bk_' + st.map]) icon('bigkey', 194, 14);
+      if (st.flags['dmap_' + st.map]) icon('dmap', 205, 16);
+      if (st.flags['cmp_' + st.map]) icon('compass', 219, 16);
     }
     icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
     icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });

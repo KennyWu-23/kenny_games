@@ -1190,4 +1190,6 @@
   };
   // 回復點：每座迷宮的入口房（樓梯右上方）都有一座靈泉
   for (const d of Object.values(G.maps)) if (d.dungeon) d.ents.push(R(1, 2, 13, 9, { type: 'spring' }));
+  // 迷宮專屬道具：中央大廳（右上角）的寶箱是迷宮地圖、東廂（右下角，要開第一道鎖門）的寶箱是羅盤
+  for (const [k, d] of Object.entries(G.maps)) if (d.dungeon) d.ents.push(R(1, 1, 17, 2, { type: 'chest', id: 'c_' + k + '_dmap', item: 'dmap' }), R(2, 1, 17, 10, { type: 'chest', id: 'c_' + k + '_cmp', item: 'compass' }));
 })();

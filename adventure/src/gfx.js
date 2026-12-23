@@ -503,6 +503,23 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.rect(9, 14, 3, 2, C.gold[2]); a.rect(9, 17, 4, 2, C.gold[2]); a.px(9, 19, C.gold[1]); a.rect(5, 11, 5, 1, C.gold[4]);
     return a.outline(0.3).canvas();
   })();
+  G.spr.dmap = (() => { // 迷宮地圖 16x14：攤開的羊皮紙，畫著房間格和一個紅點
+    const a = new Art(16, 14), PA = ramp('#e8d4a0', 5, 0.3), INK = rgb('#7a5a3a');
+    a.slab(1, 2, 14, 10, PA, { gy: 0.3, noise: 0.06, seed: 141 });
+    a.rect(0, 1, 2, 12, PA[1]); a.rect(14, 1, 2, 12, PA[1]); a.rect(0, 1, 1, 12, PA[0]); a.rect(15, 1, 1, 12, PA[0]);          // 兩邊捲起來的軸
+    for (const [x, y] of [[3, 4], [7, 4], [11, 4], [7, 8], [3, 8]]) { a.rect(x, y, 3, 2, INK); }                                // 房間格
+    a.rect(6, 5, 1, 1, INK); a.rect(10, 5, 1, 1, INK); a.rect(8, 6, 1, 2, INK); a.rect(6, 9, 1, 1, INK);                       // 通道
+    a.rect(11, 8, 3, 2, C.red[2]);                                                                                              // 紅點：魔王房
+    return a.outline(0.3).canvas();
+  })();
+  G.spr.compass = (() => { // 羅盤 14x14：銅框、白色盤面、紅色指針
+    const a = new Art(14, 14), BR = ramp('#c89040', 5, 0.32), FACE = ramp('#f4f0e0', 3, 0.15);
+    a.ball(7, 7, 6.6, 6.6, BR, { lift: 0.15 }); a.ball(7, 7, 4.6, 4.6, FACE, { lift: 0.1 });
+    for (const [x, y] of [[7, 3], [7, 10], [3, 7], [10, 7]]) a.px(x, y, BR[1]);                                                 // 刻度
+    a.px(7, 4, C.red[2]); a.px(7, 5, C.red[2]); a.px(6, 5, C.red[1]); a.px(8, 5, C.red[1]); a.px(7, 6, C.red[1]);               // 指北（紅）
+    a.px(7, 8, rgb('#4a5060')); a.px(7, 9, rgb('#4a5060')); a.px(7, 7, BR[3]);                                                  // 指南、中心
+    return a.outline(0.3).canvas();
+  })();
   // 罐子 20x20：[0] 藍罐（打得破）、[1] 灰罐（打不破）
   G.spr.pot = [['#3a72c8', '#e8eef8'], ['#7c7a86', '#bcbac4']].map(([body, rim]) => {
     const a = new Art(20, 20), B = ramp(body, 5, 0.4), R = ramp(rim, 3, 0.2);
