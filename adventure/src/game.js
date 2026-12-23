@@ -2238,7 +2238,7 @@
     // 魔影：在黑雲裡現身，奪走珠子後慢慢消失
     const da = ramp(8, 10) * (1 - ramp(15, 17.5));
     if (da > 0) {
-      const im = t > 10.3 && t < 12.8 ? spr.demon.cast : spr.demon.idle[Math.floor(st.t * 2) % 2], k = 1.35 / G.K, w = im.width * k, h = im.height * k;
+      const im = t > 10.3 && t < 12.8 ? spr.demon.cast : spr.demon.idle[Math.floor(st.t * 2) % 2], k = 1.35 / G.K, w = G.iw(im) * k, h = G.ih(im) * k;
       bx.save(); bx.globalAlpha = da * 0.85; const g = bx.createRadialGradient(160, 40, 0, 160, 40, 60); g.addColorStop(0, 'rgba(150,60,200,0.45)'); g.addColorStop(1, 'rgba(60,20,90,0)'); bx.fillStyle = g; bx.fillRect(100, -20, 120, 120);
       bx.imageSmoothingEnabled = false; bx.drawImage(im, 160 - w / 2, 70 - h, w, h); bx.restore();
     }
