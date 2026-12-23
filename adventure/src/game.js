@@ -55,7 +55,7 @@
   }
   // 圖示（像素圖，放大時保持銳利）
   // 圖示和世界裡的像素圖同一套（解析度是邏輯座標的 1.5 倍），所以畫的時候縮成 1/1.5
-  function pxImg(im, x, y) { bx.imageSmoothingEnabled = false; bx.drawImage(im, x, y, im.width / G.K, im.height / G.K); }
+  function pxImg(im, x, y) { bx.imageSmoothingEnabled = false; bx.drawImage(im, x, y, G.iw(im) / G.K, G.ih(im) / G.K); }
   function icon(name, x, y) { pxImg(spr[name], x, y); }
   function heart(mode, x, y) { pxImg(spr.heart[mode], x, y); }
   // 魚的圖示；known === false 時畫成剪影（圖鑑裡還沒釣到的魚）
@@ -65,10 +65,10 @@
   function fishIcon(id, x, y, s, known) {
     let im = fishImg(id);
     if (known === false) {
-      if (!silCache[id]) { const c = G.mk(im.width, im.height), cx = c.getContext('2d'); cx.drawImage(im, 0, 0); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#0c0a1e'; cx.fillRect(0, 0, c.width, c.height); silCache[id] = c; }
+      if (!silCache[id]) { const c = G.mk(im.width, im.height), cx = c.getContext('2d'); cx.drawImage(im, 0, 0, im.width, im.height); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = '#0c0a1e'; cx.fillRect(0, 0, c.width, c.height); c.hd = im.hd; silCache[id] = c; }
       im = silCache[id];
     }
-    const sc = Math.max(1, Math.floor(s / 16)) / G.K, w = im.width * sc, h = im.height * sc; bx.imageSmoothingEnabled = false; bx.drawImage(im, x + (s - w) / 2, y + (s - h) / 2, w, h);
+    const sc = Math.max(1, Math.floor(s / 16)) / G.K, w = G.iw(im) * sc, h = G.ih(im) * sc; bx.imageSmoothingEnabled = false; bx.drawImage(im, x + (s - w) / 2, y + (s - h) / 2, w, h);
   }
   // 世界座標（像素，腳底）＋離地高度（像素）→ 畫面座標（320x200）
   function toScreen(px, py, h) { return { x: px - st.cam.x, y: py - st.cam.y - h }; }
@@ -2994,7 +2994,7 @@
       const info = treasureInfo(id), on = tr.sel === i;
       bx.fillStyle = on ? 'rgba(255,210,58,0.25)' : 'rgba(255,255,255,0.06)'; bx.fillRect(x, y, sz, sz);
       bx.strokeStyle = on && blink ? '#ffe066' : 'rgba(200,200,230,0.35)'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, sz - 1, sz - 1);
-      if (info.has) { const im = spr[info.icon]; pxImg(im, x + hf - im.width / G.K / 2, y + hf - im.height / G.K / 2); }
+      if (info.has) { const im = spr[info.icon]; pxImg(im, x + hf - G.iw(im) / G.K / 2, y + hf - G.ih(im) / G.K / 2); }
       else text('？', x + hf, y + hf - 6, { size: 10, align: 'center', color: '#6a6a88' });
     };
     text('主道具', 26, 32, { size: 8, color: '#c9c9d8' });
@@ -3083,7 +3083,7 @@
       p.items.forEach((id, i) => {
         const it = ITEMS[id], x0 = 32 + (i % 2) * 136, y = 48 + (i >> 1) * 22, on = pz.items.sel === i; // 兩欄排列，最多放得下 10 樣
         if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(x0 - 6, y - 3, 132, 20); }
-        const im = spr[it.icon]; pxImg(im, x0 + 6 - im.width / G.K / 2, y + 7 - im.height / G.K / 2);
+        const im = spr[it.icon]; pxImg(im, x0 + 6 - G.iw(im) / G.K / 2, y + 7 - G.ih(im) / G.K / 2);
         text(it.name + (p.item === id ? '（裝備中）' : ''), x0 + 18, y - 1, { size: 9, color: on ? '#ffe066' : '#fff' });
         text(it.mp ? `每次消耗法力 ${it.mp}` : '不消耗法力', x0 + 18, y + 9, { size: 7, color: '#c9c9d8' });
       });
@@ -3154,7 +3154,7 @@
     text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
     bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
     box(134, 3, 20, 20);
-    if (ITEMS[p.item] && p.items.includes(p.item)) { const im = spr[ITEMS[p.item].icon]; pxImg(im, 144 - im.width / G.K / 2, 13 - im.height / G.K / 2); } // 裝備中的道具
+    if (ITEMS[p.item] && p.items.includes(p.item)) { const im = spr[ITEMS[p.item].icon]; pxImg(im, 144 - G.iw(im) / G.K / 2, 13 - G.ih(im) / G.K / 2); } // 裝備中的道具
     else if (st.flags.token) icon('token', 138, 6);
     if (dun()) { // 迷宮裡：小鑰匙數量、有沒有大鑰匙
       icon('key', 167, 16); text('×' + (st.flags['keys_' + st.map] || 0), 176, 16, { size: 9 });
