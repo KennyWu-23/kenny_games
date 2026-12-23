@@ -128,7 +128,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
 (function () {
   const t = (ch, o) => { G.tiles[ch] = Object.assign({ solid: false, shot: false }, o); };
   t('.'); t('_'); t('P'); t('F'); t('k'); t('s'); t('S'); t('^'); t('u'); t('='); t('h');
-  for (const c of 'nNq') t(c, { solid: true, shot: true, door: true }); // 迷宮的門：n 小鑰匙門、N 魔王大門、q 關上的柵門（h 是打開的柵門）
+  for (const c of 'nNq!') t(c, { solid: true, shot: true, door: true }); // 迷宮的門：n 小鑰匙門、N 魔王大門、q 關上的柵門（h 是打開的柵門）、! 石閘門（踩板控制）
   t('~', { solid: true, water: true });
   for (const c of '#TYBHRWwGoX$|') t(c, { solid: true, shot: true });
   t('D', { shot: true });
@@ -380,6 +380,30 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.px(6, 13, rgb('#f0a0c0')); a.px(7, 13, rgb('#f0a0c0')); a.px(16, 13, rgb('#f0a0c0')); a.px(17, 13, rgb('#f0a0c0'));
     a.px(11, 14, rgb('#a8344a')); a.px(12, 14, rgb('#a8344a')); a.px(4, 5, C.ghost[4]); a.px(5, 4, C.ghost[4]);
     return a.outline(0.34).canvas();
+  });
+
+  // ── 石墩（推得動的方石，迷宮機關）24x30：上面是平的頂面，正面刻一圈雲紋 ──
+  G.spr.block = (() => {
+    const a = new Art(24, 30), SB = ramp('#8a8698', 5, 0.34), TOP = ramp('#a8a4b6', 5, 0.26), CV = rgb('#55516a');
+    a.slab(1, 9, 22, 20, SB, { gx: 0.34, gy: 0.3, noise: 0.07, seed: 91 });                // 正面
+    a.slab(1, 2, 22, 8, TOP, { lift: 0.14, gy: 0.2, noise: 0.05, seed: 92 });               // 頂面
+    a.rect(1, 9, 22, 1, TOP[0]);
+    for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 3.2, r = 1 + t * 1.25; a.px(12 + Math.cos(t) * r, 19 + Math.sin(t) * r * 0.85, CV); } // 雲紋
+    for (const [x, y] of [[3, 11], [20, 11], [3, 26], [20, 26]]) a.px(x, y, SB[4]);
+    for (let x = 2; x < 22; x += 5) a.px(x + (x % 2), 27, SB[0]);
+    return a.outline(0.3).canvas();
+  })();
+  // ── 踩板 22x22：[light|heavy][0 浮起、1 踩下去]。綠玉踩板踩一下就卡住；紅銅重踩板要一直壓著（四角有鉚釘） ──
+  G.spr.plate = {};
+  for (const [k, col] of [['light', '#4fa884'], ['heavy', '#b0583a']]) G.spr.plate[k] = [0, 1].map(dn => {
+    const a = new Art(22, 22), R = ramp(col, 5, 0.36), RIM = ramp('#5e5a6c', 4, 0.26);
+    a.slab(0, 0, 22, 22, RIM, { gx: 0.2, gy: 0.2, lift: -0.05 });                         // 地上挖出來的方框
+    if (dn) { a.slab(3, 4, 16, 15, R, { lift: -0.22, gx: 0.15, gy: 0.15 }); a.rect(3, 3, 16, 1, RIM[0]); a.rect(2, 3, 1, 16, RIM[0]); }
+    else { a.slab(2, 1, 18, 17, R, { lift: 0.1 }); a.rect(2, 18, 18, 2, R[0]); a.rect(2, 1, 18, 1, R[4]); }
+    const cy = dn ? 11 : 9, Rc = dn ? R[1] : R[3];
+    for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x, y); if (d > 2.2 && d < 3.4) a.px(11 + x, cy + y, Rc); }
+    if (k === 'heavy') for (const [x, y] of [[4, 3], [17, 3], [4, 15], [17, 15]]) a.px(x, y + (dn ? 2 : 0), rgb(dn ? '#6a3a2a' : '#f0c890'));
+    return a.canvas();
   });
 
   // ── 霧鬼（迷霧竹林）：罩著一層霧的長袍幽影，臉是一個黑洞，裡面兩點青光；下襬散成三條霧尾 24x30，兩格 ──

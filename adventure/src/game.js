@@ -227,12 +227,15 @@
     if (d.type === 'cloudbeast') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'float', st: Math.random(), wx: 0, wy: 0, wt: 0 });   // 雲獸：飄過來，化成雲霧鑽到主角身邊再咬一口
     if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar' || d.type === 'board' || d.type === 'spring') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
     if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
+    if (d.type === 'block') { e.solid = true; e.ox = e.x; e.oy = e.y; e.bid = 'bp_' + st.map + '_' + d.x + '_' + d.y; const sv = st.flags[e.bid]; if (sv) { e.x = sv[0] * T + 8; e.y = sv[1] * T + 14; } } // 石墩：解開過的機關，石墩留在解開時的位置
+    if (d.type === 'plate') Object.assign(e, { tx: d.x, ty: d.y, heavy: !!d.heavy, down: false });  // 踩板：heavy 是要一直壓著的重踩板
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
     if (d.type === 'pot') e.pot = true;
     if (d.type === 'chest') { e.open = !!st.flags[d.id]; if (d.clear && !e.open && !st.flags[clrFlag(roomOfDef(d))]) e.hidden = true; } // 清房寶箱：清房前看不到
     if (d.type === 'chest' && d.lamp && !e.open && roomHasUnlit(roomOfDef(d))) e.hidden = true; // 燭台寶箱：房間裡的燭台全部點亮才出現
     if (d.type === 'chest' && d.charge && !e.open && roomHasUncharged(roomOfDef(d))) e.hidden = true; // 充電寶箱：房間裡的雷樁全部充飽電才出現
-    if (d.type === 'chest' && d.pure && !e.open && roomHasPoison(roomOfDef(d))) e.hidden = true; // 淨化寶箱：房間裡的毒沼全部淨化乾淨才出現
+    if (d.type === 'chest' && d.pure && !e.open && roomHasPoison(roomOfDef(d))) e.hidden = true;
+    if (d.type === 'chest' && d.plates != null && !e.open && !st.flags['pl_' + st.map + d.plates]) e.hidden = true; // 踩板寶箱：那一組踩板全部壓住才出現 // 淨化寶箱：房間裡的毒沼全部淨化乾淨才出現
     if (d.type === 'pick') { e.life = 9999; if (st.flags['pk_' + st.map + d.x + '_' + d.y]) e.dead = true; e.pid = 'pk_' + st.map + d.x + '_' + d.y; }
     if (e.enemy && G.maps[st.map].dungeon) { // 迷宮裡的妖怪記住自己是哪個房間的；鬼魂不能穿牆飄到別的房間
       const r = roomOfDef(d); e.room = rkey(r);
@@ -260,6 +263,7 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'e' && st.flags['ch_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'g'; // 充過電的雷樁
     (d.posts || []).forEach((g, i) => { if (st.flags['pg_' + name + i]) for (const [x, y, c] of g.set) st.grid[y][x] = c; }); // 雷樁組全部充電後打開的雷門
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'p' && st.flags['pz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 't'; // 已經被淨瓶淨化的毒沼
+    (d.plates || []).forEach((g, i) => { if (st.flags['pl_' + name + i]) for (const [x, y, c] of g.set || []) st.grid[y][x] = c; }); st.plOpen = {}; // 解開過的踩板機關
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'a' && st.flags['az_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經化掉的毒瘴
     buildQuick(); st.sentryT = 0; st.stormT = 1.5; st.flash = 0; st.galeT = 0; st.galeHint2 = false; st.fogClear = 0;
     st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
@@ -274,6 +278,7 @@
     st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
     for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) { bossIntro(e); bossCheckpoint(); } }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
+    for (const b of st.ents) if (b.type === 'block' && !st.flags[b.bid] && rkey(roomAt(b.ox, b.oy)) === k) { b.x = b.ox; b.y = b.oy; b.mv = null; } // 推錯了：走出房間再回來，石墩回到原位
   }
   // 房間裡的柵門：close = true 關上（h→q），false 打開（q→h）；回傳有沒有柵門
   function setShutters(r, close) {
@@ -685,6 +690,59 @@
     }
     if (e.hp <= 0 && src === 'flame' && e.type === 'zombie') { zombieBurn(e); return; }
     if (e.hp <= 0) { e.dead = true; countKill(e); fx_(e.x, e.y - 10, 'bloom', 0.7); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); hitStop(0.08); st.quake = Math.max(st.quake || 0, 0.08); }
+  }
+  // ── 推石墩：正對著石墩推 0.3 秒，石墩往前滑一格（前面是牆、水、流沙、別的東西，或會推出房間，就推不動）──
+  function pushBlock(p, dx, dy, dt) {
+    const b = st.ents.find(o => o.type === 'block' && (dx ? Math.abs(o.y - p.y) < 7 && (o.x - p.x) * dx > 0 && (o.x - p.x) * dx < 15 : Math.abs(o.x - p.x) < 7 && (o.y - p.y) * dy > 0 && (o.y - p.y) * dy < 12));
+    if (!b) { p.pushT = 0; return false; }
+    if (b.mv) return true;
+    if (st.flags[b.bid]) { p.pushT = 0; return true; } // 機關解開後，石墩就固定在踩板上
+    p.pushT = (p.pushT || 0) + dt; if (p.pushT < 0.3) return true; p.pushT = 0;
+    const tx = Math.floor(b.x / T) + dx, ty = Math.floor(b.y / T) + dy;
+    if (!blockFree(b, tx, ty)) { if (!b.bump || st.t - b.bump > 0.6) { b.bump = st.t; sfx(110, 0.06, 'square', 0.03); } return true; }
+    b.mv = { x0: b.x, y0: b.y, x1: tx * T + 8, y1: ty * T + 14, t: 0 }; sfx(70, 0.3, 'sawtooth', 0.035, 30); fx_(b.x - dx * 8, b.y - 2, 'puff');
+    if (!st.flags.blkhint) { st.flags.blkhint = true; toast('石墩推得動！推錯了就走出房間再回來，石墩會回到原位。', 3); }
+    return true;
+  }
+  function blockFree(b, tx, ty) {
+    const c = tileAt(tx, ty), X = tx * T + 8, Y = ty * T + 14;
+    if (!c || tiles[c].solid || tiles[c].lava || tiles[c].quick || tiles[c].poison || tiles[c].deep || tiles[c].fall || tiles[c].phase || tiles[c].flow || 'uS'.includes(c)) return false;
+    if (dun()) { const r = roomAt(b.x, b.y), lx = tx - r.rx * RW, ly = ty - r.ry * RH; if (lx < 1 || lx > RW - 2 || ly < 2 || ly > RH - 2) return false; } // 不能推到門口或推出房間
+    for (const o of st.ents) if (o !== b && !o.dead && !o.hidden && (o.solid || o.enemy) && !o.under && !o.ghost && Math.abs(o.x - X) < 12 && Math.abs(o.y - Y) < 12) return false;
+    return true;
+  }
+  // ── 踩板：綠玉踩板踩一下就卡住；紅銅重踩板要一直有東西壓著（主角站著或石墩壓著）──
+  //   地圖的 plates：[{ need: [[x, y], ...], set: [[x, y, 圖塊], ...], msg }]，同一組的踩板全部壓住 → 打開石閘門（set）、出現寶箱（寶箱的 plates: 組號）
+  //   重踩板只靠主角站著時，石閘門只會暫時打開（一離開就關上）；用石墩壓住才算解開（記在 flags）
+  function plateLoad(pl) {
+    for (const b of st.ents) if (b.type === 'block' && !b.mv && Math.abs(b.x - pl.x) < 6 && Math.abs(b.y - pl.y) < 6) return 'block';
+    const p = st.p; if (!p.air && !p.leap && Math.abs(p.x - pl.x) < 8 && Math.abs(p.y - pl.y) < 8) return 'p';
+    return null;
+  }
+  function updatePlates() {
+    const d = G.maps[st.map], p = st.p; st.plOpen = st.plOpen || {};
+    for (const pl of st.ents) { if (pl.type !== 'plate' || pl.lock) continue; const w = plateLoad(pl), was = pl.down; pl.w = w; pl.down = pl.heavy ? !!w : (pl.down || !!w); if (pl.down && !was) sfx(170, 0.1, 'square', 0.045, -60); else if (!pl.down && was) sfx(260, 0.06, 'square', 0.03, 80); }
+    d.plates.forEach((g, i) => {
+      const key = 'pl_' + st.map + i, ps = g.need.map(([x, y]) => st.ents.find(o => o.type === 'plate' && o.tx === x && o.ty === y));
+      if (st.flags[key]) { for (const o of ps) if (o) { o.down = true; o.lock = true; } return; }
+      const all = ps.every(o => o && o.down), set = g.set || [];
+      if (all && ps.every(o => !o.heavy || o.w === 'block')) { // 解開了：石閘門打開、寶箱出現，石墩留在原地（記在 flags）
+        st.flags[key] = true; st.plOpen[i] = false; for (const o of ps) { o.lock = true; o.down = true; }
+        const rk = rkey(roomAt(ps[0].x, ps[0].y)); for (const b of st.ents) if (b.type === 'block' && rkey(roomAt(b.x, b.y)) === rk) st.flags[b.bid] = [Math.floor(b.x / T), Math.floor(b.y / T)];
+        for (const [x, y, c] of set) { st.grid[y][x] = c; fx_(x * T + 8, y * T + 8, 'puff'); }
+        let chest = false; for (const e of st.ents) if (e.type === 'chest' && e.hidden && e.plates === i) { e.hidden = false; chest = true; fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); }
+        [523, 659, 784, 1047].forEach((n, j) => setTimeout(() => sfx(n, j === 3 ? 0.3 : 0.1, 'triangle', 0.045), 150 + j * 110));
+        toast(g.msg || (chest ? '喀啦一聲，寶箱出現了！' : '喀啦一聲，石閘門打開了！'), 2.4); if (set.length) st.quake = Math.max(st.quake || 0, 0.12);
+        return;
+      }
+      if (all && !st.plOpen[i] && set.length) { // 只靠主角踩著重踩板：門暫時打開
+        st.plOpen[i] = true; for (const [x, y, c] of set) st.grid[y][x] = c; sfx(150, 0.3, 'square', 0.04, 80);
+        if (!st.flags.plhint) { st.flags.plhint = true; toast('石閘門打開了……可是一離開紅色的重踩板，門就會關上。找個重物壓住吧！', 3.2); }
+      } else if (!all && st.plOpen[i]) {
+        if (set.some(([x, y]) => Math.abs(p.x - (x * T + 8)) < 14 && Math.abs(p.y - 4 - (y * T + 8)) < 14)) return; // 主角站在門口：等走開再關
+        st.plOpen[i] = false; for (const [x, y] of set) st.grid[y][x] = d.base[y][x]; sfx(90, 0.3, 'square', 0.05, -30); st.quake = Math.max(st.quake || 0, 0.08);
+      }
+    });
   }
   // 霧鬼被照出來或被大風吹出來：現形、愣在原地一下（打得到）
   function mistReveal(e) { e.state = 'tired'; e.st = -0.6; e.mist = false; e.vis = 1; fx_(e.x, e.y - 12, 'puff'); }
@@ -2279,7 +2337,7 @@
         if (!want.includes(p.dir)) p.dir = dx ? (dx < 0 ? 2 : 3) : (dy > 0 ? 0 : 1);
         const sp = (dx && dy ? 0.7071 : 1) * hs.speed * (p.chg ? 0.85 : 1) * (inQuick ? 0.55 : 1) * (inPoison ? 0.45 : 1), k = sp * dt;
         if (onIce) slide(p, dx * sp, dy * sp, dt, true);
-        else { if (!move(p, dx * k, dy * k) && !(dx && dy) && !tryDoor(true)) nudge(p, dx * k, dy * k); p.ivx = dx * sp; p.ivy = dy * sp; } // 撞到上鎖的門：有鑰匙就打開；記住速度，走上冰面時會帶著滑過去
+        else { if (!move(p, dx * k, dy * k)) { if (!(dx && dy) && !tryDoor(true) && !pushBlock(p, dx, dy, dt)) nudge(p, dx * k, dy * k); } else p.pushT = 0; p.ivx = dx * sp; p.ivy = dy * sp; } // 撞到上鎖的門：有鑰匙就打開；記住速度，走上冰面時會帶著滑過去
         p.walk += dt * 8;
       } else { p.walk = 0; if (onIce) slide(p, 0, 0, dt, false); else { p.ivx = 0; p.ivy = 0; } }
       if (pressed.act) { if (!tryInteract()) attack(); }
@@ -2332,7 +2390,7 @@
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => loadMap(ex.to, ex.tx, ex.ty, ex.dir)); return;
     }
-    updateEnts(dt); if (dun()) checkClear(); camTarget(false);
+    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); camTarget(false);
   }
 
   // ───────────── 釣魚 ─────────────
@@ -2434,6 +2492,8 @@
     for (const e of st.ents) {
       e.t += dt; if (e.flash > 0) e.flash -= dt;
       if (e.type === 'fx') { if (e.t > (e.life || 0.45)) e.dead = true; continue; }
+      if (e.type === 'block') { const m = e.mv; if (m) { m.t = Math.min(1, m.t + dt / 0.28); e.x = m.x0 + (m.x1 - m.x0) * m.t; e.y = m.y0 + (m.y1 - m.y0) * m.t; if (m.t >= 1) { e.mv = null; sfx(80, 0.1, 'square', 0.04, -20); } } continue; } // 石墩：滑一格
+      if (e.type === 'plate') continue;
       if (e.type === 'pick') {
         e.life -= dt; if (e.life <= 0) e.dead = true;
         if (Math.abs(e.x - p.x) < 10 && Math.abs(e.y - (p.y - 4)) < 12) {
