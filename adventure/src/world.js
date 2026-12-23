@@ -1369,6 +1369,7 @@
         ctx.save(); ctx.translate(x, y - 9); ctx.rotate(a); ctx.drawImage(S.xbowArm[e.aim > 0 ? 1 : 0], -7, -6); ctx.restore(); break;
       }
       case 'roller': put(S.roller[Math.floor(e.spin) % 2], 9, 17); break;
+      case 'altar': { put(S.altar, 13, 32); drawPearl(ctx, x, y - 27, 6.5, e.n != null ? e.n : G.shardCount ? G.shardCount() : 0, st.t); break; } // 鎮雲珠的供台
       case 'cloudpad': { // 登雲台：石台上的雲紋一閃一閃（帶著筋斗雲時亮一點）
         put(S.cloudpad, 20, 20);
         const on = st.map !== 'hub' || st.flags.jindou, k = 0.5 + 0.5 * Math.sin(st.t * 3);
@@ -1680,5 +1681,22 @@
     }
   }
 
-  G.world = { draw, buf };
+  // 鎮雲珠：分成 9 瓣，拿回幾片就亮幾瓣（沒拿回的是暗的）；9 片都回來了，整顆發出金光、身邊繞著小光點
+  function drawPearl(c, x, y, r, n, t) {
+    const full = n >= 9, pulse = 0.5 + 0.5 * Math.sin(t * 3);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const gr = r * (full ? 3.4 : 1.5 + n * 0.13), g = c.createRadialGradient(x, y, 0, x, y, gr);
+    g.addColorStop(0, `rgba(255,232,150,${(full ? 0.6 : 0.06 + n * 0.04) * (0.75 + pulse * 0.25)})`); g.addColorStop(1, 'rgba(255,190,110,0)');
+    c.fillStyle = g; c.fillRect(x - gr, y - gr, gr * 2, gr * 2); c.restore();
+    for (let i = 0; i < 9; i++) {
+      const a0 = -Math.PI / 2 + i * Math.PI * 2 / 9, a1 = a0 + Math.PI * 2 / 9;
+      c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a0, a1); c.closePath();
+      if (i < n) { const g2 = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r); g2.addColorStop(0, '#ffffff'); g2.addColorStop(0.45, '#fff0b8'); g2.addColorStop(1, '#e8a040'); c.fillStyle = g2; }
+      else c.fillStyle = 'rgba(38,34,58,0.6)';
+      c.fill(); if (!full) { c.strokeStyle = i < n ? 'rgba(255,250,225,0.85)' : 'rgba(140,130,175,0.55)'; c.lineWidth = 0.6; c.stroke(); }
+    }
+    c.strokeStyle = full ? 'rgba(255,250,225,0.95)' : 'rgba(80,72,104,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+    if (full) { c.fillStyle = 'rgba(255,250,215,0.9)'; for (let i = 0; i < 4; i++) { const a = t * 1.2 + i * Math.PI / 2, d = r * 1.9 + Math.sin(t * 4 + i) * 1.5; c.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8), 1, 1); } }
+  }
+  G.world = { draw, buf, drawPearl };
 })();

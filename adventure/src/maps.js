@@ -89,6 +89,7 @@
       },
       ents: [
         { type: 'npc', id: 'tudi', spr: 'elder', x: 21, y: 13 },
+        { type: 'altar', x: 17.5, y: 13 },                                  // 鎮雲珠的供台：拿回幾片碎片，珠子就亮幾瓣
         { type: 'npc', id: 'villager', spr: 'villager', x: 11, y: 16 },
         { type: 'npc', id: 'fisher', spr: 'fisher', x: 27, y: 20 },
         { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池'] },

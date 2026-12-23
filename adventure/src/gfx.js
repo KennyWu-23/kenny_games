@@ -1616,6 +1616,18 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
 
   // ───────────── 第 10 區：天外雲宮 ─────────────
   const CLOUDW = ramp('#e8ecfa', 5, 0.24), JADE = ramp('#7ac8b0', 5, 0.36), ARMOR = ramp('#8aa0c8', 5, 0.4), ROBE = ramp('#4a2a72', 6, 0.42), MASKC = ramp('#ece8f4', 4, 0.22), HAND = ramp('#a8a0d0', 4, 0.3);
+  // 鎮雲珠的供台 26x34：兩層石階、刻著金紋的石柱，頂上一朵紅蓮（珠子另外畫，會隨碎片數變化）
+  G.spr.altar = (() => {
+    const a = new Art(26, 34), ST = ramp('#b4b0a4', 5, 0.3), LOTUS = ramp('#e8707a', 5, 0.34);
+    a.slab(1, 28, 24, 6, ST, { gy: 0.5, noise: 0.05, seed: 71 }); a.rect(1, 28, 24, 1, ST[4]);           // 下層石階
+    a.slab(4, 24, 18, 5, ST, { gy: 0.5, noise: 0.05, seed: 72 }); a.rect(4, 24, 18, 1, ST[4]);           // 上層石階
+    a.slab(8, 12, 10, 13, ST, { gx: 0.4, noise: 0.06, seed: 73 });                                       // 石柱
+    a.rect(8, 15, 10, 1, C.gold[2]); a.rect(8, 21, 10, 1, C.gold[1]); for (let y = 17; y <= 19; y++) a.px(12 + (y % 2), y, C.gold[3]); // 金紋
+    a.slab(6, 11, 14, 2, ST, { gy: 0.4 });                                                               // 柱頭
+    for (const [px, w] of [[4, 5], [9, 4], [13, 4], [17, 5]]) a.ball(px + w / 2, 8.5, w / 2 + 0.6, 2.8, LOTUS, { lift: 0.2 }); // 蓮花瓣
+    a.ball(13, 9.5, 6, 1.6, C.gold, { lift: 0.1 });                                                     // 蓮心（放珠子的地方）
+    return a.outline(0.3).canvas();
+  })();
   // 登雲台 40x26：一座刻著雲紋的圓形石台，邊上繞著幾朵小雲
   G.spr.cloudpad = (() => {
     const a = new Art(40, 26), ST = ramp('#b8b4c8', 5, 0.3);

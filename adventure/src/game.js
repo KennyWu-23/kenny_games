@@ -223,7 +223,7 @@
     // 第 10 區的妖怪（天兵的金盾擋得住正面；雲獸化成雲霧時打不到，芭蕉扇一搧就散）
     if (d.type === 'tsoldier') Object.assign(e, { hp: 3, enemy: true, state: 'walk', st: 0, face: -1, turn: 0, cd: 1, wx: 0, wy: 0, wt: 0 });      // 天兵：舉著金盾慢慢逼近，對齊時收槍往前一刺
     if (d.type === 'cloudbeast') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'float', st: Math.random(), wx: 0, wy: 0, wt: 0 });   // 雲獸：飄過來，化成雲霧鑽到主角身邊再咬一口
-    if (d.type === 'sentry' || d.type === 'cloudpad') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
+    if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
     if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
     if (d.type === 'pot') e.pot = true;
@@ -425,7 +425,7 @@
   const TALK = {
     tudi() {
       const f = st.flags;
-      if (!f.met) { f.met = true; say(['我是此地的土地公。南邊赤沙河有水妖作亂，通往河岸的路已經被石獅封住了。', '要讓石獅讓路，得出示我的令牌——可惜令牌被遊魂偷走，藏進了東邊迷霧竹林底下的地窖深處。', '地窖的入口就在竹林茂密的草叢底下，用你的兵器把草叢劈開找找看。來，老夫先替你補滿元氣！'], healAll); }
+      if (!f.met) { f.met = true; say(['你來得正好！老夫是此地的土地公。你也看見天上那團黑雲了吧？', '前些日子，供在廣場上、保佑雲來鎮的寶物「鎮雲珠」，被黑雲裡的妖魔奪走，碎成了九片。', '碎片落到各地，被當地的妖怪撿了去，牠們一個個變得兇暴起來。打倒那些妖怪，碎片就會自己飛回廣場的供台上。', '南邊赤沙河有水妖作亂，通往河岸的路已經被石獅封住了。', '要讓石獅讓路，得出示我的令牌——可惜令牌被遊魂偷走，藏進了東邊迷霧竹林底下的地窖深處。', '地窖的入口就在竹林茂密的草叢底下，用你的兵器把草叢劈開找找看。來，老夫先替你補滿元氣！'], healAll); }
       else if (!f.token) say(['令牌藏在迷霧竹林底下的地窖深處。地窖的入口在竹林的草叢底下，把草叢劈開找找看。', '地窖裡的門大多上了鎖，鑰匙說不定就在妖怪身邊或罐子裡。', '聽說地窖最深處住著一隻竹子成精的妖怪，令牌多半就在牠那裡。', '元氣已經替你補滿了。'], healAll);
       else if (!f.gateOpen) say(['找到令牌了！快拿去給南邊的石獅看吧。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_palace) say(['赤沙河的河心小島底下有座河伯的水府，鯰魚大王佔了那裡作怪。', '島上的石階被裂開的大石頭擋住了，你的霹靂彈應該派得上用場。', '那條鯰魚嘴巴一張就什麼都吞，皮又厚又滑……說不定能讓牠吞點「不好消化」的東西。', '元氣已經替你補滿了。'], healAll);
@@ -436,10 +436,14 @@
       else if (!f.boss_tower) say(['連沙蠍女王都打倒了！你拿到的定風珠，帶在身上再大的風也吹不動你，守門石獸的狂沙也一樣。', '迷霧竹林再往北是鳴雷山。山口終年颳著狂風，一般人根本走不上去——帶著定風珠就不怕了。', '山上雷雨不停，打雷前落點的地上會先亮起一圈光，看到了就快躲開。', '山頂的雷音塔，塔門被雷門鎖住了。雷樁吸飽了雷，雷門就會開……站在雷樁旁邊，雷就會被雷樁吸過去。', '塔頂的雷鼓獸，一打背上的鼓，雷就跟著打下來。要是那些雷，打在牠自己背上的鼓……', '對了，沙漠東北邊那座被沙埋住一半的小廟，用芭蕉扇把沙堆吹開看看。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_bogcave) say(['連雷鼓獸都打倒了！你拿到的風火輪，踩上去就能往前猛衝，衝的時候妖怪碰不到你，熔岩、流沙也衝得過去。', '迷霧竹林再往東是幽影沼澤。那裡終年起霧、到處是毒沼——泡在毒沼裡會一直扣血，泡久了還會被毒氣嗆回岸上。', '入口那兩道毒沼又寬又長，用走的絕對過不去……踩著風火輪，一口氣衝過去吧。', '霧太濃看不清楚的話，用芭蕉扇搧一搧就散了。', '沼澤深處的毒瘴洞裡住著蟾蜍王，一身黏答答的厚皮刀槍不入。聽說牠張大嘴巴的時候，喉嚨深處就是牠的罩門。', '對了，鳴雷山西北邊的山洞被一塊裂開的大石頭堵住了，用霹靂彈炸開看看。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_gearworks) say(['連蟾蜍王都打倒了！你拿到的避毒珠，帶在身上，毒沼、毒水就再也傷不了你。', '幽影沼澤東南邊那圈毒瘴，用淨瓶的水化得掉。', '蜃氣沙漠再往西有一道毒水溝，又深又濃，一般人走進去就沒命——帶著避毒珠就走得過去。溝的對面是千機城。', '千機城到處是機關：輸送帶跑得比人還快，逆著走是走不上去的，踩著風火輪衝上去吧。鐵板上的小洞一發紅光，尖刺就要冒出來了。', '城裡的機關樓住著木甲將軍，全身木甲、刀棍不入。聽說牠胸口的大齒輪一被卡住，整具機關人就會倒下……', '元氣已經替你補滿了。'], healAll);
-      else if (!f.boss_cloudpalace) say(['連木甲將軍都打倒了！你拿到的筋斗雲，一個翻身就能駕雲飛上天。', '千機城東北角那座刀輪閘關住的小院子，用乾坤圈卡住刀輪就進得去。', '雲來鎮北邊的盡頭有一座「登雲台」。帶著筋斗雲站上去，就能飛上天外雲宮。', '老夫打聽到了：這一帶的妖怪作亂，全是住在雲宮裡的幻天魔君在暗中作祟。', '牠會變換各種結界護身，還會變出分身、聚起一團巨大的黑氣……你一路上拿到的法寶，全都會派上用場。', '雲海上到處是缺口，一腳踩空可會掉下去！', '元氣已經替你補滿了。'], healAll);
-      else say(['你打倒了幻天魔君！天上的雲散開了，雲來鎮總算恢復太平了。', '老夫代雲來鎮的百姓謝謝你。有空常回來走走啊！', '元氣已經替你補滿了。'], healAll);
+      else if (!f.boss_cloudpalace) say([...(shardCount() >= 9 ? ['九片碎片都回來了！你看，鎮雲珠又合成一顆了。', '珠子的光直直照向天上——黑雲的源頭就在那裡！'] : []), '連木甲將軍都打倒了！你拿到的筋斗雲，一個翻身就能駕雲飛上天。', '千機城東北角那座刀輪閘關住的小院子，用乾坤圈卡住刀輪就進得去。', '雲來鎮北邊的盡頭有一座「登雲台」。帶著筋斗雲站上去，就能飛上天外雲宮。', '奪走鎮雲珠的，就是住在雲宮裡的幻天魔君。這一帶的妖怪作亂，全是牠在暗中作祟。', '牠會變換各種結界護身，還會變出分身、聚起一團巨大的黑氣……你一路上拿到的法寶，全都會派上用場。', '雲海上到處是缺口，一腳踩空可會掉下去！', '元氣已經替你補滿了。'], healAll);
+      else say(['你打倒了幻天魔君！天上的黑雲散開了，鎮雲珠又在廣場上發光，雲來鎮總算恢復太平了。', '老夫代雲來鎮的百姓謝謝你。有空常回來走走啊！', '元氣已經替你補滿了。'], healAll);
     },
-    villager() { say(['廣場上的告示牌畫著附近的方位，迷路時可以去看看。', '西北邊那間紅屋頂的是彈弓屋，手癢的話可以去試試身手。', '東南邊池塘旁的老漁翁，最愛拉著人聊釣魚了。']); },
+    villager() {
+      const n = shardCount(), f = st.flags;
+      const talk = f.boss_cloudpalace ? '天上的黑雲散了，好久沒看到這麼藍的天了！鎮雲珠又亮了，大家都說要好好謝謝你。' : n >= 9 ? '鎮雲珠合好了！可是天上那團黑雲還沒散……真教人擔心。' : n >= 5 ? `供台上的鎮雲珠一天比一天亮了（${n}／9），大家都說是你的功勞！` : n >= 1 ? `聽說你拿回了鎮雲珠的碎片？供台上的珠子真的亮起來了（${n}／9）！` : '自從鎮雲珠被奪走，天上的黑雲就沒散過，妖怪也越來越兇……';
+      say([talk, '廣場上的告示牌畫著附近的方位，迷路時可以去看看。', '西北邊那間紅屋頂的是彈弓屋，手癢的話可以去試試身手。東南邊池塘旁的老漁翁，最愛拉著人聊釣魚了。']);
+    },
     fisher() {
       const f = st.flags, p = st.p, kinds = Object.keys(G.fish), n = Object.keys(f.book || {}).length;
       if (!f.rod) {
@@ -527,6 +531,7 @@
       if (o.type === 'sign') { say([o.text.join('\n')]); return true; }
       if (o.type === 'chest') { if (o.open) return false; openChest(o); return true; }
       if (o.type === 'cloudpad') { cloudFly(o); return true; }
+      if (o.type === 'altar') { const n = shardCount(); say(['供奉雲來鎮寶物「鎮雲珠」的供台。', n >= 9 ? '九片碎片全都回來了，鎮雲珠完整地發著金光。' : `珠子上亮著的碎片：${n}／9。還少 ${9 - n} 片……`]); return true; }
     }
     if (tryDoor(false)) return true;
     if (tileAt(Math.floor(fx / T), Math.floor(fy / T)) === 'X') {
@@ -690,9 +695,16 @@
     }
   }
   const bossesBeaten = () => BOSSES.filter(([f]) => st.flags[f]).length;
+  // 鎮雲珠的碎片：前 9 隻魔王各守著一片（打倒就拿回來，自己飛回雲來鎮廣場的供台）
+  const shardCount = () => BOSSES.slice(0, 9).filter(([f]) => st.flags[f]).length; G.shardCount = shardCount;
+  function shardMsg() {
+    const n = shardCount(), p = st.p; fx_(p.x, p.y - 20, 'spark'); fx_(p.x, p.y - 30, 'shimmer'); [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => sfx(f, i === 3 ? 0.35 : 0.1, 'triangle', 0.045), i * 110));
+    say(n < 9 ? ['魔王消失的地方，飄起一片發著光的碎片……是鎮雲珠的碎片！', `拿回了鎮雲珠的碎片（${n}／9）。碎片化成一道光，往雲來鎮的方向飛回去了。`]
+      : ['魔王消失的地方，飄起最後一片鎮雲珠的碎片！', '九片碎片全都找回來了！快回雲來鎮廣場找土地公吧。']);
+  }
   const cres4 = p => p.hp >= CRESCENT_HP && bossesBeaten() >= 5;
   function cres4Notice() { // 第一次達到條件（打倒第 5 隻魔王）時說明一次
-    const p = st.p; if (st.flags.cres4 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
+    const p = st.p; if (st.flags.cres4 || st.shardT > 0 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
     st.flags.cres4 = true; say(p.hero === 0 ? ['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！（跟飛行月牙一樣，體力要 5 顆心以上）'] : ['打倒了 5 隻魔王，小龍女覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一顆光點！（跟揮劍的光點一樣，體力要 5 顆心以上）']);
   }
   // 冰面：速度慢慢追上想走的方向（放開方向鍵時幾乎不減速），撞到東西那個方向的速度歸零
@@ -2017,14 +2029,92 @@
     if (e.kind === 'general') { const r = roomAt(e.x, e.y); for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') { st.grid[y][x] = 'V'; fx_(x * T + 8, y * T - 6, 'spark'); } } // 打倒殭屍將軍：燭台全部重新亮起來
     [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
     if (e.kind === 'demon') { st.flags.cleared = true; st.endT = 3.5; } // 打倒最後的魔王：過一下進結局
+    else st.shardT = 2; // 其他魔王：過一下飄出鎮雲珠的碎片
+  }
+  // ───────────── 開場演出 ─────────────
+  // 夜裡的雲來鎮廣場 → 黑雲壓頂、魔影現身 → 鎮雲珠被奪走、碎成九片四散 → 主角來到雲來鎮。Z 跳到下一段，Esc 整段跳過
+  const INTRO_END = 25.5, INTRO_CAPS = [
+    [0.6, 5.2, ['雲來鎮的廣場上，供著一顆「鎮雲珠」。', '有它在，這一帶風調雨順，妖怪也不敢靠近。']],
+    [5.6, 10.2, ['直到那一夜，天外飄來一大團黑雲……']],
+    [10.4, 14.4, ['黑雲裡伸出一隻手，奪走了鎮雲珠——']],
+    [14.6, 19.2, ['鎮雲珠碎成了九片，落到四面八方。', '撿到碎片的妖怪，一個個變得兇暴起來。']],
+    [19.6, 25, null]
+  ];
+  const ALTAR_AT = [17.5 * T + 8, 13 * T + 14], INTRO_CAM = { x: ALTAR_AT[0] - 160, y: ALTAR_AT[1] - 118 };
+  function beginGame() {
+    const p = st.p; st.intro = null; loadMap('hub', 19, 21, 1); st.mode = 'play';
+    say([`${HERO[p.hero].name}來到了雲來鎮。天上壓著一大片黑雲，廣場上的土地公好像在等什麼人……`, '先去找土地公問問鎮雲珠的事吧。']);
+  }
+  function updateIntro(dt) {
+    const I = st.intro; I.t += dt;
+    if (pressed.esc || I.t >= INTRO_END) { st.intro.t = INTRO_END; startFade(beginGame); return; }
+    if (pressed.act) { const nx = INTRO_CAPS.find(c => c[0] > I.t + 0.05); I.t = nx ? nx[0] : INTRO_END; sfx(660, 0.04); }
+    const pv = I.prev == null ? -1 : I.prev, at = k => pv < k && I.t >= k;
+    if (at(12.6)) { sfx(1800, 0.3, 'square', 0.04, -1500); sfx(60, 1, 'sawtooth', 0.07, -20); [1568, 1319, 1047, 880].forEach((n, i) => setTimeout(() => sfx(n, 0.15, 'triangle', 0.03), 200 + i * 90)); }
+    if (at(7.2)) sfx(70, 0.9, 'sawtooth', 0.05, -30);
+    if (at(9.1)) sfx(55, 1.1, 'sawtooth', 0.05, -20);
+    I.prev = I.t;
+  }
+  function drawIntro() {
+    const t = st.intro.t, ramp = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    const held = t < 10.5; // 10.5 秒以前鎮雲珠還好好地放在供台上
+    const sc = sceneState(INTRO_CAM.x, INTRO_CAM.y); sc.ents = [{ type: 'altar', x: ALTAR_AT[0], y: ALTAR_AT[1], n: held ? 9 : 0, t: 0, flash: 0 }, { type: 'npc', id: 'tudi', spr: 'elder', x: 21 * T + 8, y: 13 * T + 14, t: st.t, flash: 0 }]; sc.t = st.t;
+    present(G.world.draw(sc));
+    // 夜色：一開始是寧靜的夜，黑雲來了之後越來越暗，最後稍微亮回來一點
+    const dark = 0.28 + 0.42 * ramp(5, 8.5) - 0.12 * ramp(19, 23);
+    bx.fillStyle = `rgba(10,8,34,${dark})`; bx.fillRect(0, 0, W, H);
+    // 黑雲：從上方慢慢壓下來
+    const cl = ramp(5, 9);
+    if (cl > 0) {
+      const g0 = bx.createLinearGradient(0, 0, 0, 100); g0.addColorStop(0, `rgba(16,8,30,${0.85 * cl})`); g0.addColorStop(1, 'rgba(16,8,30,0)'); bx.fillStyle = g0; bx.fillRect(0, 0, W, 100);
+      for (let i = 0; i < 11; i++) { // 一團團的黑雲（三顆圓疊成一朵），上緣帶一點紫色的光
+        const r = 16 + (i * 7) % 12, cx = ((i * 61 + t * (5 + (i % 3) * 3)) % 420) - 50, cy = -14 + (i % 3) * 11 + cl * 16;
+        for (const [ox, oy, k] of [[-0.75, 0.15, 0.62], [0, -0.2, 0.85], [0.75, 0.15, 0.6]]) {
+          const x = cx + ox * r, y = cy + oy * r, rr = r * k;
+          bx.fillStyle = `rgba(38,26,60,${0.92 * cl})`; bx.beginPath(); bx.arc(x, y, rr, 0, Math.PI * 2); bx.fill();
+          bx.strokeStyle = `rgba(140,100,190,${0.35 * cl})`; bx.lineWidth = 1; bx.beginPath(); bx.arc(x, y, rr - 0.5, Math.PI * 1.1, Math.PI * 1.9); bx.stroke();
+        }
+      }
+    }
+    // 魔影：在黑雲裡現身，奪走珠子後慢慢消失
+    const da = ramp(8, 10) * (1 - ramp(15, 17.5));
+    if (da > 0) {
+      const im = t > 10.3 && t < 12.8 ? spr.demon.cast : spr.demon.idle[Math.floor(st.t * 2) % 2], k = 1.35 / G.K, w = im.width * k, h = im.height * k;
+      bx.save(); bx.globalAlpha = da * 0.85; const g = bx.createRadialGradient(160, 40, 0, 160, 40, 60); g.addColorStop(0, 'rgba(150,60,200,0.45)'); g.addColorStop(1, 'rgba(60,20,90,0)'); bx.fillStyle = g; bx.fillRect(100, -20, 120, 120);
+      bx.imageSmoothingEnabled = false; bx.drawImage(im, 160 - w / 2, 70 - h, w, h); bx.restore();
+    }
+    // 閃電
+    for (const lt of [7.2, 9.1, 12.6]) { const k = 1 - ramp(lt, lt + 0.35); if (t >= lt && k > 0) { bx.fillStyle = `rgba(235,240,255,${0.55 * k})`; bx.fillRect(0, 0, W, H); } }
+    // 鎮雲珠被吸上天（10.5～12.6 秒），然後碎成九片四散
+    const base = [ALTAR_AT[0] - INTRO_CAM.x, ALTAR_AT[1] - INTRO_CAM.y - 27 / G.K], top = [160, 42];
+    if (t >= 10.5 && t < 12.6) { const u = ramp(10.5, 12.5), e = u * u * (3 - 2 * u); G.world.drawPearl(bx, base[0] + (top[0] - base[0]) * e, base[1] + (top[1] - base[1]) * e + Math.sin(t * 9) * 1.2, 4.4 + u * 1.6, 9, st.t); }
+    if (t >= 12.6 && t < 15.5) {
+      const u = t - 12.6;
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI / 2 + i * Math.PI * 2 / 9 + 0.2, sp = 120 + (i % 3) * 30, x = top[0] + Math.cos(a) * sp * u, y = top[1] + Math.sin(a) * sp * u * 0.8 + 30 * u * u;
+        bx.save(); bx.globalCompositeOperation = 'lighter';
+        for (let k = 1; k <= 4; k++) { const px = top[0] + Math.cos(a) * sp * (u - k * 0.04) , py = top[1] + Math.sin(a) * sp * (u - k * 0.04) * 0.8 + 30 * (u - k * 0.04) ** 2; bx.fillStyle = `rgba(255,220,140,${0.28 - k * 0.05})`; bx.fillRect(px - 1.5, py - 1.5, 3, 3); }
+        const gl = bx.createRadialGradient(x, y, 0, x, y, 9); gl.addColorStop(0, 'rgba(255,225,140,0.7)'); gl.addColorStop(1, 'rgba(255,180,80,0)'); bx.fillStyle = gl; bx.fillRect(x - 9, y - 9, 18, 18);
+        bx.translate(x, y); bx.rotate(st.t * 6 + i); bx.fillStyle = '#fff8d8'; bx.beginPath(); bx.moveTo(0, -4); bx.lineTo(2.6, 0); bx.lineTo(0, 4); bx.lineTo(-2.6, 0); bx.fill(); bx.fillStyle = 'rgba(255,210,120,0.8)'; bx.fillRect(-5, -0.5, 10, 1); bx.restore(); // 碎片：亮金色的菱形，帶一圈光暈
+      }
+    }
+    // 主角走進廣場
+    if (t >= 19.6) { const u = ramp(19.6, 23), y = 214 - u * 70, f = u < 1 ? Math.floor(st.t * 8) % 4 : 0; bigHero(st.p.hero, 1, f, 160, y, 1); }
+    // 字幕
+    const cap = INTRO_CAPS.find(c => t >= c[0] && t < c[1]);
+    if (cap) {
+      const lines = cap[2] || [`就在這時，${HERO[st.p.hero].name}來到了雲來鎮……`];
+      box(16, 156, 288, 18 + lines.length * 13); lines.forEach((s, i) => text(s, 160, 162 + i * 13, { size: 10.5, align: 'center' }));
+    }
+    text('Z 下一段　Esc 跳過', 312, 6, { size: 8, align: 'right', color: '#a8a8c0' });
   }
   // ───────────── 結局 ─────────────
   function startEnding() {
-    say(['幻天魔君化成一縷黑煙，散進了雲海裡……', '原來雲來鎮一帶的妖怪作亂，全是牠躲在天外雲宮裡暗中作祟。', '籠罩在天上的烏雲一層層散開，金色的陽光灑落在雲來鎮上。'], () => startFade(() => { st.mode = 'ending'; st.end = { t: 0 }; st.dialog = null; }));
+    say(['幻天魔君化成一縷黑煙，散進了雲海裡……', '原來雲來鎮一帶的妖怪作亂，全是牠躲在天外雲宮裡暗中作祟。', '籠罩在天上的黑雲一層層散開，金色的陽光灑落在雲來鎮上。', '廣場供台上的鎮雲珠，又發出了溫暖的光芒。'], () => startFade(() => { st.mode = 'ending'; st.end = { t: 0 }; st.dialog = null; }));
   }
   function endLines() {
     const p = st.p, peach = Math.max(0, (p.maxHp - 8) / 2), beat = BOSSES.filter(([f]) => st.flags[f]).length, fish = Object.keys(st.flags.book || {}).length;
-    return ['雲來奇譚', '', `${HERO[p.hero].name}打倒了幻天魔君，`, '雲來鎮一帶的妖怪作亂，終於平息了。', '', '土地公笑著說：', '「天上的雲散了，大家又能安心過日子了。」', '', '── 冒險紀錄 ──', `打倒的魔王　${beat}／10`, `蟠桃　${peach} 顆`, `魚類圖鑑　${fish}／${Object.keys(G.fish).length} 種`, `銀兩　${p.money} 兩`, '', '', '全劇終', '', '感謝遊玩！'];
+    return ['雲來奇譚', '', `${HERO[p.hero].name}打倒了幻天魔君，`, '雲來鎮一帶的妖怪作亂，終於平息了。', '', '九片碎片合成的鎮雲珠，', '又回到了廣場的供台上。', '', '土地公笑著說：', '「天上的雲散了，大家又能安心過日子了。」', '', '── 冒險紀錄 ──', `打倒的魔王　${beat}／10`, `鎮雲珠碎片　${shardCount()}／9`, `蟠桃　${peach} 顆`, `魚類圖鑑　${fish}／${Object.keys(G.fish).length} 種`, `銀兩　${p.money} 兩`, '', '', '全劇終', '', '感謝遊玩！'];
   }
   const END_SPEED = 15; // 字幕每秒往上捲幾點
   function updateEnding(dt) {
@@ -2071,6 +2161,7 @@
     p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); st.freeze = Math.max(0, st.freeze - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
     if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
+    if (st.shardT > 0 && !st.dialog) { st.shardT -= dt; if (st.shardT <= 0) shardMsg(); }
     cres4Notice(); if (st.dialog) return;
     if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
     updateCharge(p, dt);
@@ -2681,6 +2772,7 @@
     pxImg(spr.peach, 136, 94); text(`蟠桃　${peach} 顆`, 150, 94, { size: 9 });
     text(`魔王　${beat.length}／10`, 136, 103, { size: 9 }); for (let i = 0; i < beat.length; i += 5) text(beat.slice(i, i + 5).map(b => b[1]).join('、'), 136, 114 + i / 5 * 7, { size: 6, color: '#c9c9d8' }); // 名字排在下面，每行 5 個（10 個剛好兩行）
     text(`魚類圖鑑　${fish}／${Object.keys(G.fish).length}`, 236, 94, { size: 9 });
+    text(`鎮雲珠　${shardCount()}／9`, 236, 103, { size: 9, color: '#ffe8a0' });
     // 說明
     const sel = tr.sel < TREASURE[0].length ? TREASURE[0][tr.sel] : TREASURE[1][tr.sel - TREASURE[0].length], info = treasureInfo(sel);
     bx.fillStyle = 'rgba(0,0,0,0.25)'; bx.fillRect(22, 126, 276, 48);
@@ -2801,7 +2893,7 @@
   function updateSelect() {
     if (pressed.left || pressed.right) { st.heroSel ^= 1; sfx(660, 0.04); }
     if (pressed.esc) st.mode = 'title';
-    if (pressed.act) { sfx(784, 0.1); startFade(() => { st.flags = {}; st.p = newPlayer(st.heroSel); loadMap('hub', 19, 21, 1); st.mode = 'play'; say(['聽說雲來鎮一帶妖怪作亂，百姓不得安寧。', '先去找廣場上的土地公打聽消息吧。']); }); }
+    if (pressed.act) { sfx(784, 0.1); startFade(() => { st.flags = {}; st.p = newPlayer(st.heroSel); st.mode = 'intro'; st.intro = { t: 0 }; }); }
   }
   function drawSelect() {
     present(G.world.draw(sceneState(160, 150)));
@@ -2900,6 +2992,7 @@
     if (st.mode === 'title') return updateTitle();
     if (st.mode === 'select') return updateSelect();
     if (st.mode === 'ending') return updateEnding(dt);
+    if (st.mode === 'intro') return updateIntro(dt);
     if (st.dialog) return updateDialog(dt);
     if (st.pause) return updatePause();
     if (st.mini) return updateMini(dt);
@@ -2913,6 +3006,7 @@
     if (st.mode === 'title') drawTitle();
     else if (st.mode === 'select') drawSelect();
     else if (st.mode === 'ending') drawEnding();
+    else if (st.mode === 'intro') drawIntro();
     else {
       { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0) { const a = Math.min(3, 1 + st.quake * 8); c.x += Math.round((Math.random() - 0.5) * 2 * a); c.y += Math.round((Math.random() - 0.5) * 2 * a); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
       if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); }
@@ -2940,6 +3034,7 @@
     if (q.get('skey')) st.flags['keys_' + st.map] = +q.get('skey');
     if (q.get('bk')) st.flags['bk_' + st.map] = true;
     if (q.get('mini')) startMini();
+    if (q.get('intro')) { st.mode = 'intro'; st.intro = { t: +q.get('intro') || 0 }; }
     if (q.get('end')) { st.mode = 'ending'; st.end = { t: +q.get('end') || 0 }; }
     if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24 }; st.book = true; }
   } else if (q.get('mode')) st.mode = q.get('mode');
