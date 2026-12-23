@@ -813,12 +813,44 @@
     else { st.grid[ty][tx] = 's'; drop(tx * T + 8, ty * T + 12, false); }
     fx_(tx * T + 8, ty * T + 8, 'leaf'); sfx(900, 0.05, 'triangle', 0.03, -500);
   }
+  // ── 揮擊撿道具：武器揮到的掉落物（錢、愛心、法力珠、鑰匙等）飛到主角身上，下一幀照常撿起來。只算近身揮擊，月牙、光點這類遠距的不算 ──
+  function swingPick(cx, cy, r, round) {
+    const p = st.p;
+    for (const o of st.ents) if (o.type === 'pick' && !o.dead && (round ? Math.hypot(o.x - cx, o.y - 4 - cy) < r : Math.abs(o.x - cx) < r && Math.abs(o.y - 4 - cy) < r)) {
+      if (Math.abs(o.x - p.x) < 10 && Math.abs(o.y - (p.y - 4)) < 12) continue; // 本來就碰得到
+      fx_(o.x, o.y - 4, 'shimmer', 0.3); o.x = p.x; o.y = p.y - 4;
+    }
+  }
+  // ── 武器擋格：揮擊中（攻擊後約 0.16 秒）或集氣時伸在前方的武器，擋得下正面來的子彈，撞上來的妖怪會被頂回去 ──
+  function guardPos() {
+    const p = st.p, swing = p.atk > 0.14, hold = p.chg && p.atk <= 0 && p.charge > 0.12;
+    if ((!swing && !hold) || p.whirl > 0 || p.pole || p.leap || p.dash || p.kt > 0) return null;
+    const D = DIRS[p.dir], f = swing ? 13 : p.hero === 0 ? 17 : 11; // 集氣時：悟空的棍子伸得比較長，小龍女的劍在手前
+    return { x: p.x + D[0] * f, y: p.y - 7 + D[1] * f, r: swing ? 13 : 7, D, tip: swing ? 15 : f };
+  }
+  const inFront = (g, x, y) => (x - st.p.x) * g.D[0] + (y - (st.p.y - 7)) * g.D[1] > 2;
+  function clink(x, y) { fx_(x, y, 'clink', 0.25); hitStop(0.03); sfx(1900, 0.05, 'square', 0.03, -900); setTimeout(() => sfx(2700, 0.05, 'triangle', 0.025), 30); }
+  function guardShot(e) { // 子彈飛到武器上：打散
+    const g = guardPos(); if (!g || e.fake || Math.hypot(e.x - g.x, e.y - g.y) > g.r + 2 || !inFront(g, e.x, e.y)) return false;
+    const p = st.p, d = Math.min(g.tip, Math.abs(e.x - p.x) + Math.abs(e.y - (p.y - 7))); // 火花冒在武器上（子彈打到的那一點）
+    e.dead = true; fx_(e.x, e.y, 'puff'); clink(p.x + g.D[0] * d, p.y - 7 + g.D[1] * d); if (e.bub) toadPuddle(e.x - e.vx * 0.05, e.y - e.vy * 0.05 + 7);
+    return true;
+  }
+  function guardBody(e) { // 妖怪撞上武器：頂回去（不扣血），這一下也不會撞到主角
+    const g = guardPos(); if (!g || e.boss || !inFront(g, e.x, e.y - 6) || !reach(e, g.x, g.y, g.r - 3)) return false;
+    if (!(e.blockT > st.t) && !(e.flash > 0)) { // 剛被這一下打中的妖怪已經在往後退，不再多冒火花
+      e.blockT = st.t + 0.25; const mx = (g.x + e.x) / 2, my = (g.y + e.y - 6) / 2; clink(mx, my);
+      if (!e.fixed) { e.kvx = g.D[0] * 160; e.kvy = g.D[1] * 160; e.kt = 0.14; }
+    }
+    return true;
+  }
   function attack() {
     const p = st.p, D = DIRS[p.dir], cx = p.x + D[0] * 13, cy = p.y - 7 + D[1] * 13;
     p.atk = 0.3; sfx(700, 0.07, 'triangle', 0.04, -400);
     for (const e of st.ents) if (e.enemy && reach(e, cx, cy, 13)) damage(e, 1, p.x, p.y);
     for (const [ox, oy] of [[0, 0], [-7, -7], [7, -7], [-7, 7], [7, 7]]) cutAt(cx + ox, cy + oy);
     hitPots(cx, cy, 13);
+    swingPick(cx, cy, 13);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
     // 飛行月牙（悟空）／光點（小龍女）：體力 5 顆心（含）以上時，揮擊會往前射出一道，撞牆才消失；畫面上最多同時 2 道
     if (p.hp >= CRESCENT_HP && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
@@ -844,6 +876,7 @@
     else { sfx(420, 0.22, 'sawtooth', 0.035, 700); setTimeout(() => sfx(900, 0.12, 'triangle', 0.03, -300), 90); }
     for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, WHIRL_R[h], true)) damage(e, 2, p.x, p.y);
     hitPots(p.x, p.y - 7, WHIRL_R[h], true);
+    swingPick(p.x, p.y - 7, WHIRL_R[h], true);
     for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
     // 四方月牙（悟空）／四方光點（小龍女）：打倒 5 隻魔王之後，體力 5 顆心（含）以上時，集氣放開會往上下左右各射出一道
     if (cres4(p)) {
@@ -2549,6 +2582,7 @@
             damage(o, e.dmg || 2, e.x - e.vx, e.y - e.vy, e.kind); e.dead = true; break;
           }
         }
+        else if (guardShot(e)) continue;
         else if (Math.abs(e.x - p.x) < 6 && Math.abs(e.y - (p.y - 7)) < 8) { e.dead = true; if (e.fake) fx_(e.x, e.y, 'shimmer'); else hurt(1, e.x - e.vx, e.y - e.vy); } // 蜃影分身吐的沙彈是假的：碰到就散掉
         continue;
       }
@@ -2801,6 +2835,7 @@
         }
       }
       if ((e.type === 'turret' && !e.up) || (e.type === 'guard' && e.state === 'statue') || e.under || e.corpse || e.dazed || e.fake || e.mist || p.cloak > 0 || p.dash) continue; // 躲在地下、倒在地上、頭昏、分身、主角穿著隱身衣：碰到不會受傷
+      if (!e.dead && guardBody(e)) continue;
       if (!e.dead && Math.abs(e.x - p.x) < 10 && Math.abs(e.y - p.y) < 10) hurt(1, e.x, e.y);
     }
     st.ents = st.ents.filter(e => !e.dead).concat(add);

@@ -853,6 +853,30 @@
     return a.canvas();
   });
 
+  // 揮擊的弧形刀光：從身體一側掃到正前方的半月形光弧，前緣亮、尾端漸淡成點點；悟空金色、小龍女青色
+  // SWING[主角][方向][格]：6 格（攻擊開始後每 0.03 秒一格），圖 64x64 美術單位、2 倍密度，圓心在圖中央（對準主角手的高度）
+  const SWING = [['#fffbe0', '#ffe066', '#ffb020', '#b8600c'], ['#f4ffff', '#a8f4ff', '#4ac4f0', '#1e6cb4']].map(hex => {
+    const C = hex.map(rgb), V = [[0, 1], [0, -1], [-1, 0], [1, 0]], SIGN = [-1, -1, -1, 1], SWEEP = 150, TAIL = 105, RO = 27;
+    return [0, 1, 2, 3].map(dir => {
+      const th = Math.atan2(V[dir][1], V[dir][0]) * 180 / Math.PI, sg = SIGN[dir], start = th - sg * 100;
+      return [0, 1, 2, 3, 4, 5].map(k => {
+        const t = Math.min(1, (k + 1) / 4), lead = SWEEP * (1 - (1 - t) * (1 - t)), span = Math.min(lead, TAIL), tail = lead - span, fade = k >= 4 ? (k - 3) * 0.33 : 0;
+        const a = new Art(128, 128);
+        for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) {
+          const u = (i + 0.5) / 2 - 32, v = (j + 0.5) / 2 - 32, d = Math.hypot(u, v);
+          if (d > RO || d < RO - 11) continue;
+          const phi = (((sg * (Math.atan2(v, u) * 180 / Math.PI - start)) % 360) + 360) % 360;
+          if (phi > lead || phi < tail) continue;
+          const w = span > 0 ? (phi - tail) / span : 1, ri = RO - (2 + 8.5 * Math.pow(w, 0.8)); if (d < ri) continue;
+          if (w < 0.32 && hash2(i, j, 41 + k) < (0.32 - w) * 2.6) continue; // 尾端散成點點
+          const q = (d - ri) / (RO - ri), c = w > 0.82 && q > 0.4 ? C[0] : q > 0.62 ? C[1] : q > 0.22 ? C[2] : C[3];
+          a.px(i, j, c, Math.round((0.3 + 0.7 * w) * (1 - fade) * 255));
+        }
+        return G.hd(a.canvas(), 2);
+      });
+    });
+  });
+
   // 燒焦的枯樹 36x48（赤焰谷）：焦黑的樹幹往上分岔，樹皮裂開透出一點紅光，枝頭還有一點餘燼
   const CHAR = ramp('#3e2c2a', 5, 0.3);
   function deadTree(seed) {
@@ -1982,6 +2006,13 @@
   }
   function drawFx(e, x, y) {
     const k = e.t / (e.life || 0.45);
+    if (e.kind === 'clink') { // 武器擋下攻擊：四角星形的火花一閃，旁邊迸出幾點碎光
+      const u = 1 - k, L = 2 + u * 5;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * u; ctx.fillStyle = '#ffe9a0'; ctx.fillRect(snap(x - 2.5), snap(y - 2.5), 5, 5); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      twinkle(x, y, L, '#ffffff', k < 0.5 ? '#fff3b0' : '#ffc84a');
+      if (k < 0.6) { twinkle(x, y, L * 0.45, '#ffffff', '#ffffff'); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, r = 2 + k * 9; dot(x + Math.cos(a) * r, y + Math.sin(a) * r, FP * 2, FP * 2, i % 2 ? '#ffe066' : '#ffffff'); } }
+      return;
+    }
     if (e.kind === 'smoke') { // 打中：一小團白煙往上冒、慢慢散開
       const L = []; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4, r = 3 + k * 11; L.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7 - k * 10, 4.5 + k * 6 - (i % 2) * 1.5]); }
       ctx.globalAlpha = 0.95 * (1 - k * k); cluster(L, '#c4c8de', '#ffffff', null); ctx.globalAlpha = 1;
@@ -2116,7 +2147,7 @@
       ctx.globalAlpha = 0.35; ctx.drawImage(C[prev], x - 32, y - 14 - 32); ctx.globalAlpha = 1;
       ctx.drawImage(C[idx], x - 32, y - 14 - 32);
     }
-    if (p.atk > 0.12) ctx.drawImage(SLASH[p.dir], x + D[0] * 20 - 20, y - 11 + D[1] * 20 - 20);
+    if (p.atk > 0.12) { const k = Math.min(5, Math.floor((0.3 - p.atk) / 0.03)); ctx.drawImage(SWING[p.hero][p.dir][k], x + D[0] * 2 - 32, y - 12 + D[1] * 2 - 32); } // 弧形刀光
     if (p.spin > 0) { const d = Math.floor(p.spin * 25) % 4, o = [0, 3, 1, 2]; for (let i = 0; i < 2; i++) { const dd = o[(d + i * 2) % 4], E = DIRS[dd]; ctx.drawImage(SLASH[dd], x + E[0] * 25 - 20, y - 11 + E[1] * 25 - 20); } }
     if (st.hold && G.spr[st.hold]) { // 打開寶箱：把拿到的東西高高舉過頭頂，後面一圈光
       const im = G.spr[st.hold], hx = x - (G.iw(im) >> 1), hy = y - 40 - G.ih(im), r = 13 + Math.sin(st.t * 6) * 1.5;
