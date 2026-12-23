@@ -288,4 +288,140 @@
     for (let t = 0; t < 30; t++) set(g, 18 + Math.cos(t * 0.3) * t * 0.21 - 0.5, 17 + Math.sin(t * 0.3) * t * 0.19 - 0.5, M.gold[2]);
     for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (get(g, x, y) !== '.' && get(g, x, y + 1) === '.' && y > 18) g[y][x] = M.gold[2]; // 雲底的金邊
   });
+  // ═════ 釣魚圖鑑的魚（4 倍密度 96x60，畫面上佔 24x15；魚種資料在 maps.js 的 G.fish，用到時才產生）═════
+  {
+    // 4x4 抖色表：兩階交界的窄帶裡交錯，圓鼓鼓的身體才不會一圈一圈分層
+    const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], LT = [-0.45, -0.72, 0.53];
+    const pickR = (R, b, x, y) => { const f = Math.max(0, Math.min(1, b)) * (R.length - 1); let i = Math.floor(f); const t = Math.max(0, Math.min(1, (f - i - 0.5) * 3 + 0.5)); if (t * 16 > BAY[(y & 3) * 4 + (x & 3)] + 0.5) i++; return R[Math.min(R.length - 1, i)]; };
+    // 依橢圓表面的法線上明暗（左上亮、右下暗）；o.f(x, y) 可以再加減亮度
+    function shadeE(g, ph, R, cx, cy, rx, ry, o) {
+      o = o || {};
+      for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+        if (g[y][x] !== ph) continue;
+        let u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; const r2 = u * u + v * v; if (r2 > 1) { const k = 1 / Math.sqrt(r2); u *= k; v *= k; }
+        const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v)), b = (u * LT[0] + v * LT[1] + nz * LT[2]) * 0.6 + 0.36 + (o.lift || 0) + (o.f ? o.f(x, y) : 0);
+        g[y][x] = pickR(R, b, x, y);
+      }
+    }
+    // 把某條色階上的顏色往暗（d < 0）或往亮（d > 0）移幾階
+    const nudge = (g, x, y, R, d) => { const c = get(g, x, y), i = R.indexOf(c); if (i >= 0) g[y][x] = R[Math.max(0, Math.min(R.length - 1, i + d))]; };
+    const h2 = (x, y, s) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
+    // 魚鰭：佔位字元的形狀上色，再從根部畫出放射狀的鰭條（暗一階）
+    function fin(g, ph, R, root, o) {
+      o = o || {};
+      for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+        if (g[y][x] !== ph) continue;
+        const d = Math.hypot(x - root[0], y - root[1]), a = Math.atan2(y - root[1], x - root[0]);
+        let b = 0.68 - d * (o.fall || 0.008) + (x < root[0] ? 0 : -0.06) + (y > root[1] ? -0.08 : 0.04);
+        if (Math.floor(a * (o.rays || 9)) !== Math.floor(Math.atan2(y - root[1], x + 1 - root[0]) * (o.rays || 9))) b -= 0.28; // 鰭條
+        g[y][x] = pickR(R, b, x, y);
+      }
+    }
+    // 魚眼：深色眼圈、金色（或深色）虹膜、黑瞳孔、白色反光
+    function eye(g, M, x, y, r, iris) {
+      ell(g, x, y, r + 1, r + 1, M.ink[0]); ell(g, x, y, r, r, iris ? M.iris[2] : M.ink[0]); if (iris) { ell(g, x, y + 0.6, r - 0.4, r - 0.8, M.iris[1]); }
+      ell(g, x + 0.4, y + 0.3, r * 0.55, r * 0.55, M.ink[0]); set(g, x - 1, y - 2, M.wht[0]); set(g, x - 2, y - 2, M.wht[0]); set(g, x - 1, y - 1, M.wht[0]); set(g, x + 1, y + 1, M.iris ? M.iris[3] : M.wht[0]);
+    }
+    // 鱗片：一排排錯開的小弧線（在 body 色階上往暗移一階；gold 時改塗金色）
+    function scales(g, R, x0, x1, y0, y1, o) {
+      o = o || {}; const W = o.w || 8, H = o.h || 6, rr = W / 2 + 0.3, src = g.map(r => r.slice());
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (R.indexOf(src[y] && src[y][x]) < 0) continue;
+        const row = Math.floor(y / H), sx = ((x + (row & 1) * (W / 2)) % W + W) % W + 0.5, sy = y % H + 0.5, d = Math.hypot(sx - W / 2, sy + 1.2);
+        if (Math.abs(d - rr) < 0.72 && sy > 1) { if (o.gold) g[y][x] = o.gold[h2(x, y, 3) < 0.5 ? 2 : 3]; else nudge(g, x, y, R, -1); }
+        else if (Math.abs(d - rr + 1) < 0.5 && sy > 1.5) nudge(g, x, y, R, 1);
+      }
+    }
+    // 一般的魚：叉形尾鰭、背鰭、腹鰭、胸鰭、圓鼓鼓的身體、淺色肚子、鰓蓋、眼睛、嘴
+    function fishBody(id, F) {
+      const P = {
+        crucian: { cx: 54, cy: 30, rx: 34, ry: 19, tail: 'fork', sc: { w: 8, h: 6 } },
+        goldfish: { cx: 60, cy: 29, rx: 27, ry: 19, tail: 'veil', sc: { w: 7, h: 5 } },
+        koi: { cx: 54, cy: 30, rx: 35, ry: 17, tail: 'fork', sc: { w: 9, h: 7 }, barbel: true },
+        grass: { cx: 55, cy: 31, rx: 38, ry: 15, tail: 'fork', sc: { w: 7, h: 5 } },
+        catfish: { cx: 54, cy: 32, rx: 37, ry: 15, tail: 'round', whisk: true },
+        redscale: { cx: 54, cy: 30, rx: 35, ry: 18, tail: 'fork', sc: { w: 8, h: 6 }, gold: true }
+      }[id] || { cx: 54, cy: 30, rx: 34, ry: 18, tail: 'fork', sc: { w: 6, h: 5 } };
+      const pal = { body: [F.col[0], 6, 0.44], belly: [F.col[1], 5, 0.3], fin: [F.fin || F.col[0], 5, 0.38], iris: ['#e0b040', 4, 0.4], gold: ['#ffd23a', 4, 0.36], red: ['#e23a2c', 5, 0.4] };
+      return sprite(96, 60, pal, (g, M) => {
+        const { cx, cy, rx, ry } = P, back = cx - rx, nose = cx + rx;
+        // 尾鰭
+        if (P.tail === 'fork') { tri(g, [back + 6, cy - 9], [back - 18, cy - 24], [back - 6, cy], '^'); tri(g, [back + 6, cy + 9], [back - 18, cy + 24], [back - 6, cy], '^'); ell(g, back + 2, cy, 8, 9, '^'); }
+        else if (P.tail === 'round') { tri(g, [back + 8, cy - 5], [back - 12, cy - 13], [back - 12, cy + 13], '^'); tri(g, [back + 8, cy + 5], [back + 8, cy - 5], [back - 12, cy + 13], '^'); ell(g, back - 11, cy, 5, 13, '^'); } // 鯰魚：圓扇形的尾巴
+        else { // 金魚的大尾巴：上下兩片長長的紗尾，末端往外翻
+          for (const sg of [-1, 1]) { tri(g, [back + 8, cy + sg * 2], [back - 26, cy + sg * 24], [back - 18, cy + sg * 2], '^'); ell(g, back - 22, cy + sg * 17, 7, 8, '^'); tri(g, [back + 4, cy], [back - 30, cy + sg * 10], [back - 14, cy], '^'); }
+          clear(g, (x, y) => x < back - 24 && Math.abs(y - cy) < 5);
+        }
+        fin(g, '^', M.fin, [back + 6, cy], { rays: 7 });
+        // 背鰭、腹鰭、臀鰭
+        const dTop = cy - ry + 3;
+        if (P.tail === 'veil') tri(g, [cx - 14, dTop + 2], [cx - 6, dTop - 14], [cx + 10, dTop + 2], '^');
+        else if (id === 'catfish') tri(g, [cx - 6, dTop + 3], [cx + 2, dTop - 7], [cx + 8, dTop + 3], '^');
+        else { tri(g, [cx - 18, dTop + 3], [cx - 10, dTop - 10], [cx + 6, dTop + 3], '^'); tri(g, [cx - 10, dTop - 10], [cx - 4, dTop - 8], [cx + 6, dTop + 3], '^'); }
+        tri(g, [cx - 22, cy + ry - 4], [cx - 30, cy + ry + 7], [cx - 12, cy + ry - 3], '^'); tri(g, [cx + 2, cy + ry - 3], [cx - 2, cy + ry + 7], [cx + 12, cy + ry - 4], '^');
+        fin(g, '^', M.fin, [cx - 4, cy], { rays: 14, fall: 0.004 });
+        // 身體＋肚子
+        ell(g, cx, cy, rx, ry, '@');
+        if (id === 'catfish') ell(g, cx + rx - 12, cy + 1, 16, ry + 1, '@'); // 鯰魚：扁扁寬寬的大頭
+        for (let y = 0; y < 60; y++) for (let x = 0; x < 96; x++) if (get(g, x, y) === '@' && y > cy + ry * 0.28 + ((x - cx) / rx) ** 2 * ry * 0.3) g[y][x] = '%';
+        shadeE(g, '@', M.body, cx, cy, rx, ry, { lift: id === 'koi' ? 0.12 : 0 }); shadeE(g, '%', M.belly, cx, cy, rx, ry, { lift: 0.1 });
+        // 錦鯉的紅斑、鯰魚的深色斑點
+        if (id === 'koi') for (const [x, y, a, b] of [[44, 19, 12, 8], [64, 17, 9, 7], [80, 22, 7, 6], [30, 26, 6, 5]]) ell(g, x, y, a, b, (xx, yy) => pickR(M.red, 0.7 - (yy - y + b) / (b * 2) * 0.5, xx, yy), (xx, yy) => M.body.indexOf(get(g, xx, yy)) >= 0 || M.belly.indexOf(get(g, xx, yy)) >= 0 && yy < cy + 6);
+        if (id === 'catfish') for (let y = 0; y < 60; y++) for (let x = 0; x < 96; x++) if (M.body.indexOf(get(g, x, y)) >= 0 && Math.sin(x * 0.31 + Math.sin(y * 0.4) * 2) * Math.sin(y * 0.37 + x * 0.05) > 0.55) nudge(g, x, y, M.body, -1);
+        if (P.sc) scales(g, M.body, back + 6, nose - 22, cy - ry, cy + ry, Object.assign({ gold: P.gold ? M.gold : null }, P.sc));
+        if (P.sc && !P.gold) scales(g, M.belly, back + 6, nose - 22, cy - ry, cy + ry, P.sc);
+        // 側線
+        if (id !== 'catfish') for (let x = back + 8; x < nose - 20; x++) { const y = Math.round(cy - 1 + Math.sin((x - back) * 0.06) * 1.5); if (M.body.indexOf(get(g, x, y)) >= 0 && x % 3) nudge(g, x, y, M.body, -1); }
+        // 胸鰭（貼在身上）
+        tri(g, [nose - 24, cy + 4], [nose - 36, cy + 12], [nose - 22, cy + 10], '^'); fin(g, '^', M.fin, [nose - 23, cy + 6], { rays: 10 });
+        // 鰓蓋：一道往後彎的暗線，後面亮一點
+        for (let y = cy - ry + 5; y <= cy + ry - 5; y++) { const x = Math.round(nose - 20 - Math.sqrt(Math.max(0, 1 - ((y - cy) / (ry - 3)) ** 2)) * 6); const c = get(g, x, y); if (c !== '.' && c !== '^') { const R = M.body.indexOf(c) >= 0 ? M.body : M.belly; nudge(g, x, y, R, -2); nudge(g, x - 1, y, R, 1); } }
+        // 眼睛、嘴
+        const ex = nose - 12, ey = cy - ry * 0.32;
+        if (id === 'catfish') eye(g, M, ex + 2, ey + 2, 2, false); else eye(g, M, ex, ey, 3.5, true);
+        line(g, nose - 5, cy + 3, nose - 1, cy + 2, M.ink[0]); set(g, nose - 1, cy + 1, M.ink[0]);
+        if (P.barbel) { path(g, [[nose - 3, cy + 4], [nose + 1, cy + 9], [nose - 1, cy + 13]], 0.6, 0.6, M.body[1]); }
+        if (P.whisk) for (const [a, b, c] of [[[nose - 2, cy + 1], [nose + 6, cy - 6], [nose + 7, cy - 14]], [[nose - 3, cy + 4], [nose + 6, cy + 10], [nose + 2, cy + 20]], [[nose - 6, cy + 6], [nose - 2, cy + 14], [nose - 8, cy + 22]]]) path(g, [a, b, c], 0.7, 0.6, M.body[0]);
+        // 背上的光澤
+        for (let x = cx - rx * 0.5; x < cx + rx * 0.45; x++) { const y = Math.round(cy - ry * 0.62 + ((x - cx) / rx) ** 2 * ry * 0.5); if (M.body.indexOf(get(g, x, y)) >= 0 && h2(x, y, 7) < 0.7) nudge(g, x, y, M.body, 2); }
+        if (P.gold) for (const [x, y] of [[40, 16], [66, 14]]) { set(g, x, y, M.wht[0]); set(g, x - 1, y, M.gold[3]); set(g, x + 1, y, M.gold[3]); set(g, x, y - 1, M.gold[3]); set(g, x, y + 1, M.gold[3]); }
+      });
+    }
+    // 破草鞋：稻草編的鞋底（一排排交錯的編紋），兩條草繩鞋帶、鞋頭打結
+    function sandal(F) {
+      return sprite(96, 60, { straw: [F.col[0], 6, 0.4], rope: [F.col[1], 5, 0.36] }, (g, M) => {
+        ell(g, 46, 32, 40, 15, '@'); ell(g, 80, 32, 10, 13, '@');
+        for (let y = 0; y < 60; y++) for (let x = 0; x < 96; x++) if (get(g, x, y) === '@') {
+          const row = Math.floor((y - 17) / 3), w = ((x + row * 2) % 6 + 6) % 6, edge = Math.hypot((x + 0.5 - 46) / 40, (y + 0.5 - 32) / 15) > 0.88;
+          let b = 0.6 - (y - 20) * 0.012 + (w < 3 ? 0.1 : -0.05) + ((y - 17) % 3 === 0 ? -0.22 : 0) + (edge ? -0.12 : 0) + (h2(x, y, 5) - 0.5) * 0.12;
+          if (h2(Math.floor(x / 5), row, 9) < 0.08) b -= 0.3; // 磨破的地方
+          g[y][x] = pickR(M.straw, b, x, y);
+        }
+        clear(g, (x, y) => x < 14 && h2(x, y, 2) < 0.35 && Math.abs(y - 32) > 8); // 鞋跟磨得參差不齊
+        for (const [pts] of [[[[84, 24], [66, 14], [40, 16], [26, 26]]], [[[84, 40], [66, 48], [40, 46], [26, 38]]]]) path(g, pts, 1.8, 1.5, (x, y, t) => pickR(M.rope, 0.4 + Math.sin(t * 60) * 0.25 - (y - 30) * 0.008, x, y));
+        ell(g, 84, 32, 5, 7, (x, y) => pickR(M.rope, 0.7 - (y - 26) * 0.04, x, y)); set(g, 82, 29, M.rope[4]);
+        path(g, [[88, 34], [93, 40], [91, 46]], 1.2, 0.8, M.rope[1]); // 鬆掉的繩頭
+      });
+    }
+    // 河蚌：上殼一圈圈的生長紋、放射狀的淡色條紋，殼縫微微張開，殼頂一對小突起
+    function clam(F) {
+      return sprite(96, 60, { shell: [F.col[0], 6, 0.42], pale: [F.col[1], 5, 0.3], meat: ['#e8b0a8', 3, 0.3] }, (g, M) => {
+        ell(g, 48, 40, 40, 30, '@', (x, y) => y <= 46); ell(g, 48, 46, 38, 6, '%', (x, y) => y > 46);
+        for (let y = 0; y < 60; y++) for (let x = 0; x < 96; x++) {
+          const c = get(g, x, y); if (c !== '@' && c !== '%') continue;
+          const d = Math.hypot((x + 0.5 - 48) / 40, (y + 0.5 - 50) / 34), ringK = Math.floor(d * 9), onRing = Math.floor((d - 0.012) * 9) !== ringK;
+          const ray = Math.floor(Math.atan2(x - 48, 50 - y) * 7) !== Math.floor(Math.atan2(x + 1 - 48, 50 - y) * 7);
+          let b = 0.8 - d * 0.5 - (x - 48) * 0.004 + (ringK % 2 ? 0.06 : -0.03) + (onRing ? -0.3 : 0);
+          g[y][x] = c === '%' ? pickR(M.shell, 0.3 - (x - 48) * 0.004, x, y) : pickR(M.shell, b + (ray && d > 0.3 ? 0.12 : 0), x, y);
+        }
+        for (let x = 14; x <= 82; x++) { set(g, x, 47, M.ink[0]); if (x > 30 && x < 66) set(g, x, 48, M.meat[x % 7 ? 1 : 2]); } // 殼縫裡露出一點蚌肉
+        for (const x of [42, 54]) ell(g, x, 12, 4, 3, (xx, yy) => pickR(M.shell, 0.8 - (yy - 9) * 0.08, xx, yy));
+        set(g, 30, 22, M.wht[0]); set(g, 31, 22, M.wht[0]); set(g, 30, 23, M.wht[0]); set(g, 34, 20, M.pale[4]);
+      });
+    }
+    G.fishSprite = function (id, F) {
+      const c = id === 'sandal' ? sandal(F) : id === 'clam' ? clam(F) : fishBody(id, F);
+      c.hd = 4; return c; // 96x60 像素＝24x15 美術單位
+    };
+  }
 })();

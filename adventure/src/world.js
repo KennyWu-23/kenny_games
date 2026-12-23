@@ -2157,7 +2157,7 @@
       ctx.drawImage(im, hx, hy);
     }
     const fi = st.fishing;
-    if (fi && fi.phase === 'caught') { const fim = G.fishImg(fi.fish); ctx.drawImage(fim, x - (fim.width >> 1), y - 50 + Math.round(Math.sin(st.t * 4))); }
+    if (fi && fi.phase === 'caught') { const fim = G.fishImg(fi.fish); ctx.drawImage(fim, x - G.iw(fim) / 2, y - 50 + Math.round(Math.sin(st.t * 4))); }
     else if (fi) {
       const tx = x + D[0] * 16 + (D[1] ? 8 : 0), ty = y - 28 + (D[1] > 0 ? 4 : 0);
       line(x + D[0] * 4 + (D[1] ? 6 : 0), y - 11, tx, ty, '#c9a24a');
