@@ -518,6 +518,18 @@
     return a.canvas();
   });
   const CRESCENT = [crescents('#ffe066', '#ff9a20', 29), crescents('#8af4ff', '#3aa8e8', 26)]; // 依角色：0 悟空、1 小龍女
+  // 小龍女的光點：白心、青身、藍邊的四芒星；兩格交替（十字長芒／斜向短芒）看起來一閃一閃
+  const LIGHT_SHOT = [0, 1].map(f => {
+    const a = new Art(22, 22), c = 10.5;
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) {
+      let dx = x + 0.5 - c - 0.5, dy = y + 0.5 - c - 0.5; if (f) { const r = (dx + dy) / Math.SQRT2, s = (dx - dy) / Math.SQRT2; dx = r; dy = s; }
+      const ax = Math.abs(dx), ay = Math.abs(dy), L = f ? 7 : 10.5;
+      const core = 1 - (ax + ay) / 4.6, arm = Math.max(1 - ay / 1.4 - ax / L, 1 - ax / 1.4 - ay / L), k = Math.max(core * 1.5, arm);
+      if (k <= 0.06) continue;
+      a.px(x, y, rgb(k > 0.8 ? '#ffffff' : k > 0.45 ? '#9af6ff' : '#3aa8e8'), Math.round(255 * Math.min(1, k * 1.9)));
+    }
+    return a.canvas();
+  });
   // 悟空的飛行月牙：凸面朝前的白色月牙，內緣帶金色；依上下左右 4 個方向各畫一張
   const CRESCENT_SHOT = [0, 1, 2, 3].map(dir => {
     const a = new Art(26, 26);
@@ -1249,7 +1261,12 @@
       case 'ghost': { const im = S.ghost[Math.floor(e.t * 4) % 2]; ctx.globalAlpha = 0.9; put(im, im.width >> 1, im.height + 2 - Math.round(Math.sin(e.t * 4) * 2)); ctx.globalAlpha = 1; break; }
       case 'archer': { const im = S.archer[e.face < 0 ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
       case 'turret': { const row = st.grid[Math.floor(e.y / G.T)], wet = row && '~='.includes(row[Math.floor(e.x / G.T)]), im = (wet ? S.turretW : S.turret)[e.up ? 0 : 1]; put(im, im.width >> 1, im.height - 2); break; }
-      case 'shot': if (e.kind === 'crescent') { // 飛行月牙：後面拖一道淡淡的殘影
+      case 'shot': if (e.kind === 'crescent' && e.hero === 1) { // 小龍女的光點：外面一圈青色光暈，後面拖兩顆漸淡的殘影
+        const im = LIGHT_SHOT[Math.floor(e.t * 14) % 2], tx = e.vx * K * 0.022, ty = e.vy * K * 0.022;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, 14); g.addColorStop(0, 'rgba(120,230,255,0.55)'); g.addColorStop(1, 'rgba(60,160,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 14, y - 14, 28, 28); ctx.restore();
+        ctx.globalAlpha = 0.22; put(im, 11 + Math.round(tx * 2), 11 + Math.round(ty * 2)); ctx.globalAlpha = 0.45; put(im, 11 + Math.round(tx), 11 + Math.round(ty)); ctx.globalAlpha = 1; put(im, 11, 11); break;
+      }
+      if (e.kind === 'crescent') { // 飛行月牙：後面拖一道淡淡的殘影
         const im = CRESCENT_SHOT[e.dir], tx = Math.round(e.vx * K * 0.03), ty = Math.round(e.vy * K * 0.03);
         ctx.globalAlpha = 0.35; put(im, 13 + tx, 13 + ty); ctx.globalAlpha = 1; put(im, 13, 13); break;
       } if (e.kind === 'gust') { drawGust(e, x, y); break; } if (e.kind === 'leafdart') { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(e.vy, e.vx)); ctx.drawImage(S.leafdart, -6, -4); ctx.restore(); break; }

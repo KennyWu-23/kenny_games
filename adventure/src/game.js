@@ -658,10 +658,10 @@
     for (const [ox, oy] of [[0, 0], [-7, -7], [7, -7], [-7, 7], [7, 7]]) cutAt(cx + ox, cy + oy);
     hitPots(cx, cy, 13);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
-    // 悟空的飛行月牙：體力 5 顆心（含）以上時，揮棍會往前射出一道月牙，撞牆才消失；畫面上最多同時 2 道
-    if (p.hero === 0 && p.hp >= CRESCENT_HP && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
-      st.ents.push({ type: 'shot', kind: 'crescent', friendly: true, dmg: 1, dir: p.dir, x: p.x + D[0] * 10, y: p.y - 7 + D[1] * 10, vx: D[0] * 230, vy: D[1] * 230, life: 1.6, t: 0 });
-      sfx(1100, 0.12, 'triangle', 0.03, -600);
+    // 飛行月牙（悟空）／光點（小龍女）：體力 5 顆心（含）以上時，揮擊會往前射出一道，撞牆才消失；畫面上最多同時 2 道
+    if (p.hp >= CRESCENT_HP && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
+      st.ents.push({ type: 'shot', kind: 'crescent', hero: p.hero, friendly: true, dmg: 1, dir: p.dir, x: p.x + D[0] * 10, y: p.y - 7 + D[1] * 10, vx: D[0] * 230, vy: D[1] * 230, life: 1.6, t: 0 });
+      if (p.hero === 0) sfx(1100, 0.12, 'triangle', 0.03, -600); else sfx(1500, 0.1, 'sine', 0.035, 600);
     }
   }
   const CRESCENT_HP = 10; // 體力以半顆心為單位，10 = 5 顆心
@@ -683,17 +683,17 @@
     for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, WHIRL_R[h], true)) damage(e, 2, p.x, p.y);
     hitPots(p.x, p.y - 7, WHIRL_R[h], true);
     for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
-    // 悟空的四方月牙：打倒 5 隻魔王之後，體力 5 顆心（含）以上時，集氣放開會往上下左右各射出一道月牙
+    // 四方月牙（悟空）／四方光點（小龍女）：打倒 5 隻魔王之後，體力 5 顆心（含）以上時，集氣放開會往上下左右各射出一道
     if (cres4(p)) {
-      for (let d = 0; d < 4; d++) { const [dx, dy] = DIRS[d]; st.ents.push({ type: 'shot', kind: 'crescent', friendly: true, dmg: 1, dir: d, x: p.x + dx * 12, y: p.y - 7 + dy * 12, vx: dx * 230, vy: dy * 230, life: 1.6, t: 0 }); }
-      setTimeout(() => sfx(1250, 0.16, 'triangle', 0.035, -700), 120);
+      for (let d = 0; d < 4; d++) { const [dx, dy] = DIRS[d]; st.ents.push({ type: 'shot', kind: 'crescent', hero: p.hero, friendly: true, dmg: 1, dir: d, x: p.x + dx * 12, y: p.y - 7 + dy * 12, vx: dx * 230, vy: dy * 230, life: 1.6, t: 0 }); }
+      setTimeout(() => p.hero === 0 ? sfx(1250, 0.16, 'triangle', 0.035, -700) : sfx(1700, 0.14, 'sine', 0.035, 700), 120);
     }
   }
   const bossesBeaten = () => BOSSES.filter(([f]) => st.flags[f]).length;
-  const cres4 = p => p.hero === 0 && p.hp >= CRESCENT_HP && bossesBeaten() >= 5;
-  function cres4Notice() { // 第一次達到條件（悟空打倒第 5 隻魔王）時說明一次
-    const p = st.p; if (p.hero !== 0 || st.flags.cres4 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
-    st.flags.cres4 = true; say(['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！（跟飛行月牙一樣，體力要 5 顆心以上）']);
+  const cres4 = p => p.hp >= CRESCENT_HP && bossesBeaten() >= 5;
+  function cres4Notice() { // 第一次達到條件（打倒第 5 隻魔王）時說明一次
+    const p = st.p; if (st.flags.cres4 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
+    st.flags.cres4 = true; say(p.hero === 0 ? ['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！（跟飛行月牙一樣，體力要 5 顆心以上）'] : ['打倒了 5 隻魔王，小龍女覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一顆光點！（跟揮劍的光點一樣，體力要 5 顆心以上）']);
   }
   // 冰面：速度慢慢追上想走的方向（放開方向鍵時幾乎不減速），撞到東西那個方向的速度歸零
   function slide(p, wx, wy, dt, input) {
