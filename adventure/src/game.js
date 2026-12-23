@@ -164,7 +164,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   const roomAt = (px, py) => ({ rx: Math.floor(px / (RW * T)), ry: Math.floor((py - 5) / (RH * T)) });
   const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
@@ -173,11 +173,12 @@
   const roomCam = r => ({ x: r.rx * RW * T, y: r.ry * RH * T - (H - RH * T) }); // 房間往下貼齊畫面底部：最上面那排牆頂躲在 HUD 底下，上牆的門才看得到
   const roomHasEnemies = r => G.maps[st.map].ents.some(d => ENEMY[d.type] && rkey(roomOfDef(d)) === rkey(r));
   const roomHasUnlit = r => { for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') return true; return false; };
-  const SPIRIT = { ghost: 1, wisp: 1, lanternghost: 1, mirage: 1 }; // 鬼魂類：照妖鏡、長明燈的光照得傷（蜃影是熱氣化成的精怪，也算）
+  const SPIRIT = { ghost: 1, wisp: 1, lanternghost: 1, mirage: 1, mistghost: 1 }; // 鬼魂類：照妖鏡、長明燈的光照得傷（蜃影是熱氣化成的精怪，也算）
 
   function spawn(d) {
     const e = Object.assign({}, d, { x: d.x * T + 8, y: d.y * T + 14, flash: 0, kt: 0, kvx: 0, kvy: 0, t: Math.random() * 3 });
     if (d.type === 'ghost') Object.assign(e, { hp: 2, enemy: true, ghost: true, wx: 0, wy: 0, wt: 0 });
+    if (d.type === 'mistghost') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'hide', st: Math.random() * 1.5, mist: true, vis: 0.1, wx: 0, wy: 0, wt: 0 }); // 霧鬼：藏在霧裡慢慢飄近，現形撲一下
     if (d.type === 'archer') Object.assign(e, { hp: 2, enemy: true, face: -1, cd: 1 });
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
     if (d.type === 'kappa') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0, cd: 1, wind: 0, dash: 0 });
@@ -645,6 +646,7 @@
     if (e.corpse) { if (src === 'flame' || src === 'bomb' || src === 'flare') zombieBurn(e); return; } // 倒在地上的殭屍：只有火（或爆炸、強光）燒得掉
     if (e.type === 'turret' && !e.up) return;
     if (e.boss && e.kind === 'general' && e.shade && !e.dying) { bossTink(e); return; } // 殭屍將軍躲在黑暗裡：打不到
+    if (e.type === 'mistghost' && e.mist && (src === 'mirror' || src === 'flare')) mistReveal(e); // 照妖鏡、長明燈的光：把藏在霧裡的霧鬼照出來
     if (e.flash > 0 || e.under || e.dying || e.mist) return; // mist：雲獸化成雲霧的時候打不到
     if (e.fake) { mirageVanish(e); return; } // 蜃影的分身（還有幻天魔君的分身）：一打就散掉
     if (e.type === 'tsoldier' && src !== 'bomb' && src !== 'thunder' && (fromX - e.x) * e.face > 2 && Math.abs(fromY - e.y) < 16) { // 天兵：金盾擋得住正面的攻擊（炸彈、雷擋不住）
@@ -684,6 +686,8 @@
     if (e.hp <= 0 && src === 'flame' && e.type === 'zombie') { zombieBurn(e); return; }
     if (e.hp <= 0) { e.dead = true; countKill(e); fx_(e.x, e.y - 10, 'bloom', 0.7); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); hitStop(0.08); st.quake = Math.max(st.quake || 0, 0.08); }
   }
+  // 霧鬼被照出來或被大風吹出來：現形、愣在原地一下（打得到）
+  function mistReveal(e) { e.state = 'tired'; e.st = -0.6; e.mist = false; e.vis = 1; fx_(e.x, e.y - 12, 'puff'); }
   function hitStop(t) { st.hitstop = Math.max(st.hitstop || 0, t); }
   // 殭屍被火燒掉：化成一團火，不會再爬起來
   // 石像兵被雷劈中、或被霹靂彈炸到：石殼裂開（之後打得動）；其他攻擊只會「鏘」一聲
@@ -864,6 +868,7 @@
     const v = Math.hypot(g.vx, g.vy) || 1, ux = g.vx / v, uy = g.vy / v;
     if (o.boss) { if (o.kind === 'queen' && (o.state === 'under' || o.state === 'burrow' || (o.state === 'erupt' && o.st < 0.5))) queenBlown(o); else fx_(o.x, o.y - 16, 'puff'); return; }
     if (o.type === 'qfake') { o.dead = true; fx_(o.x, o.y - 4, 'sand'); sfx(300, 0.2, 'sawtooth', 0.02, -150); return; } // 女王的假沙浪：一吹就散
+    if (o.type === 'mistghost' && o.mist) { mistReveal(o); if (!st.flags.mghint2) { st.flags.mghint2 = true; toast('大風把霧鬼吹出來了！快打！', 2); } return; }
     if (o.type === 'cloudbeast' && o.mist) { // 化成雲霧的雲獸：被大風一吹就散了
       o.dead = true; fx_(o.x, o.y - 10, 'puff'); fx_(o.x + 6, o.y - 6, 'puff'); drop(o.x, o.y, true); sfx(500, 0.3, 'sawtooth', 0.02, -300);
       if (!st.flags.cbhint2) { st.flags.cbhint2 = true; toast('芭蕉扇的風把雲獸吹散了！', 2.2); }
@@ -2688,6 +2693,16 @@
               if (e.cd <= 0 && Math.abs(dy) < 10 && dx * e.face > 0 && Math.abs(dx) < 46) { e.state = 'wind'; e.st = 0; e.cd = 1.8; }
             } else { e.wt -= dt; if (e.wt <= 0) { e.wt = 1.5 + Math.random() * 1.5; e.face = Math.random() < 0.5 ? -1 : 1; e.wy = (Math.random() - 0.5) * 20; } if (!moveB(e, e.face * 14 * dt, e.wy * dt)) e.face = -e.face; }
           }
+        } else if (e.type === 'mistghost') { // 霧鬼：藏在霧裡（幾乎看不見、打不到）慢慢飄近；靠近時現形（預兆）往前一撲，撲完喘口氣（這時打得到），再隱回霧裡
+          e.st += dt;
+          if (e.state === 'hide') {
+            e.vis = Math.max(0.1, e.vis - dt * 1.5);
+            if (dist < 150 && dist > 1) move(e, dx / dist * 20 * dt, dy / dist * 20 * dt);
+            else { e.wt -= dt; if (e.wt <= 0) { const a = Math.random() * 6.283; e.wx = Math.cos(a) * 10; e.wy = Math.sin(a) * 10; e.wt = 1.5 + Math.random() * 2; } move(e, e.wx * dt, e.wy * dt); }
+            if (e.st >= 1.5 && dist < 54) { e.state = 'show'; e.st = 0; e.mist = false; sfx(520, 0.35, 'sine', 0.03, 300); if (!st.flags.mghint) { st.flags.mghint = true; toast('霧裡冒出了霧鬼！等牠撲完、喘口氣的時候打！', 2.8); } }
+          } else if (e.state === 'show') { e.vis = Math.min(1, e.vis + dt * 3); if (e.st >= 0.45) { e.state = 'lunge'; e.st = 0; const d = dist || 1; e.dvx = dx / d * 105; e.dvy = dy / d * 105; sfx(260, 0.12, 'sawtooth', 0.03, 250); } }
+          else if (e.state === 'lunge') { e.vis = 1; if (!move(e, e.dvx * dt, e.dvy * dt) || e.st >= 0.4) { e.state = 'tired'; e.st = 0; } }
+          else if (e.state === 'tired') { e.vis = 1; if (e.st >= 1.6) { e.state = 'hide'; e.st = 0; e.mist = true; fx_(e.x, e.y - 10, 'puff'); } }
         } else if (e.type === 'cloudbeast') { // 雲獸：飄過來；化成一團雲霧（打不到）飛快地鑽到主角身邊，再凝成形（預兆）咬一口
           e.st += dt;
           if (e.state === 'float') {
@@ -2789,6 +2804,7 @@
   const BESTIARY = [
     ['ghost', '鬼魂', '迷霧竹林等', '飄來飄去追人，穿得過牆。'], ['archer', '弓箭手', '迷霧竹林等', '跟你對齊（同一行或同一列）就放箭。'], ['turret', '砲台', '竹林地窖等', '從地底升起來，朝你發射砲彈。'],
     ['hopper', '跳跳花', '迷霧竹林', '原地跳，落地時往外噴種子。'], ['mole', '地鼠', '迷霧竹林', '從洞裡探頭，再衝出來咬人。'], ['hopz', '跳屍', '迷霧竹林', '一跳一跳地追人。'], ['bee', '大黃蜂', '迷霧竹林', '繞圈飛，看準了就俯衝下來。'],
+    ['mistghost', '霧鬼', '迷霧竹林等', '藏在霧裡打不到，撲完喘氣時才現形；芭蕉扇、照妖鏡逼得出來。'],
     ['kappa', '河童', '赤沙河', '慢慢晃；跟你對齊時先蹲一下，再直直衝過來。'], ['crab', '螃蟹', '赤沙河', '只會橫著走，追著你的左右位置跑。'], ['jelly', '水母', '河底水府', '斜斜地飄，碰到牆就反彈，飄得過水面。'], ['twister', '沙塵旋風', '赤沙河等', '亂飄，碰到會受傷，打得散。'],
     ['salamander', '火蜥', '赤焰谷', '在地上亂竄，對齊時衝過來。怕寒冰珠。'], ['firebat', '火蝠', '赤焰谷', '繞圈飛、會俯衝。怕寒冰珠。'], ['wisp', '炎靈', '赤焰谷', '穿過石頭飄過來追人。怕寒冰珠。'], ['magma', '熔岩怪', '赤焰谷', '一跳一跳，落地時往外噴火球。怕寒冰珠。'],
     ['snowman', '雪球兵', '寒霜嶺', '跟你對齊時丟雪球。怕火。'], ['icebat', '冰蝠', '寒霜嶺', '繞圈飛、會俯衝。怕火。'], ['snowwolf', '雪狼崽', '寒霜嶺', '對齊時衝過來。怕火。'], ['icecrystal', '冰晶怪', '寒霜嶺', '一跳一跳，落地時往外噴冰碴。怕火。'],
@@ -2799,7 +2815,7 @@
     ['puppet', '木人', '千機城', '直直地走，對齊你就上緊發條衝過來。'], ['xbow', '機關弩', '千機城', '一直轉向，對準你就射出弩箭。'], ['roller', '滾輪', '千機城', '沿著一條線來回滾。'],
     ['tsoldier', '天兵', '雲海天路', '金盾擋得住正面，要繞到側面或背後打。'], ['cloudbeast', '雲獸', '雲海天路', '化成雲霧時打不到，芭蕉扇一搧就散。']
   ];
-  const ICON_POSE = { mole: { under: false }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
+  const ICON_POSE = { mole: { under: false }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
   const iconCache = {};
   function enemyIcon(type) {
     if (iconCache[type]) return iconCache[type];

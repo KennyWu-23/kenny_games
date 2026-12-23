@@ -382,6 +382,20 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.outline(0.34).canvas();
   });
 
+  // ── 霧鬼（迷霧竹林）：罩著一層霧的長袍幽影，臉是一個黑洞，裡面兩點青光；下襬散成三條霧尾 24x30，兩格 ──
+  G.spr.mistghost = [0, 1].map(f => {
+    const a = new Art(24, 30), M = ramp('#a6c4bc', 5, 0.36), H = rgb('#1a2430'), E = rgb('#9ff8ec');
+    a.ball(12, 9, 7.5, 8, M, { lift: 0.12 });
+    const edge = y => 7.5 + (y - 9) * 0.32;                                              // 越往下越寬的袍子
+    fill(a, M, (x, y) => { if (a.has(x, y)) return false; const w = edge(y); if (Math.abs(x + 0.5 - 12) > w) return false; if (y < 21) return true; const k = Math.sin((x + f * 3) * 0.95) * 2.2 + 24.5; return y <= k; }, 2, 9, 21, 28, { lift: 0.04, gx: 0.34, gy: 0.3 });
+    for (const [x, len] of [[5, 2], [11, 3], [17, 2]]) for (let i = 0; i < len; i++) a.px(x + ((i + f) % 2), 26 + i, M[1], 170 - i * 50); // 霧尾的尾巴（半透明）
+    for (let y = 5; y <= 13; y++) for (let x = 7; x <= 16; x++) { const u = (x + 0.5 - 12) / 4.6, v = (y + 0.5 - 10) / 4.2; if (u * u + v * v <= 1) a.px(x, y, H); } // 兜帽裡黑漆漆的臉
+    a.rect(9, 9, 2, 2, E).rect(13 + f, 9, 2, 2, E); a.px(9, 9, rgb('#ffffff')); a.px(13 + f, 9, rgb('#ffffff')); // 兩點青光
+    for (const [x, y] of [[3 - f, 15], [2 - f, 16], [20 + f, 15], [21 + f, 16]]) a.px(x, y, M[2], 190);      // 兩邊飄著的袖子
+    a.px(8, 3, M[4]); a.px(9, 2, M[4]); a.px(10, 2, M[4]);
+    return a.outline(0.3).canvas();
+  });
+
   // ── 地鑽妖：從地洞冒出來吐火 24x26；[0] 冒出、[1] 只剩地洞 ──
   function hole(a, water) {
     for (let y = 19; y <= 25; y++) for (let x = 1; x <= 22; x++) {

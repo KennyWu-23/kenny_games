@@ -110,7 +110,7 @@
 
     // ── 東：迷霧竹林 ──
     forest: {
-      name: '迷霧竹林',
+      name: '迷霧竹林', fog: 0.4, fogCol: [196, 212, 204], fogR: 84,  // 淡淡的白霧，只遮住遠處（教學區，比幽影沼澤的濃霧淡很多）
       build() {
         const m = M(44, 28, '.').frame('B');
         m.rect(0, 13, 30, 2, '_');
@@ -122,14 +122,15 @@
       },
       hidden: [{ x: 34, y: 21, to: 'S' }],
       ents: [
-        { type: 'sign', x: 5, y: 12, text: ['【迷霧竹林】', '遊魂出沒，請勿逗留。', '聽說茂密的草叢底下別有洞天。'] },
+        { type: 'sign', x: 5, y: 12, text: ['【迷霧竹林】', '遊魂出沒，請勿逗留。', '聽說茂密的草叢底下別有洞天。'], more: ['霧裡藏著霧鬼，平常看不見也打不到，\n只露出兩點青光。等牠撲過來、喘口氣的時候再打！'] },
         { type: 'sign', x: 22, y: 11, text: ['往北：鳴雷山', '山口終年颳著狂風，聽說沒有人走得上去。'] },
         { type: 'sign', x: 41, y: 12, text: ['往東：幽影沼澤', '終年起霧，毒沼遍地。聽說沒有人走得過去。'] },
         // 墳地一帶有跳屍；竹林裡有跳跳花、地鼠精、大黃蜂
         { type: 'ghost', x: 26, y: 8 }, { type: 'hopz', x: 33, y: 9 }, { type: 'hopz', x: 38, y: 5 },
         { type: 'ghost', x: 26, y: 20 }, { type: 'bee', x: 40, y: 16 }, { type: 'bee', x: 14, y: 6 },
         { type: 'hopper', x: 8, y: 9 }, { type: 'hopper', x: 16, y: 22 }, { type: 'mole', x: 23, y: 17 }, { type: 'mole', x: 11, y: 17 },
-        { type: 'archer', x: 20, y: 21 }, { type: 'archer', x: 41, y: 23 }
+        { type: 'archer', x: 20, y: 21 }, { type: 'archer', x: 41, y: 23 },
+        { type: 'mistghost', x: 10, y: 21 }, { type: 'mistghost', x: 31, y: 5 }   // 霧鬼：藏在霧裡
       ],
       exits: [
         { x: 0, y: 13, w: 1, h: 2, to: 'hub', tx: 38, ty: 14, dir: 2 },
@@ -187,7 +188,7 @@
         R(1, 1, 3, 4, { type: 'ghost' }), R(1, 1, 16, 9, { type: 'ghost' }),
         R(1, 1, 5, 9, { type: 'sign', text: ['北邊的大門深處有股妖氣。', '要用「大鑰匙」才打得開。'] }),
         // 西廂
-        R(0, 1, 2, 9, { type: 'archer' }), R(0, 1, 17, 3, { type: 'archer' }), R(0, 1, 7, 4, { type: 'ghost' }),
+        R(0, 1, 2, 9, { type: 'archer' }), R(0, 1, 17, 3, { type: 'archer' }), R(0, 1, 7, 4, { type: 'mistghost' }),
         R(0, 1, 12, 9, { type: 'pot' }), R(0, 1, 12, 8, { type: 'pot' }),
         // 大鑰匙房：清房後出現寶箱（大鑰匙）
         R(0, 0, 7, 6, { type: 'turret' }), R(0, 0, 12, 5, { type: 'turret' }),
