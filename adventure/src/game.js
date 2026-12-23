@@ -81,13 +81,13 @@
 
   // ───────────── 輸入 ─────────────
   const down = {}, pressed = {};
-  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'tal', KeyV: 'pill', KeyF: 'fish', KeyL: 'fish', KeyM: 'bgm', Escape: 'esc' };
+  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyV: 'pill', KeyF: 'fish', KeyL: 'fish', KeyM: 'bgm', Escape: 'esc' };
   addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); unlockAudio(); if (!down[k]) pressed[k] = true; down[k] = true; });
   addEventListener('keyup', e => { const k = KEY[e.code]; if (k) down[k] = false; });
 
   // ───────────── 手機觸控 ─────────────
   // 觸控裝置（或網址加 ?touch=1）會出現虛擬搖桿和按鈕：左下搖桿移動（8 方向），右下 Z（攻擊／確定，按住集氣）、X（道具），
-  // 上面一排小按鈕是定身符、仙丹、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
+  // 上面一排小按鈕是仙丹、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
   function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* 沒有音效也能玩 */ } }
   function setKey(k, on) { if (on && !down[k]) pressed[k] = true; down[k] = on; }
   if (TOUCH) {
@@ -106,7 +106,6 @@
     pad.innerHTML = '<div id="stick"><div id="knob"></div></div>' +
       '<div class="b" data-k="act" style="width:78px;height:78px;right:24px;bottom:44px;font-size:22px">Z<small>攻擊</small></div>' +
       '<div class="b" data-k="magic" style="width:62px;height:62px;right:110px;bottom:22px;font-size:18px">X<small>道具</small></div>' +
-      '<div class="b" data-k="tal" style="width:44px;height:44px;right:126px;bottom:100px;font-size:15px">符</div>' +
       '<div class="b" data-k="pill" style="width:44px;height:44px;right:78px;bottom:136px;font-size:15px">丹</div>' +
       '<div class="b" data-k="fish" style="width:44px;height:44px;right:22px;bottom:140px;font-size:15px">釣</div>' +
       '<div class="b" data-k="esc" style="width:46px;height:46px;right:12px;top:12px;font-size:18px;border-radius:12px">☰</div>';
@@ -148,7 +147,7 @@
   }
 
   // ───────────── 狀態 ─────────────
-  const st = { mode: 'title', menu: 0, heroSel: 0, p: null, map: null, grid: null, mw: 0, mh: 0, ents: [], cam: { x: 0, y: 0 }, dialog: null, fade: null, flags: {}, freeze: 0, pause: null, slots: null, mini: null, t: 0, toast: null, help: false, fishing: null, book: false };
+  const st = { mode: 'title', menu: 0, heroSel: 0, p: null, map: null, grid: null, mw: 0, mh: 0, ents: [], cam: { x: 0, y: 0 }, dialog: null, fade: null, flags: {}, pause: null, slots: null, mini: null, t: 0, toast: null, help: false, fishing: null, book: false };
   G.st = st;
 
   // 建好每張地圖的底圖，並確保物件與出口落點不會被隨機散佈的樹擋住
@@ -159,7 +158,7 @@
   }
   for (const k in G.maps) for (const ex of G.maps[k].exits) { const d = G.maps[ex.to], c = d.base[ex.ty][ex.tx]; if (tiles[c].solid) d.base[ex.ty][ex.tx] = '.'; }
 
-  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 200, tal: 1, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, items: [], basket: {} }; }
+  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 100, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, items: [], basket: {} }; }
 
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
@@ -247,7 +246,7 @@
 
   function loadMap(name, tx, ty, dir) {
     const d = G.maps[name];
-    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.freeze = 0; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0;
+    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
@@ -444,16 +443,15 @@
     if (st.toast) text(st.toast.s, 160, 18 + h - 14, { size: 9.5, align: 'center', color: '#ffe066' });
     else text('↑↓ 選擇　Z 確定　Esc 離開', 160, 18 + h - 13, { size: 8, align: 'center', color: '#a8a8c0' });
   }
-  // 雜貨鋪：仙丹、定身符最多各帶 9 個；回氣散馬上補滿法力；蟠桃只賣一顆
+  // 雜貨鋪：仙丹最多帶 9 顆；回氣散馬上補滿法力；蟠桃只賣一顆
   const SHOP = [
-    { id: 'pill', name: '仙丹', price: 50, desc: '按 V 吃下去，回復一顆心。最多帶 9 顆。', ok: p => p.pill < 9, buy: p => { p.pill++; } },
-    { id: 'tal', name: '定身符', price: 40, desc: '按 C 使用，把畫面上的妖怪定住 3 秒。最多帶 9 張。', ok: p => p.tal < 9, buy: p => { p.tal++; } },
+    { id: 'pill', name: '仙丹', price: 60, desc: '按 V 吃下去，回復一顆心。最多帶 9 顆。', ok: p => p.pill < 9, buy: p => { p.pill++; } },
     { id: 'mp', name: '回氣散', price: 30, desc: '當場喝下，法力馬上補滿。', ok: p => p.mp < 100, buy: p => { p.mp = 100; } },
     { id: 'peach', name: '蟠桃（限購一顆）', price: 600, desc: '從天上流落人間的仙桃，吃了體力上限加一顆心。', ok: () => !st.flags.boughtPeach, buy: () => { st.flags.boughtPeach = true; st.list = null; eatPeach(); } }
   ];
   function openShop() {
     st.list = { title: '雲來鎮雜貨鋪', sel: 0, bye: '謝謝光臨，路上小心啊！',
-      rows: () => SHOP.map(s => ({ label: s.name + (s.id === 'pill' ? `（有 ${st.p.pill}）` : s.id === 'tal' ? `（有 ${st.p.tal}）` : ''), right: s.id === 'peach' && st.flags.boughtPeach ? '已售完' : s.price + ' 兩', desc: s.desc, dim: !s.ok(st.p) })),
+      rows: () => SHOP.map(s => ({ label: s.name + (s.id === 'pill' ? `（有 ${st.p.pill}）`  : ''), right: s.id === 'peach' && st.flags.boughtPeach ? '已售完' : s.price + ' 兩', desc: s.desc, dim: !s.ok(st.p) })),
       pick: i => { const s = SHOP[i], p = st.p;
         if (!s.ok(p)) { sfx(120, 0.08); toast(s.id === 'peach' ? '蟠桃已經賣完了。' : s.id === 'mp' ? '法力已經是滿的。' : '帶不下更多了。', 1.4); return; }
         if (p.money < s.price) { sfx(120, 0.08); toast('銀兩不夠……', 1.4); return; }
@@ -462,20 +460,20 @@
   }
   // 任務告示牌：懸賞打倒各地的妖怪（去過那一區才會貼出來），達成後到告示牌領賞
   const QUESTS = [
-    { id: 'q1', map: 'forest', type: 'mole', n: 5, name: '迷霧竹林的地鼠', reward: { money: 40 } },
-    { id: 'q2', map: 'river', type: 'kappa', n: 5, name: '赤沙河的河童', reward: { money: 60 } },
-    { id: 'q3', map: 'valley', type: 'salamander', n: 5, name: '赤焰谷的火蜥', reward: { money: 80 } },
+    { id: 'q1', map: 'forest', type: 'mole', n: 5, name: '迷霧竹林的地鼠', reward: { money: 20 } },
+    { id: 'q2', map: 'river', type: 'kappa', n: 5, name: '赤沙河的河童', reward: { money: 30 } },
+    { id: 'q3', map: 'valley', type: 'salamander', n: 5, name: '赤焰谷的火蜥', reward: { money: 40 } },
     { id: 'q4', map: 'frost', type: 'snowwolf', n: 4, name: '寒霜嶺的雪狼崽', reward: { pill: 2 } },
-    { id: 'q5', map: 'grave', type: 'zombie', n: 5, name: '荒墳坡的殭屍（要燒掉）', reward: { money: 120 } },
-    { id: 'q6', map: 'desert', type: 'scorpion', n: 4, name: '蜃氣沙漠的沙蠍', reward: { tal: 2 } },
-    { id: 'q7', map: 'mountain', type: 'guard', n: 3, name: '鳴雷山的石像兵', reward: { money: 160 } },
+    { id: 'q5', map: 'grave', type: 'zombie', n: 5, name: '荒墳坡的殭屍（要燒掉）', reward: { money: 60 } },
+    { id: 'q6', map: 'desert', type: 'scorpion', n: 4, name: '蜃氣沙漠的沙蠍', reward: { pill: 2 } },
+    { id: 'q7', map: 'mountain', type: 'guard', n: 3, name: '鳴雷山的石像兵', reward: { money: 80 } },
     { id: 'q8', map: 'swamp', type: 'mud', n: 6, name: '幽影沼澤的泥怪', reward: { pill: 3 } },
-    { id: 'q9', map: 'gearcity', type: 'puppet', n: 5, name: '千機城的木人', reward: { money: 220 } },
-    { id: 'q10', map: 'skyway', type: 'tsoldier', n: 4, name: '雲海天路的天兵', reward: { money: 300 } }
+    { id: 'q9', map: 'gearcity', type: 'puppet', n: 5, name: '千機城的木人', reward: { money: 110 } },
+    { id: 'q10', map: 'skyway', type: 'tsoldier', n: 4, name: '雲海天路的天兵', reward: { money: 150 } }
   ];
   const qShown = () => QUESTS.filter(q => st.flags['vis_' + q.map]);
   const qHave = q => Math.min(q.n, (st.flags.kills || {})[q.type] || 0);
-  const qReward = r => r.money ? r.money + ' 兩' : r.pill ? '仙丹 ×' + r.pill : '定身符 ×' + r.tal;
+  const qReward = r => r.money ? r.money + ' 兩' : '仙丹 ×' + r.pill;
   const questReady = () => qShown().some(q => !st.flags[q.id] && qHave(q) >= q.n); G.questReady = questReady;
   function openBoard() {
     if (!qShown().length) { say(['【懸賞告示】', '目前還沒有貼出懸賞。（去過的地方，鎮上才會貼出那裡的懸賞）']); return; }
@@ -483,7 +481,7 @@
       rows: () => qShown().map(q => { const done = st.flags[q.id], have = qHave(q); return { label: `打倒${q.name} ${have}／${q.n}`, right: done ? '已領取' : have >= q.n ? '可以領賞！' : qReward(q.reward), desc: done ? '這張懸賞已經領過賞了。' : have >= q.n ? `按 Z 領取賞金：${qReward(q.reward)}` : `賞金：${qReward(q.reward)}（從現在起打倒的才算）`, dim: !!done }; }),
       pick: i => { const q = qShown()[i], p = st.p;
         if (st.flags[q.id] || qHave(q) < q.n) { sfx(120, 0.08); return; }
-        st.flags[q.id] = true; const r = q.reward; if (r.money) p.money += r.money; if (r.pill) p.pill += r.pill; if (r.tal) p.tal += r.tal;
+        st.flags[q.id] = true; const r = q.reward; if (r.money) p.money += r.money; if (r.pill) p.pill += r.pill;
         [659, 784, 1047].forEach((f, k) => setTimeout(() => sfx(f, 0.1, 'triangle', 0.045), k * 90)); toast(`領到了賞金：${qReward(r)}！`, 2);
       } };
   }
@@ -553,7 +551,7 @@
       });
     },
     owner() {
-      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 20 兩。', '玩一次 30 兩，客倌要不要試試？'], yes => {
+      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 10 兩，三盞全中再加賞 10 兩。', '玩一次 30 兩，客倌要不要試試？'], yes => {
         if (!yes) return say(['歡迎下次再來。']);
         if (st.p.money < 30) return say(['客倌的銀兩不夠喔。']);
         st.p.money -= 30; startMini();
@@ -643,8 +641,9 @@
   function fx_(x, y, kind, life) { st.ents.push({ type: 'fx', kind, x, y, t: 0, life: life || 0.45 }); }
   function drop(x, y, rich) {
     const r = Math.random(); let kind = null;
-    if (rich) kind = r < 0.5 ? 'coin' : r < 0.6 ? 'hpick' : r < 0.68 ? 'tal' : r < 0.74 ? 'pill' : r < 0.84 ? 'orb' : null;
-    else kind = r < 0.25 ? 'coin' : r < 0.3 ? 'hpick' : r < 0.34 ? 'tal' : r < 0.38 ? 'pill' : r < 0.44 ? 'orb' : null;
+    // 錢：打倒妖怪、打破陶罐都只有 5% 掉錢，免得刷錢太容易
+    if (rich) kind = r < 0.05 ? 'coin' : r < 0.15 ? 'hpick' : r < 0.21 ? 'pill' : r < 0.31 ? 'orb' : null;
+    else kind = r < 0.05 ? 'coin' : r < 0.1 ? 'hpick' : r < 0.14 ? 'pill' : r < 0.2 ? 'orb' : null;
     if (kind) st.ents.push({ type: 'pick', kind, x, y, life: 8, t: 0 });
   }
   // src：打中的是什麼（投射物的 kind，例如 'bolt' 是水龍珠的水彈）
@@ -1302,7 +1301,7 @@
     if (e.kind === 'drum') { addThunder(e.x, e.y, 0.1, 0.3); setTimeout(() => [0, 1, 2].forEach(i => setTimeout(() => sfx(65, 0.2, 'square', 0.06, 20), i * 160)), 700); } // 一道雷打在牠身上，接著咚咚咚三聲鼓
   }
   // 魔王共通：倒下的演出、依種類分派
-  function updateBoss(e, dt, frozen) {
+  function updateBoss(e, dt) {
     if (e.dying) {
       e.dying -= dt; e.boomT = (e.boomT || 0) - dt;
       if (e.boomT <= 0 && e.dying > 0.4) { e.boomT = 0.24; fx_(e.x + (Math.random() - 0.5) * 30, e.y - 6 - Math.random() * (e.kind === 'catfish' ? 16 : e.kind === 'crow' || e.kind === 'wolf' || e.kind === 'queen' ? 22 : 36), 'boom'); sfx(80 + Math.random() * 60, 0.3, 'sawtooth', 0.05, -40); }
@@ -1311,7 +1310,6 @@
       return;
     }
     e.shake = Math.max(0, e.shake - dt);
-    if (frozen) return;
     e.st += dt;
     if (e.kind === 'demon') updateDemon(e, dt); else if (e.kind === 'mecha') updateMecha(e, dt); else if (e.kind === 'toad') updateToad(e, dt); else if (e.kind === 'drum') updateDrum(e, dt); else if (e.kind === 'queen') updateQueen(e, dt); else if (e.kind === 'catfish') updateCatfish(e, dt); else if (e.kind === 'general') updateGeneral(e, dt); else if (e.kind === 'wolf') updateWolf(e, dt); else if (e.kind === 'crow') updateCrow(e, dt); else updateBamboo(e, dt);
   }
@@ -2333,7 +2331,7 @@
     if (r && boss && r.map === st.map && st.room && rkey(st.room) === r.room) ask(['體力耗盡了……', '要從魔王房門口重新挑戰嗎？（選「否」回到標題畫面）'], yes => yes ? startFade(retryBoss) : toTitle());
     else say(['體力耗盡了……', '回到標題畫面重新來過吧。'], toTitle);
   }
-  function retryBoss() { // 道具、仙丹、定身符回到走進魔王房時的樣子，體力、法力補滿；魔王也從頭來過
+  function retryBoss() { // 道具、仙丹回到走進魔王房時的樣子，體力、法力補滿；魔王也從頭來過
     const r = st.retry, p = Object.assign(st.p, JSON.parse(JSON.stringify(r.p)));
     p.hp = p.maxHp; p.mp = 100; p.inv = 1.5; st.dialog = null;
     loadMap(r.map, (r.x - 8) / T, (r.y - 14) / T, r.dir); toast('重新挑戰！', 2);
@@ -2350,7 +2348,7 @@
   function updatePlay(dt) {
     const p = st.p, hs = HERO[p.hero];
     if (pressed.esc) { st.pause = { sel: 0 }; sfx(440, 0.05); return; }
-    p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); st.freeze = Math.max(0, st.freeze - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
+    p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
     if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
     if (st.shardT > 0 && !st.dialog) { st.shardT -= dt; if (st.shardT <= 0) shardMsg(); }
@@ -2389,7 +2387,6 @@
       if (pressed.act) { if (!tryInteract()) attack(); }
       else if (pressed.magic) useItem();
       else if (pressed.fish) startFishing();
-      else if (pressed.tal) { if (p.tal > 0) { p.tal--; st.freeze = 3; st.toast = { s: '定身符！妖怪動彈不得', t: 1.5 }; sfx(880, 0.3, 'sine', 0.05, -600); } else sfx(120, 0.08); }
       else if (pressed.pill) { if (p.pill > 0 && p.hp < p.maxHp) { p.pill--; p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.15, 'triangle', 0.05, 300); } else sfx(120, 0.08); }
     }
     if (onIce && !steered && p.kt <= 0 && !p.leap) slide(p, 0, 0, dt, false); // 在冰面上攻擊、用道具時，身體照樣往前滑
@@ -2534,7 +2531,7 @@
   }
 
   function updateEnts(dt) {
-    const p = st.p, frozen = st.freeze > 0, add = [];
+    const p = st.p, add = [];
     for (const e of st.ents) {
       e.t += dt; if (e.flash > 0) e.flash -= dt;
       if (e.type === 'fx') { if (e.t > (e.life || 0.45)) e.dead = true; continue; }
@@ -2546,7 +2543,6 @@
           e.dead = true; if (e.pid) st.flags[e.pid] = true;
           if (e.kind === 'coin') { p.money += 10; sfx(988, 0.06); setTimeout(() => sfx(1319, 0.1), 60); }
           if (e.kind === 'hpick') { p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.12, 'triangle', 0.05, 200); }
-          if (e.kind === 'tal') { p.tal++; sfx(784, 0.1); }
           if (e.kind === 'pill') { p.pill++; sfx(784, 0.1); }
           if (e.kind === 'orb') { p.mp = Math.min(100, p.mp + 25); sfx(880, 0.12, 'sine', 0.05, 300); }
           if (e.kind === 'peach') eatPeach();
@@ -2634,11 +2630,11 @@
         continue;
       }
       if (!e.enemy) continue;
-      if (e.boss) { updateBoss(e, dt, frozen); continue; }
+      if (e.boss) { updateBoss(e, dt); continue; }
       if (e.ice > 0) { e.ice -= dt; continue; } // 被寒冰珠凍住：不能動，碰到也不會受傷
       if (e.jam > 0) { e.jam -= dt; if (Math.random() < dt * 4) fx_(e.x + (Math.random() - 0.5) * 10, e.y - 10, 'spark'); continue; } // 被乾坤圈卡住：不能動，碰到也不會受傷
       if (e.kt > 0) { e.kt -= dt; move(e, e.kvx * dt, e.kvy * dt); }
-      else if (!frozen) {
+      else {
         const dx = p.x - e.x, dy = p.y - e.y, dist = p.cloak > 0 ? 9999 : Math.hypot(dx, dy), ai = e.ai || e.type; // ai：用哪一套行為（後面的區域沿用前面的）；主角穿著隱身衣時妖怪看不見（當作離很遠）
         if (ai === 'ghost') {
           if (dist < 130 && dist > 1) move(e, dx / dist * 24 * dt, dy / dist * 24 * dt);
@@ -2852,22 +2848,22 @@
     if (pressed.act && m.shots > 0 && !m.stones.length) { m.shots--; m.stones.push({ x: p.x, y: p.y - 14 }); sfx(800, 0.08, 'triangle', 0.04, -300); }
     for (const s of m.stones) {
       s.y -= 190 * dt;
-      for (const t of m.targets) if (Math.abs(t.x - s.x) < 7 && Math.abs(s.y - 40) < 7) { s.dead = true; t.hit = 0.5; m.hits++; p.money += 20; sfx(988, 0.08); setTimeout(() => sfx(1319, 0.15), 80); }
+      for (const t of m.targets) if (Math.abs(t.x - s.x) < 7 && Math.abs(s.y - 40) < 7) { s.dead = true; t.hit = 0.5; m.hits++; p.money += 10; sfx(988, 0.08); setTimeout(() => sfx(1319, 0.15), 80); }
       if (s.y < 30) s.dead = true;
     }
     m.stones = m.stones.filter(s => !s.dead);
-    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits; st.mini = null; say([h ? `打中 ${h} 盞，賞銀 ${h * 20} 兩！客倌好身手。` : '可惜一盞都沒中，下次再來試試手氣。']); } }
+    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits; st.mini = null; if (h === 3) p.money += 10; say([h ? (h === 3 ? '三盞全中！賞銀 30 兩，再加賞 10 兩！客倌好身手。' : `打中 ${h} 盞，賞銀 ${h * 10} 兩！`) : '可惜一盞都沒中，下次再來試試手氣。']); } }
   }
 
   // ───────────── 存檔 ─────────────
   function readSlot(i) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + i)); } catch (e) { return null; } }
   function writeSlot(i) {
     const p = st.p;
-    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, tal: p.tal, pill: p.pill, item: p.item, items: p.items, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, pill: p.pill, item: p.item, items: p.items, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
   }
   function loadSlot(i) {
     const s = readSlot(i); if (!s) return false;
-    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, tal: s.tal, pill: s.pill, item: s.item || null, items: s.items || (s.item ? [s.item] : []), basket: s.basket || {} });
+    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, pill: s.pill, item: s.item || null, items: s.items || (s.item ? [s.item] : []), basket: s.basket || {} });
     loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
   }
   function updateSlots() {
@@ -2928,7 +2924,7 @@
   function enemyIcon(type) {
     if (iconCache[type]) return iconCache[type];
     const e = spawn({ type, x: 0, y: 0 }); e.t = 0.4; e.flash = 0; Object.assign(e, ICON_POSE[type] || {});
-    const im = G.world.icon(Object.assign({}, st, { t: 0.4, freeze: 0 }), e); let dark = null;
+    const im = G.world.icon(Object.assign({}, st, { t: 0.4 }), e); let dark = null;
     if (im) { dark = G.mk(im.width, im.height); const c = dark.getContext('2d'); c.drawImage(im, 0, 0, im.width, im.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#2c2a48'; c.fillRect(0, 0, im.width, im.height); dark.hd = im.hd; } // 還沒打倒過：只看得到黑影
     return (iconCache[type] = { im, dark });
   }
@@ -3141,7 +3137,7 @@
   // 標題和選角畫面的背景：雲來鎮廣場一帶，鏡頭緩緩平移
   function sceneState(cx, cy) {
     const d = G.maps.hub;
-    return { map: 'hub', grid: d.base, mw: d.w, mh: d.h, ents: [], cam: { x: cx, y: cy }, t: st.t, p: null, freeze: 0 };
+    return { map: 'hub', grid: d.base, mw: d.w, mh: d.h, ents: [], cam: { x: cx, y: cy }, t: st.t, p: null };
   }
   // 主角的大圖（像素圖放大 k 倍；x、y 是腳底中心）
   function bigHero(h, dir, f, x, y, k) { bx.imageSmoothingEnabled = false; const im = spr.hero[h][dir][f], [ax, ay] = spr.heroAnchor, s = k / G.K; bx.drawImage(im, x - ax * s, y - ay * s, G.iw(im) * s, G.ih(im) * s); }
@@ -3155,7 +3151,7 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：定身符　V：仙丹（回體力）　M：音樂開關', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、地圖、圖鑑、儲存）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'V：仙丹（回體力）　M：音樂開關', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、地圖、圖鑑、儲存）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
       text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
@@ -3197,11 +3193,10 @@
       if (st.flags['dmap_' + st.map]) icon('dmap', 205, 16);
       if (st.flags['cmp_' + st.map]) icon('compass', 219, 16);
     }
-    icon('tal', 166, 5); text('×' + p.tal, 176, 5, { size: 9 });
-    icon('pill', 206, 5); text('×' + p.pill, 216, 5, { size: 9 });
-    icon('coin', 250, 6); text('×' + p.money, 260, 5, { size: 9 });
+    icon('pill', 166, 5); text('×' + p.pill, 176, 5, { size: 9 });
+    icon('coin', 206, 6); text('×' + p.money, 216, 5, { size: 9 });
     let fishN = 0; for (const k in p.basket) fishN += p.basket[k];
-    if (fishN) { fishIcon('crucian', 247, 15, 13); text('×' + fishN, 260, 17, { size: 9 }); }
+    if (fishN) { fishIcon('crucian', 254, 3, 13); text('×' + fishN, 268, 5, { size: 9 }); }
     const boss = st.ents.find(e => e.boss && !e.dead); // 魔王的血條（HUD 正下方）
     if (boss) { text(boss.name, 104, 25, { size: 9, align: 'right', color: '#ffd0a0' }); bar(108, 27, 108, 5, boss.hp / boss.max, boss.phase >= 3 ? '#ff5a3a' : boss.phase === 2 ? '#ffa23a' : '#7cd050'); }
     if (st.toast && !st.pause && !st.list) text(st.toast.s, 160, boss ? 38 : 32, { size: 11, align: 'center', color: '#ffe066' });

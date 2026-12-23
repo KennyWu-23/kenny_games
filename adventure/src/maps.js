@@ -58,14 +58,14 @@
   // spot：在哪種水域出現（地圖的 fishSpot）；w：出現權重；val：賣價（0 = 賣不掉）；size：長度範圍（公分）
   // pow：力氣（越大越難收線）；win：上鉤後可以拉竿的秒數；col：[身體色, 腹部／點綴色]；fin：鰭的顏色
   G.fish = {
-    crucian: { name: '小鯽魚', spot: 'pond', w: 50, val: 8, size: [8, 16], pow: 0.8, win: 0.8, col: ['#9aa3ad', '#dfe4ea'], fin: '#7d8792' },
-    goldfish: { name: '金魚', spot: 'pond', w: 25, val: 25, size: [6, 12], pow: 0.7, win: 0.6, col: ['#ff8a2a', '#ffd23a'], fin: '#ffb060' },
-    koi: { name: '錦鯉', spot: 'pond', w: 9, val: 90, size: [30, 60], pow: 1.35, win: 0.55, col: ['#f4f4f4', '#e23a2c'], fin: '#f4f4f4', rare: true },
+    crucian: { name: '小鯽魚', spot: 'pond', w: 50, val: 5, size: [8, 16], pow: 0.8, win: 0.8, col: ['#9aa3ad', '#dfe4ea'], fin: '#7d8792' },
+    goldfish: { name: '金魚', spot: 'pond', w: 25, val: 15, size: [6, 12], pow: 0.7, win: 0.6, col: ['#ff8a2a', '#ffd23a'], fin: '#ffb060' },
+    koi: { name: '錦鯉', spot: 'pond', w: 9, val: 55, size: [30, 60], pow: 1.35, win: 0.55, col: ['#f4f4f4', '#e23a2c'], fin: '#f4f4f4', rare: true },
     sandal: { name: '破草鞋', spot: 'pond', w: 16, val: 0, size: [22, 26], pow: 0.3, win: 0.9, col: ['#c9a86a', '#8a6a3a'] },
-    grass: { name: '草魚', spot: 'river', w: 45, val: 15, size: [30, 60], pow: 1.0, win: 0.75, col: ['#8aa05a', '#e0e0b0'], fin: '#6a8040' },
-    catfish: { name: '大鯰魚', spot: 'river', w: 24, val: 45, size: [50, 110], pow: 1.55, win: 0.65, col: ['#5a5048', '#c8b8a0'], fin: '#463e38' },
-    redscale: { name: '赤鱗鯉', spot: 'river', w: 7, val: 150, size: [40, 85], pow: 1.9, win: 0.5, col: ['#e0402c', '#ffd23a'], fin: '#ffd23a', rare: true },
-    clam: { name: '河蚌', spot: 'river', w: 24, val: 30, size: [8, 15], pow: 0.4, win: 0.9, col: ['#6a7a9a', '#d8e0f0'] }
+    grass: { name: '草魚', spot: 'river', w: 45, val: 9, size: [30, 60], pow: 1.0, win: 0.75, col: ['#8aa05a', '#e0e0b0'], fin: '#6a8040' },
+    catfish: { name: '大鯰魚', spot: 'river', w: 24, val: 27, size: [50, 110], pow: 1.55, win: 0.65, col: ['#5a5048', '#c8b8a0'], fin: '#463e38' },
+    redscale: { name: '赤鱗鯉', spot: 'river', w: 7, val: 90, size: [40, 85], pow: 1.9, win: 0.5, col: ['#e0402c', '#ffd23a'], fin: '#ffd23a', rare: true },
+    clam: { name: '河蚌', spot: 'river', w: 24, val: 18, size: [8, 15], pow: 0.4, win: 0.9, col: ['#6a7a9a', '#d8e0f0'] }
   };
 
   G.maps = {
@@ -95,7 +95,7 @@
         { type: 'board', x: 21, y: 16 },                                    // 任務告示牌：懸賞打倒各地的妖怪                                  // 鎮雲珠的供台：拿回幾片碎片，珠子就亮幾瓣
         { type: 'npc', id: 'villager', spr: 'villager', x: 11, y: 16 },
         { type: 'npc', id: 'fisher', spr: 'fisher', x: 27, y: 20 },
-        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池', '東北：雜貨鋪（仙丹、定身符）　　西南：客棧（住一晚、記錄進度）'] },
+        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池', '東北：雜貨鋪（仙丹、回氣散）　　西南：客棧（住一晚、記錄進度）'] },
         { type: 'cloudpad', x: 19.5, y: 4, to: 'skyway', tx: 19, ty: 25, dir: 1 }
       ],
       exits: [
@@ -126,7 +126,7 @@
         { type: 'sign', x: 5, y: 12, text: ['【迷霧竹林】', '遊魂出沒，請勿逗留。', '聽說茂密的草叢底下別有洞天。'], more: ['霧裡藏著霧鬼，平常看不見也打不到，\n只露出兩點青光。等牠撲過來、喘口氣的時候再打！'] },
         { type: 'sign', x: 22, y: 11, text: ['往北：鳴雷山', '山口終年颳著狂風，聽說沒有人走得上去。'] },
         { type: 'sign', x: 39, y: 7, text: ['竹叢的缺口被一團黑漆漆的陰氣堵住了。', '刀棍、火都散不掉……要是有更亮的光就好了。'] },
-        { type: 'chest', id: 'c_forest_gold', item: 'money', amount: 500, x: 40, y: 2 },
+        { type: 'chest', id: 'c_forest_gold', item: 'money', amount: 150, x: 40, y: 2 },
         { type: 'sign', x: 41, y: 12, text: ['往東：幽影沼澤', '終年起霧，毒沼遍地。聽說沒有人走得過去。'] },
         // 墳地一帶有跳屍；竹林裡有跳跳花、地鼠精、大黃蜂
         { type: 'ghost', x: 26, y: 8 }, { type: 'hopz', x: 33, y: 9 }, { type: 'hopz', x: 35, y: 9 },
@@ -270,8 +270,8 @@
         { type: 'kappa', x: 26, y: 8 }, { type: 'kappa', x: 8, y: 26 }, { type: 'crab', x: 13, y: 19 }, { type: 'crab', x: 33, y: 19 },
         { type: 'twister', x: 27, y: 21 }, { type: 'twister', x: 5, y: 21 },
         { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
-        { type: 'chest', id: 'c_river_gold', item: 'money', amount: 300, x: 9, y: 15 },
-        { type: 'chest', id: 'c_river_isle', item: 'money', amount: 400, x: 25, y: 13 },
+        { type: 'chest', id: 'c_river_gold', item: 'money', amount: 100, x: 9, y: 15 },
+        { type: 'chest', id: 'c_river_isle', item: 'money', amount: 120, x: 25, y: 13 },
         { type: 'sign', x: 25, y: 10, text: ['河中間的小沙洲上有個寶箱。', '水流這麼急，游是游不過去的……要是水面能結冰就好了。'] },
         { type: 'bargate', x: 30, y: 12, from: 's', msg: '從島上拉開了木橋的門閂！以後從北岸就能直接走上小島了。' },
         { type: 'sign', x: 17, y: 27, text: ['【赤沙河】', '河心的小島底下，據說有一座河伯的水府。', '最近水府裡的鯰魚大王作怪，連河水都染紅了。'] },
@@ -385,7 +385,7 @@
         { type: 'sign', x: 6, y: 11, text: ['【往西：寒霜嶺】', '熔岩溝的對面就是上山的路。', '要是能一躍而過就好了……'] },
         { type: 'salamander', x: 19, y: 18 }, { type: 'salamander', x: 9, y: 4 }, { type: 'firebat', x: 15, y: 4 }, { type: 'firebat', x: 20, y: 25 },
         { type: 'chest', id: 'c_valley_heart', item: 'heart', x: 13, y: 26 },
-        { type: 'chest', id: 'c_valley_gold', item: 'money', amount: 200, x: 37, y: 3 },
+        { type: 'chest', id: 'c_valley_gold', item: 'money', amount: 80, x: 37, y: 3 },
         { type: 'sign', x: 34, y: 1, text: ['上面是蜃氣沙漠的陡沙坡。', '沙子一直往下滑，爬不上去。'] }
       ],
       exits: [
@@ -499,7 +499,7 @@
         { type: 'icebat', x: 30, y: 4 }, { type: 'icebat', x: 8, y: 3 }, { type: 'icebat', x: 19, y: 13 },
         { type: 'snowwolf', x: 14, y: 22 }, { type: 'snowwolf', x: 34, y: 9 }, { type: 'snowwolf', x: 26, y: 26 },
         { type: 'icecrystal', x: 5, y: 10 }, { type: 'icecrystal', x: 37, y: 18 }, { type: 'icecrystal', x: 11, y: 4 },
-        { type: 'chest', id: 'c_frost_gold', item: 'money', amount: 300, x: 6, y: 22 },
+        { type: 'chest', id: 'c_frost_gold', item: 'money', amount: 100, x: 6, y: 22 },
         { type: 'chest', id: 'c_frost_heart', item: 'heart', x: 33, y: 22 }
       ],
       exits: [
@@ -605,8 +605,8 @@
         { type: 'sign', x: 7, y: 23, text: ['小石室的門口被一顆有裂縫的大石頭堵住了。'] },
         { type: 'sign', x: 30, y: 22, text: ['一團黑漆漆的陰氣擋住了石圈的入口。', '刀棍、火都散不掉……要是有更亮的光就好了。'] },
         ...GRAVE_FOES.map(([x, y], i) => ({ type: ['zombie', 'lanternghost', 'skeleton', 'ghosthand'][i % 4], x, y })),
-        { type: 'chest', id: 'c_grave_gold', item: 'money', amount: 300, x: 4, y: 26 },
-        { type: 'chest', id: 'c_grave_toxic', item: 'money', amount: 500, x: 19, y: 26 },
+        { type: 'chest', id: 'c_grave_gold', item: 'money', amount: 100, x: 4, y: 26 },
+        { type: 'chest', id: 'c_grave_toxic', item: 'money', amount: 150, x: 19, y: 26 },
         { type: 'sign', x: 21, y: 22, text: ['石圈的入口冒著一團綠色的毒瘴。', '刀棍揮不散，火也燒不掉……要是有能淨化毒氣的寶物就好了。'] },
         { type: 'chest', id: 'c_grave_heart', item: 'heart', x: 33, y: 26 }
       ],
@@ -709,7 +709,7 @@
       vortex: { x: 9, y: 5, to: 'sandcity', tx: 30, ty: 30 },
       ents: [
         { type: 'sign', x: 37, y: 12, text: ['【蜃氣沙漠】', '峽谷口的兩尊守門石獸，一看見人就噴出狂沙。', '沙漠裡的綠洲，有時候只是海市蜃樓……'] },
-        { type: 'chest', id: 'c_desert_vault', item: 'money', amount: 500, x: 34, y: 5 },
+        { type: 'chest', id: 'c_desert_vault', item: 'money', amount: 150, x: 34, y: 5 },
         { type: 'sentry', x: 33, y: 12 }, { type: 'sentry', x: 33, y: 17 },
         { type: 'sign', x: 11, y: 11, text: ['【流沙古城】', '傳說有一座古城整座沉進了沙裡。', '入口就在這個大流沙漩渦的正中央——陷下去，就到了。'] },
         { type: 'sign', x: 21, y: 9, text: ['一間被沙埋住一半的小廟。', '門口堆滿了沙，挖也挖不完……要是能颳起一陣大風就好了。'] },
@@ -717,7 +717,7 @@
         { type: 'sign', x: 8, y: 12, text: ['往西：千機城', '千機城流出來的毒水又深又濃，一般人走進去就沒命了。', '……要是帶著辟毒的寶物，說不定走得過去。'] },
         { type: 'sign', x: 15, y: 27, text: ['往南是一道陡沙坡，滑下去就是赤焰谷。', '可是滑下去，就爬不回來了。'] },
         ...DESERT_FOES.map(([type, x, y]) => ({ type, x, y })),
-        { type: 'chest', id: 'c_desert_gold', item: 'money', amount: 300, x: 6, y: 22 },
+        { type: 'chest', id: 'c_desert_gold', item: 'money', amount: 100, x: 6, y: 22 },
         { type: 'chest', id: 'c_desert_heart', item: 'heart', x: 24, y: 4 }
       ],
       exits: [
@@ -774,7 +774,7 @@
         R(2, 1, 9, 4, { type: 'sandworm' }), R(2, 1, 8, 9, { type: 'mirage' }), R(2, 1, 16, 4, { type: 'vulture' }),
         R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
         R(2, 1, 2, 4, { type: 'plate', heavy: true }), R(2, 1, 17, 8, { type: 'plate', heavy: true }), R(2, 1, 8, 4, { type: 'block' }), R(2, 1, 11, 8, { type: 'block' }),
-        R(2, 1, 10, 9, { type: 'chest', id: 'c_sand_plate', item: 'money', amount: 300, plates: 0 }),
+        R(2, 1, 10, 9, { type: 'chest', id: 'c_sand_plate', item: 'money', amount: 100, plates: 0 }),
         R(2, 1, 5, 9, { type: 'sign', text: ['地上有兩塊紅色的重踩板，旁邊各有一座石墩。', '石墩推不進流沙，得繞路推過去。'] }),
         // 寶物房：清房後出現寶箱（芭蕉扇）
         R(2, 0, 9, 3, { type: 'scorpion' }), R(2, 0, 3, 6, { type: 'sandworm' }), R(2, 0, 16, 6, { type: 'mirage' }), R(2, 0, 9, 9, { type: 'scorpion' }),
@@ -829,7 +829,7 @@
         { type: 'sign', x: 29, y: 9, text: ['【雷神祠】', '祠外的三根雷樁全部充飽電，祠門就會打開。'] },
         { type: 'sign', x: 7, y: 8, text: ['山壁上有個山洞，洞口被一塊裂開的大石頭堵住了。'] },
         ...MOUNT_FOES.map(([type, x, y]) => ({ type, x, y })),
-        { type: 'chest', id: 'c_mount_gold', item: 'money', amount: 300, x: 5, y: 4 },
+        { type: 'chest', id: 'c_mount_gold', item: 'money', amount: 100, x: 5, y: 4 },
         { type: 'chest', id: 'c_mount_heart', item: 'heart', x: 33, y: 4 }
       ],
       exits: [
@@ -926,7 +926,7 @@
         { type: 'sign', x: 33, y: 10, text: ['【毒瘴洞】', '洞口被一圈毒沼圍住了。', '洞裡的蟾蜍王一張大嘴，就吐出滿天的毒泡泡……'] },
         { type: 'sign', x: 30, y: 22, text: ['一圈毒瘴圍住了什麼東西。', '刀棍揮不散……要是有乾淨的水化得掉它就好了。'] },
         ...SWAMP_FOES.map(([type, x, y]) => ({ type, x, y })),
-        { type: 'chest', id: 'c_swamp_gold', item: 'money', amount: 300, x: 26, y: 21 },
+        { type: 'chest', id: 'c_swamp_gold', item: 'money', amount: 100, x: 26, y: 21 },
         { type: 'chest', id: 'c_swamp_heart', item: 'heart', x: 33, y: 22 }
       ],
       exits: [
@@ -1032,7 +1032,7 @@
         ...MECH_FOES.map(([type, x, y, axis]) => ({ type, x, y, axis })),
         ...[[4, 23], [5, 23], [6, 23], [4, 25], [6, 25], [4, 27], [5, 27], [6, 27], [3, 24], [7, 24], [3, 26], [7, 26]].map(([x, y], i) => ({ type: 'trap', x, y, per: 2.2, off: (i % 4) * 0.55 })),
         ...[[14, 14], [16, 15], [18, 14], [27, 15], [29, 14]].map(([x, y], i) => ({ type: 'trap', x, y, per: 2.6, off: i * 0.5 })),
-        { type: 'chest', id: 'c_gear_gold', item: 'money', amount: 300, x: 5, y: 26 },
+        { type: 'chest', id: 'c_gear_gold', item: 'money', amount: 100, x: 5, y: 26 },
         { type: 'chest', id: 'c_gear_heart', item: 'heart', x: 33, y: 5 }
       ],
       exits: [
@@ -1138,7 +1138,7 @@
         { type: 'cloudbeast', x: 10, y: 8 }, { type: 'cloudbeast', x: 28, y: 21 }, { type: 'cloudbeast', x: 22, y: 9 },
         { type: 'tbird', x: 8, y: 20 }, { type: 'tbird', x: 31, y: 5 },
         { type: 'chest', id: 'c_sky_heart', item: 'heart', x: 4, y: 24 },
-        { type: 'chest', id: 'c_sky_gold', item: 'money', amount: 500, x: 34, y: 3 }
+        { type: 'chest', id: 'c_sky_gold', item: 'money', amount: 150, x: 34, y: 3 }
       ],
       exits: [{ x: 19, y: 6, w: 2, h: 1, to: 'cloudpalace', tx: 30, ty: 32, dir: 1 }]
     },

@@ -15,7 +15,7 @@
   const glint = (g, x, y, M, soft) => { set(g, x, y, M.wht[0]); set(g, x + 1, y, soft || M.wht[0]); set(g, x, y + 1, soft || M.wht[0]); };
   const S = G.spr;
 
-  // ═════ 錢幣、符咒、仙丹、愛心、令牌 ═════
+  // ═════ 錢幣、仙丹、愛心、令牌 ═════
 
   // 銅錢：金色圓錢、中間方孔，孔邊一圈亮框，四個方向各一點刻紋
   S.coin = sprite(24, 24, { gold: ['#e8b028', 5, 0.46], hole: ['#4a2c08', 2, 0.2] }, (g, M) => {
@@ -25,16 +25,6 @@
     for (let y = 10; y <= 13; y++) for (let x = 10; x <= 13; x++) set(g, x, y, M.hole[y < 12 ? 0 : 1]);
     for (const [x, y] of [[11, 4], [12, 4], [11, 19], [12, 19], [4, 11], [4, 12], [19, 11], [19, 12]]) set(g, x, y, M.gold[1]);
     glint(g, 6, 6, M, M.gold[4]);
-  });
-  // 符咒：黃色符紙、紅色符文，底下一顆紅印
-  S.tal = sprite(24, 30, { paper: ['#f2da72', 4, 0.28], red: ['#d0362c', 4, 0.4] }, (g, M) => {
-    spans(g, 1, 28, () => [4, 19], '@'); tone(g, '@', M.paper, 2);
-    for (let x = 4; x <= 19; x++) { set(g, x, 1, M.paper[0]); set(g, x, 2, M.paper[3]); }
-    const r = M.red[2], r1 = M.red[1];
-    line(g, 11, 4, 11, 21, r, 2); line(g, 7, 7, 15, 7, r, 2); line(g, 6, 13, 16, 13, r, 2);
-    line(g, 6, 10, 8, 11, r1, 2); line(g, 15, 10, 13, 11, r1, 2); line(g, 7, 17, 15, 17, r1, 2);
-    line(g, 10, 21, 7, 23, r, 2); line(g, 12, 21, 15, 23, r, 2);
-    for (let y = 25; y <= 27; y++) for (let x = 9; x <= 14; x++) set(g, x, y, (x + y) % 3 ? r1 : M.red[0]);
   });
   // 仙丹葫蘆：紅色葫蘆、腰上一圈金帶、木塞，上下各一點反光
   S.pill = sprite(24, 30, { red: ['#d8382c', 5, 0.44], gold: ['#e8b028', 4, 0.4], wood: ['#9a5a26', 3, 0.3], pink: ['#ffb8a8', 1] }, (g, M) => {

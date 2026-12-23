@@ -1339,7 +1339,7 @@
       drawEnt(st, e, x, y);
       if (e.ice > 0 && !e.dead) drawFrozen(e, x, y); // 被寒冰珠凍住：包在一塊冰裡
     }
-    // 6. 燈籠的光暈、飄落的粒子、定身符的藍光
+    // 6. 燈籠的光暈、飄落的粒子
     ctx.globalCompositeOperation = 'lighter';
     for (let ty = y0 - 1; ty <= y1 + 1; ty++) for (let tx = x0 - 1; tx <= x1 + 1; tx++) {
       const c = at(tx, ty); if (c === 'V') { const gx = tx * AT + 12 - camX, gy = ty * AT - 4 - camY, r = 22 + Math.sin(st.t * 9 + tx) * 2; const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,170,80,0.42)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2); continue; } // 點著的燭台
@@ -1376,7 +1376,6 @@
     }
     if (G.maps[st.map].fog) fog(st, G.maps[st.map].fog, camX, camY); // 幽影沼澤的濃霧
     if (G.maps[st.map].dark) darkness(st, G.maps[st.map].dark, at, camX, camY, x0, y0, x1, y1, lavaMap);
-    if (st.freeze > 0) { ctx.fillStyle = 'rgba(120,160,255,0.16)'; ctx.fillRect(0, 0, VW, VH); }
     return buf;
   }
 
