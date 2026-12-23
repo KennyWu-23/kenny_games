@@ -1639,6 +1639,16 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     a.ball(13, 9.5, 6, 1.6, C.gold, { lift: 0.1 });                                                     // 蓮心（放珠子的地方）
     return a.outline(0.3).canvas();
   })();
+  // 靈泉 24x20：迷宮入口旁的回復點，一圈石頭圍著一小池發光的泉水
+  G.spr.spring = (() => {
+    const a = new Art(24, 20), ST = ramp('#a8a49a', 5, 0.3), WT = ramp('#58c8e0', 5, 0.32);
+    fill(a, ST, (x, y) => ((x + 0.5 - 12) / 11) ** 2 + ((y + 0.5 - 11) / 7.5) ** 2 <= 1 && y >= 9, 1, 6, 23, 19, { gy: 0.5, lift: -0.15 }); // 石盆側面
+    a.ball(12, 9, 11, 5.6, ST, { lift: 0.18 });                                                                                   // 石盆邊緣
+    for (let i = 0; i < 10; i++) { const t = i / 10 * Math.PI * 2; a.px(Math.round(12 + Math.cos(t) * 10), Math.round(9 + Math.sin(t) * 5), ST[1]); } // 石塊的縫
+    a.ball(12, 9, 8, 3.6, WT, { lift: 0.3 });                                                                                     // 泉水
+    for (const [x, y] of [[8, 8], [9, 8], [14, 10], [15, 10], [11, 7]]) a.px(x, y, rgb('#e8ffff'));                                // 水面的反光
+    return a.outline(0.3).canvas();
+  })();
   // 登雲台 40x26：一座刻著雲紋的圓形石台，邊上繞著幾朵小雲
   G.spr.cloudpad = (() => {
     const a = new Art(40, 26), ST = ramp('#b8b4c8', 5, 0.3);

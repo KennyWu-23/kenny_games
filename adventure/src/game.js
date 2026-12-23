@@ -223,7 +223,7 @@
     // 第 10 區的妖怪（天兵的金盾擋得住正面；雲獸化成雲霧時打不到，芭蕉扇一搧就散）
     if (d.type === 'tsoldier') Object.assign(e, { hp: 3, enemy: true, state: 'walk', st: 0, face: -1, turn: 0, cd: 1, wx: 0, wy: 0, wt: 0 });      // 天兵：舉著金盾慢慢逼近，對齊時收槍往前一刺
     if (d.type === 'cloudbeast') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'float', st: Math.random(), wx: 0, wy: 0, wt: 0 });   // 雲獸：飄過來，化成雲霧鑽到主角身邊再咬一口
-    if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar' || d.type === 'board') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
+    if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar' || d.type === 'board' || d.type === 'spring') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
     if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
     if (d.type === 'pot') e.pot = true;
@@ -479,6 +479,13 @@
         [659, 784, 1047].forEach((f, k) => setTimeout(() => sfx(f, 0.1, 'triangle', 0.045), k * 90)); toast(`領到了賞金：${qReward(r)}！`, 2);
       } };
   }
+  // 靈泉（迷宮入口旁的回復點）：喝一口，體力、法力全部回滿；要喝幾次都可以
+  function drinkSpring(o) {
+    const p = st.p;
+    if (p.hp >= p.maxHp && p.mp >= 100) { say(['清澈的靈泉，泛著淡淡的光。', '（體力和法力都是滿的。）']); return; }
+    healAll(); fx_(o.x, o.y - 10, 'spark'); [784, 988, 1175].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'sine', 0.04), i * 80));
+    say(['喝了一口靈泉的水……', '體力和法力全部回復了！']);
+  }
   function healAll() { const p = st.p; p.hp = p.maxHp; p.mp = 100; sfx(660, 0.25, 'triangle', 0.05, 440); }
   const TALK = {
     tudi() {
@@ -597,10 +604,11 @@
     for (const o of st.ents) {
       if (!o.solid || o.hidden || Math.abs(fx - o.x) > 11 || Math.abs(fy - (o.y - 4)) > 11) continue;
       if (o.type === 'npc') { TALK[o.id](); return true; }
-      if (o.type === 'sign') { say([o.text.join('\n')]); return true; }
+      if (o.type === 'sign') { say([o.text.join('\n'), ...(o.more || [])]); return true; }
       if (o.type === 'chest') { if (o.open) return false; openChest(o); return true; }
       if (o.type === 'cloudpad') { cloudFly(o); return true; }
       if (o.type === 'board') { openBoard(); return true; }
+      if (o.type === 'spring') { drinkSpring(o); return true; }
       if (o.type === 'altar') { const n = shardCount(); say(['供奉雲來鎮寶物「鎮雲珠」的供台。', n >= 9 ? '九片碎片全都回來了，鎮雲珠完整地發著金光。' : `珠子上亮著的碎片：${n}／9。還少 ${9 - n} 片……`]); return true; }
     }
     if (tryDoor(false)) return true;
