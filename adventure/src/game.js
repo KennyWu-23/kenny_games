@@ -683,6 +683,17 @@
     for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, WHIRL_R[h], true)) damage(e, 2, p.x, p.y);
     hitPots(p.x, p.y - 7, WHIRL_R[h], true);
     for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
+    // 悟空的四方月牙：打倒 5 隻魔王之後，體力 5 顆心（含）以上時，集氣放開會往上下左右各射出一道月牙
+    if (cres4(p)) {
+      for (let d = 0; d < 4; d++) { const [dx, dy] = DIRS[d]; st.ents.push({ type: 'shot', kind: 'crescent', friendly: true, dmg: 1, dir: d, x: p.x + dx * 12, y: p.y - 7 + dy * 12, vx: dx * 230, vy: dy * 230, life: 1.6, t: 0 }); }
+      setTimeout(() => sfx(1250, 0.16, 'triangle', 0.035, -700), 120);
+    }
+  }
+  const bossesBeaten = () => BOSSES.filter(([f]) => st.flags[f]).length;
+  const cres4 = p => p.hero === 0 && p.hp >= CRESCENT_HP && bossesBeaten() >= 5;
+  function cres4Notice() { // 第一次達到條件（悟空打倒第 5 隻魔王）時說明一次
+    const p = st.p; if (p.hero !== 0 || st.flags.cres4 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
+    st.flags.cres4 = true; say(['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！（跟飛行月牙一樣，體力要 5 顆心以上）']);
   }
   // 冰面：速度慢慢追上想走的方向（放開方向鍵時幾乎不減速），撞到東西那個方向的速度歸零
   function slide(p, wx, wy, dt, input) {
@@ -2060,6 +2071,7 @@
     p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); st.freeze = Math.max(0, st.freeze - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
     if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
+    cres4Notice(); if (st.dialog) return;
     if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
     updateCharge(p, dt);
     const onIce = tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'i'; let steered = false; // 冰面：會滑
