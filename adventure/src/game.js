@@ -2894,7 +2894,7 @@
     if (iconCache[type]) return iconCache[type];
     const e = spawn({ type, x: 0, y: 0 }); e.t = 0.4; e.flash = 0; Object.assign(e, ICON_POSE[type] || {});
     const im = G.world.icon(Object.assign({}, st, { t: 0.4, freeze: 0 }), e); let dark = null;
-    if (im) { dark = G.mk(im.width, im.height); const c = dark.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#2c2a48'; c.fillRect(0, 0, im.width, im.height); } // 還沒打倒過：只看得到黑影
+    if (im) { dark = G.mk(im.width, im.height); const c = dark.getContext('2d'); c.drawImage(im, 0, 0, im.width, im.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#2c2a48'; c.fillRect(0, 0, im.width, im.height); dark.hd = im.hd; } // 還沒打倒過：只看得到黑影
     return (iconCache[type] = { im, dark });
   }
   function updateEBook() {
@@ -2913,7 +2913,7 @@
       bx.fillStyle = on ? 'rgba(255,210,58,0.22)' : seen ? 'rgba(70,80,130,0.45)' : 'rgba(40,40,70,0.45)'; bx.fillRect(x, y, 35, 24);
       bx.strokeStyle = on ? '#ffd23a' : 'rgba(150,150,200,0.35)'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, 34, 23);
       const ic = enemyIcon(t), im = ic && (seen ? ic.im : ic.dark);
-      if (im) { const w = im.width / G.K, h = im.height / G.K, s = Math.min(31 / w, 20 / h, 1.3); bx.imageSmoothingEnabled = false; bx.drawImage(im, x + 17.5 - w * s / 2, y + 12 - h * s / 2, w * s, h * s); }
+      if (im) { const w = G.iw(im) / G.K, h = G.ih(im) / G.K, s = Math.min(31 / w, 20 / h, 1.3); bx.imageSmoothingEnabled = false; bx.drawImage(im, x + 17.5 - w * s / 2, y + 12 - h * s / 2, w * s, h * s); }
     });
     const [t, name, area, desc] = BESTIARY[sel], n = K[t] || 0;
     box(12, 157, 296, 38);

@@ -2,9 +2,9 @@
 // 每個部位用佔位字元畫形狀，再用 tone() 依位置上明暗；分層疊起來做走路和攻擊的影格。
 (function () {
   const W = 56, H = 72, FOOT = 70;
-  const blank = () => [...Array(H)].map(() => Array(W).fill('.'));
-  const get = (g, x, y) => x >= 0 && y >= 0 && x < W && y < H ? g[y][x] : '.';
-  const set = (g, x, y, c) => { x = Math.round(x); y = Math.round(y); if (c && c !== '.' && x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
+  const blank = (w, h) => [...Array(h || H)].map(() => Array(w || W).fill('.')); // 格子大小預設 56x72（主角），其他圖可以自訂
+  const get = (g, x, y) => x >= 0 && y >= 0 && y < g.length && x < g[0].length ? g[y][x] : '.';
+  const set = (g, x, y, c) => { x = Math.round(x); y = Math.round(y); if (c && c !== '.' && x >= 0 && y >= 0 && y < g.length && x < g[0].length) g[y][x] = c; };
   function ell(g, cx, cy, rx, ry, c, clip) { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1 && (!clip || clip(x, y))) set(g, x, y, typeof c === 'function' ? c(x, y) : c); }
   function tri(g, a, b, c, ch) {
     const x0 = Math.floor(Math.min(a[0], b[0], c[0])), x1 = Math.ceil(Math.max(a[0], b[0], c[0])), y0 = Math.floor(Math.min(a[1], b[1], c[1])), y1 = Math.ceil(Math.max(a[1], b[1], c[1]));
@@ -23,7 +23,7 @@
     o = o || {}; if (mid == null) mid = Math.floor(R.length / 2);
     const src = g.map(r => r.slice()), is = (x, y) => get(src, x, y) === ph;
     const run = (x, y, dx, dy) => { let n = 0; while (n < 6 && is(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
       if (!is(x, y)) continue;
       const dR = run(x, y, 1, 0), dB = run(x, y, 0, 1), dL = run(x, y, -1, 0), dT = run(x, y, 0, -1);
       let k = mid;
@@ -63,7 +63,7 @@
     glow: { rows: ['IJJJI', '.III.'], hi: [] }
   };
   function render(g, pal) {
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), im = x2.createImageData(W, H);
+    const W = g[0].length, H = g.length, c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), im = x2.createImageData(W, H);
     const put = (x, y, v) => { const i = (y * W + x) * 4; im.data[i] = v[0]; im.data[i + 1] = v[1]; im.data[i + 2] = v[2]; im.data[i + 3] = 255; };
     const op = (x, y) => get(g, x, y) !== '.';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const ch = g[y][x]; if (ch !== '.') put(x, y, pal[ch] || [255, 0, 255]); }
@@ -77,7 +77,7 @@
   const legs = (g, y0, y1, x0, w, c) => { for (let y = y0; y <= y1; y++) for (let i = 0; i < w; i++) { set(g, x0 + i, y, c); set(g, 55 - x0 - i, y, c); } };
 
   // ── 分層：每個部位畫在自己的格子上（各自上色），再照順序、帶位移疊回主格子；走路時腳、手、身體可以分開動 ──
-  function lay(g, dx, dy, fn) { const t = blank(); fn(t); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (t[y][x] !== '.') set(g, x + dx, y + dy, t[y][x]); }
+  function lay(g, dx, dy, fn) { const t = blank(g[0].length, g.length); fn(t); for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) if (t[y][x] !== '.') set(g, x + dx, y + dy, t[y][x]); }
   const mirror = g => g.map(r => r.slice().reverse());
   // 影格：0 站、1 跨步、2 經過、3 另一腳跨步、4 攻擊
   const POSE = [

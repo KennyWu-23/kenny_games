@@ -137,7 +137,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   };
   A.canvas = function () { const c = G.mk(this.w, this.h); c.getContext('2d').putImageData(new ImageData(this.d, this.w, this.h), 0, 0); return c; };
 
-  function flip(c) { const o = G.mk(c.width, c.height), x = o.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return o; }
+  function flip(c) { const o = G.mk(c.width, c.height), x = o.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0, c.width, c.height); o.hd = c.hd; return o; } // 高密度圖翻過來仍是高密度
 
   Object.assign(G, { hash2, vnoise, dith, rgb, ramp, pick, Art, flip });
 })();
