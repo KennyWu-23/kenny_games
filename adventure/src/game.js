@@ -27,7 +27,7 @@
     stageEl.style.marginTop = portrait ? Math.max(0, Math.floor((innerHeight - PAD_H - ch) / 2)) + 'px' : '';
     stageEl.style.width = cw + 'px'; stageEl.style.height = ch + 'px'; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / W;
-    const n = Math.max(1, Math.ceil(cv.width / G.VW)); up.width = G.VW * n; up.height = G.VH * n;
+    const n = Math.max(1, Math.ceil(cv.width / G.BW)); up.width = G.BW * n; up.height = G.BH * n; // 世界畫面是 R 倍解析度（G.BW×G.BH）
   }
   // 把世界畫面（480x300 像素圖）放大貼到螢幕，再蓋上一層暗角
   let vig = null;
@@ -3109,7 +3109,7 @@
     return { map: 'hub', grid: d.base, mw: d.w, mh: d.h, ents: [], cam: { x: cx, y: cy }, t: st.t, p: null, freeze: 0 };
   }
   // 主角的大圖（像素圖放大 k 倍；x、y 是腳底中心）
-  function bigHero(h, dir, f, x, y, k) { bx.imageSmoothingEnabled = false; const im = spr.hero[h][dir][f], [ax, ay] = spr.heroAnchor, s = k / G.K; bx.drawImage(im, x - ax * s, y - ay * s, im.width * s, im.height * s); }
+  function bigHero(h, dir, f, x, y, k) { bx.imageSmoothingEnabled = false; const im = spr.hero[h][dir][f], [ax, ay] = spr.heroAnchor, s = k / G.K; bx.drawImage(im, x - ax * s, y - ay * s, G.iw(im) * s, G.ih(im) * s); }
   function drawTitle() {
     present(G.world.draw(sceneState(170 + Math.sin(st.t * 0.15) * 30, 120 + Math.cos(st.t * 0.11) * 12)));
     const g = bx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,6,30,0.62)'); g.addColorStop(0.45, 'rgba(8,6,30,0.12)'); g.addColorStop(1, 'rgba(8,6,30,0.5)');

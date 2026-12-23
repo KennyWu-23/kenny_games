@@ -4,8 +4,9 @@
 (function () {
   const { Art, ramp, rgb, pick, hash2, vnoise } = G;
   const AT = G.AT, K = G.K, VW = G.VW, VH = G.VH;
-  const buf = G.mk(VW, VH); let ctx = buf.getContext('2d'); // ctx 平常畫在 buf 上；圖鑑的小圖會暫時換掉
-  ctx.imageSmoothingEnabled = false;
+  // buf 是 R 倍解析度的畫布，用 setTransform 放大 R 倍，所以下面所有座標照舊用 480×300 的美術單位
+  const R = G.R, buf = G.mk(G.BW, G.BH), bctx = buf.getContext('2d'); let ctx = bctx; // ctx 平常畫在 buf 上；圖鑑的小圖會暫時換掉
+  bctx.setTransform(R, 0, 0, R, 0, 0); bctx.imageSmoothingEnabled = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ───────────── 色盤 ─────────────
@@ -854,6 +855,7 @@
     const theme = G.maps[st.map].theme; SNOWMAP = theme === 'snow'; NOW = st.t;
     const at = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh ? grid[y][x] : null;
     const camX = Math.round(st.cam.x * K), camY = Math.round(st.cam.y * K), A = v => Math.round(v * K);
+    bctx.setTransform(R, 0, 0, R, 0, 0); bctx.imageSmoothingEnabled = false; bctx.globalAlpha = 1; bctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, VW, VH);
     if (G.maps[st.map].sky) skyBack(st, camX, camY); // 雲海：地面的缺口底下看得到天空和慢慢飄過的雲
     const x0 = Math.floor(camX / AT), y0 = Math.floor(camY / AT), x1 = x0 + Math.ceil(VW / AT), y1 = y0 + Math.ceil(VH / AT);
@@ -989,7 +991,7 @@
 
   // ───────────── 黑暗（荒墳坡的夜晚、古墓）─────────────
   // 先在另一張圖上鋪滿黑色，再把光源的地方「挖亮」，最後蓋到畫面上：主角身邊（有長明燈看得比較遠）、點著的燭台、燈籠、火球、燈籠鬼……
-  const dbuf = G.mk(VW, VH), dctx = dbuf.getContext('2d');
+  const dbuf = G.mk(G.BW, G.BH), dctx = dbuf.getContext('2d'); dctx.setTransform(R, 0, 0, R, 0, 0); // 黑暗／濃霧也用 R 倍解析度，光暈的邊緣比較平滑
   function darkness(st, alpha, at, camX, camY, x0, y0, x1, y1, lavaMap) {
     const p = st.p, lamp = p && p.items.includes('lamp'), out = !G.maps[st.map].indoor;
     const fl = st.flare > 0 ? Math.min(1, st.flare / 0.6) : 0; // 長明燈的強光：整個畫面亮起來，最後 0.6 秒慢慢暗回去
@@ -1014,7 +1016,7 @@
       else if (e.type === 'chest' && !e.open) light(X, Y - 8, 16, 0.45);
     }
     dctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(dbuf, 0, 0);
+    ctx.drawImage(dbuf, 0, 0, VW, VH);
     // 黑暗中也看得到的東西：燈籠鬼的獨眼、躲進黑暗裡的殭屍將軍的一對紅眼睛
     ctx.globalCompositeOperation = 'lighter';
     for (const e of st.ents) {
@@ -1043,7 +1045,7 @@
     dctx.globalCompositeOperation = 'destination-out';
     if (p) { const X = Math.round(p.x * K) - camX, Y = Math.round((p.y - 8) * K) - camY, r = (md.fogR || 64) * K; const g = dctx.createRadialGradient(X, Y, r * 0.3, X, Y, r); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(X - r, Y - r, r * 2, r * 2); }
     dctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(dbuf, 0, 0);
+    ctx.drawImage(dbuf, 0, 0, VW, VH);
   }
   // 蟾蜍王：跳起來時往上畫（影子留在地上）；吐舌前一道紅色虛線（預兆），舌頭是一條粉紅色的粗線；張嘴時喉嚨發綠光；大跳時落點一圈紅色的瞄準圈；翻倒時頭上轉圈圈的星星
   function drawToad(st, e, x, y) {

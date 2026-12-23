@@ -2,8 +2,26 @@
 // 所有美術都在這裡用程式畫出來（不載入任何外部圖檔）。
 // 遊戲邏輯用 320x200、一格 16 點的座標；畫面放大 1.5 倍，以一格 24 點、480x300 的精緻像素畫呈現（見 world.js）。
 const G = window.G = { W: 320, H: 200, T: 16, K: 1.5, AT: 24, VW: 480, VH: 300, spr: {}, tiles: {} };
+// 畫面解析度倍率 R：世界畫面實際是 (480×R)×(300×R) 像素。座標和舊的圖仍用 480×300 的「美術單位」，畫的時候整體放大 R 倍；
+// 新的精緻圖可以用 R 倍密度來畫（canvas.hd = R），一個美術單位裡就有 R×R 個真正的像素。網址加 ?res=1～4 可以切換
+G.R = Math.max(1, Math.min(4, Math.round(+new URLSearchParams(location.search).get('res') || 2)));
+G.BW = G.VW * G.R; G.BH = G.VH * G.R;
 
 G.mk = function (w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// 高密度圖：canvas.hd = k 表示這張圖每個美術單位有 k×k 個像素。畫的時候一律當成 (寬/k)×(高/k) 的圖來用，
+// 所以 drawImage(im, x, y)、drawImage(im, x, y, w, h)、drawImage(im, sx, sy, sw, sh, ...) 的座標都照舊用美術單位
+G.hd = function (c, k) { c.hd = k; return c; };
+G.iw = im => im.width / (im.hd || 1); G.ih = im => im.height / (im.hd || 1);
+(function () {
+  const P = CanvasRenderingContext2D.prototype, DI = P.drawImage;
+  P.drawImage = function (im, a, b, c, d, e, f, g, h) {
+    const k = im && im.hd;
+    if (!k || k === 1) return DI.apply(this, arguments);
+    if (arguments.length === 3) return DI.call(this, im, a, b, im.width / k, im.height / k);
+    if (arguments.length === 5) return DI.call(this, im, a, b, c, d);
+    return DI.call(this, im, a * k, b * k, c * k, d * k, e, f, g, h);
+  };
+})();
 G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
 
 // ───────────── 像素畫工具 ─────────────
