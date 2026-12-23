@@ -585,10 +585,10 @@
     if (src === 'iceShot' && !e.boss) { e.ice = 2.5; e.kt = 0; }                     // 寒冰珠：把妖怪凍住一下
     if (src === 'ring' && e.mech && !e.boss) { e.jam = 2.5; e.kt = 0; fx_(e.x, e.y - 10, 'spark'); } // 乾坤圈：機關做的妖怪被卡住一下
     if (src === 'pureShot' && e.poison) n = 3;                                        // 淨瓶的淨水：毒系的妖怪特別怕
-    e.hp -= n; e.flash = e.boss ? 0.35 : 0.2; fx_(e.x, e.y - (e.boss ? 22 : 8), 'spark'); sfx(220, 0.06, 'square', 0.05, 200);
+    e.hp -= n; e.flash = e.boss ? 0.35 : 0.2; fx_(e.x, e.y - (e.boss ? 22 : 8), 'spark'); sfx(220, 0.06, 'square', 0.05, 200); hitStop(e.boss ? 0.07 : 0.045); // 打中的瞬間畫面停一下，打擊才有份量
     if (e.boss) { if (e.hp <= 0) bossDown(e); return; }
     if (e.type === 'mirage') mirageHurt(e);
-    if (!e.fixed) { const a = Math.atan2(e.y - fromY, e.x - fromX); e.kvx = Math.cos(a) * 130; e.kvy = Math.sin(a) * 130; e.kt = 0.12; }
+    if (!e.fixed) { const a = Math.atan2(e.y - fromY, e.x - fromX), kb = n >= 2 ? 190 : 130; e.kvx = Math.cos(a) * kb; e.kvy = Math.sin(a) * kb; e.kt = 0.12; } // 集氣斬這類重擊打得比較遠
     if (e.hp <= 0 && e.type === 'mud' && src !== 'pureShot') { drop(e.x, e.y, false); mudSplit(e); return; } // 泥怪被打散：分成兩團小泥怪（被淨水淨化掉就不會）
     if (e.hp <= 0 && e.type === 'zombie' && !e.revived && src !== 'flame') { // 殭屍第一次被打倒：倒在地上，過一陣子會再爬起來
       e.hp = 0; e.corpse = true; e.state = 'down'; e.st = 0; e.downT = 3.5; e.dash = 0; e.wind = 0; fx_(e.x, e.y - 6, 'puff'); sfx(110, 0.25, 'sawtooth', 0.04, -50);
@@ -596,8 +596,9 @@
       return;
     }
     if (e.hp <= 0 && src === 'flame' && e.type === 'zombie') { zombieBurn(e); return; }
-    if (e.hp <= 0) { e.dead = true; fx_(e.x, e.y - 8, 'puff'); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); }
+    if (e.hp <= 0) { e.dead = true; fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); hitStop(0.08); st.quake = Math.max(st.quake || 0, 0.08); }
   }
+  function hitStop(t) { st.hitstop = Math.max(st.hitstop || 0, t); }
   // 殭屍被火燒掉：化成一團火，不會再爬起來
   // 石像兵被雷劈中、或被霹靂彈炸到：石殼裂開（之後打得動）；其他攻擊只會「鏘」一聲
   function guardHit(e, src) {
@@ -1008,7 +1009,7 @@
   // 毒傷：扣半顆心，不會被擊退（毒沼、蟾蜍王的毒水窪）
   function poisonHit(p) {
     if (p.inv > 0) return;
-    p.hp -= 1; p.inv = 0.4; stopCharge(p); sfx(200, 0.12, 'square', 0.035, -100);
+    p.hp -= 1; p.inv = 0.4; stopCharge(p); st.hurtFx = Math.max(st.hurtFx || 0, 0.2); sfx(200, 0.12, 'square', 0.035, -100);
     if (p.hp <= 0) playerDown();
   }
   // 淨瓶的淨水飛過的地方：腳下那一格和周圍一圈的毒沼淨化成清水（記在 flags）；迷宮房間裡的毒沼全部淨化乾淨 → 淨化寶箱出現
@@ -1993,6 +1994,7 @@
   }
   // 血打光：先抖動、連續爆炸 2 秒，再消失
   function bossDown(e) {
+    hitStop(0.3); st.quake = Math.max(st.quake || 0, 0.5); st.flash = Math.max(st.flash || 0, 0.25);
     e.hp = 0; e.dying = 2.2; e.shake = 2.2; e.under = false; if (e.kind === 'mecha') { e.state = 'prone'; e.fist = null; } if (e.kind === 'demon') { e.state = 'stun'; e.air = 0; e.orb = null; e.vis = 1; e.barrier = false; } if (e.kind === 'crow') { e.air = 0; e.state = 'stun'; } if (e.kind === 'wolf') { e.air = 0; e.armor = false; e.state = 'down'; } if (e.kind === 'general') { e.shade = false; e.state = 'down'; e.vis = 1; } if (e.kind === 'queen') { e.state = 'stun'; e.air = 0; e.vis = 1; } if (e.kind === 'drum') { e.state = 'stun'; e.vis = 1; e.dx = null; } if (e.kind === 'toad') { e.state = 'stun'; e.air = 0; e.tlen = 0; e.tx = null; }
     for (const o of st.ents) if (o.minion || o.type === 'spike' || o.type === 'thunder' || o.type === 'puddle' || o.type === 'wave' || o.type === 'fist' || (o.type === 'shot' && !o.friendly)) { o.dead = true; if (o.minion) fx_(o.x, o.y - 6, 'puff'); }
     for (const o of st.ents) if (o.type === 'trap') o.fire = 0; // 魔王啟動的地刺也一起停下來
@@ -2045,7 +2047,7 @@
   }
   function hurt(n, fromX, fromY) {
     const p = st.p; if (p.inv > 0) return;
-    p.hp -= n; p.inv = 1.1; stopCharge(p); if (p.pole && p.pole.grab) { p.pole.grab.x = p.x; p.pole.grab.y = p.y; } p.pole = null; p.leap = null; p.dash = null; p.air = 0; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
+    p.hp -= n; p.inv = 1.1; stopCharge(p); hitStop(0.09); st.quake = Math.max(st.quake || 0, 0.18); st.hurtFx = 0.4; if (p.pole && p.pole.grab) { p.pole.grab.x = p.x; p.pole.grab.y = p.y; } p.pole = null; p.leap = null; p.dash = null; p.air = 0; const a = Math.atan2(p.y - fromY, p.x - fromX); p.kvx = Math.cos(a) * 130; p.kvy = Math.sin(a) * 130; p.kt = 0.14;
     sfx(160, 0.18, 'sawtooth', 0.06, -90);
     if (st.fishing) { if (st.fishing.phase !== 'caught') st.toast = { s: '被打中了，釣線鬆脫了……', t: 2 }; st.fishing = null; }
     if (p.hp <= 0) playerDown();
@@ -2879,7 +2881,7 @@
   // ───────────── 主迴圈 ─────────────
   function update(dt) {
     st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; }
-    if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt);
+    if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt); st.hurtFx = Math.max(0, (st.hurtFx || 0) - dt);
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.slots) return updateSlots();
     if (st.book) { if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
@@ -2889,6 +2891,7 @@
     if (st.dialog) return updateDialog(dt);
     if (st.pause) return updatePause();
     if (st.mini) return updateMini(dt);
+    if (st.hitstop > 0) { st.hitstop -= dt; return; } // 打擊停頓：整個畫面停住幾格
     updatePlay(dt);
   }
   function draw() {
@@ -2899,7 +2902,7 @@
     else if (st.mode === 'select') drawSelect();
     else if (st.mode === 'ending') drawEnding();
     else {
-      { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0) { c.x += Math.round((Math.random() - 0.5) * 6); c.y += Math.round((Math.random() - 0.5) * 6); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
+      { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0) { const a = Math.min(3, 1 + st.quake * 8); c.x += Math.round((Math.random() - 0.5) * 2 * a); c.y += Math.round((Math.random() - 0.5) * 2 * a); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
       if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); }
     }
     if (st.slots) { texts.length = 0; drawSlots(); }
