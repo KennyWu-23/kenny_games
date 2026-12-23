@@ -85,21 +85,26 @@
         m.rect(1, 25, 38, 2, '#').put(19, 25, '_').put(20, 25, '_').put(19, 26, 'X').put(20, 26, 'X');
         m.scatter('T', 26, 101).scatter('b', 30, 202).scatter('o', 6, 303);
         m.put(0, 14, '_').put(0, 15, '_');                                          // 往西到蜃氣沙漠的路口
+        m.put(31, 7, 'D').rect(31, 8, 1, 6, '_');                                    // 東北的民宅改成雜貨鋪：開一扇門、鋪一條小路到大路
+        m.rect(3, 18, 7, 3, 'R').rect(3, 21, 7, 2, 'H').put(6, 22, 'D').rect(2, 17, 9, 1, '.').rect(6, 23, 13, 1, '_'); // 西南的客棧
         return m;
       },
       ents: [
         { type: 'npc', id: 'tudi', spr: 'elder', x: 21, y: 13 },
-        { type: 'altar', x: 17.5, y: 13 },                                  // 鎮雲珠的供台：拿回幾片碎片，珠子就亮幾瓣
+        { type: 'altar', x: 17.5, y: 13 },
+        { type: 'board', x: 21, y: 16 },                                    // 任務告示牌：懸賞打倒各地的妖怪                                  // 鎮雲珠的供台：拿回幾片碎片，珠子就亮幾瓣
         { type: 'npc', id: 'villager', spr: 'villager', x: 11, y: 16 },
         { type: 'npc', id: 'fisher', spr: 'fisher', x: 27, y: 20 },
-        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池'] },
+        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池', '東北：雜貨鋪（仙丹、定身符）　　西南：客棧（住一晚、記錄進度）'] },
         { type: 'cloudpad', x: 19.5, y: 4, to: 'skyway', tx: 19, ty: 25, dir: 1 }
       ],
       exits: [
         { x: 39, y: 14, w: 1, h: 2, to: 'forest', tx: 1, ty: 13, dir: 3 },
         { x: 0, y: 14, w: 1, h: 2, to: 'desert', tx: 38, ty: 14, dir: 2 },
         { x: 19, y: 29, w: 2, h: 1, to: 'river', tx: 19, ty: 1, dir: 0 },
-        { x: 7, y: 7, w: 1, h: 1, to: 'shop', tx: 10, ty: 9, dir: 1 }
+        { x: 7, y: 7, w: 1, h: 1, to: 'shop', tx: 10, ty: 9, dir: 1 },
+        { x: 31, y: 7, w: 1, h: 1, to: 'store', tx: 10, ty: 9, dir: 1 },
+        { x: 6, y: 22, w: 1, h: 1, to: 'inn', tx: 10, ty: 9, dir: 1 }
       ]
     },
 
@@ -209,6 +214,19 @@
       build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(3, 5, 5, 1, 'c').rect(12, 5, 5, 1, 'c').put(10, 10, '^'); },
       ents: [{ type: 'npc', id: 'owner', spr: 'owner', x: 16, y: 7 }],
       exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 7, ty: 8, dir: 0 }]
+    },
+
+    store: {
+      name: '雜貨鋪', indoor: true,
+      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(2, 3, 7, 1, 'c').rect(11, 3, 7, 1, 'c').rect(2, 7, 2, 2, 'c').rect(16, 7, 2, 2, 'c').put(10, 10, '^'); },
+      ents: [{ type: 'npc', id: 'merchant', spr: 'merchant', x: 10, y: 5 }, { type: 'pot', x: 5, y: 8 }, { type: 'pot', x: 14, y: 8 }],
+      exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 31, ty: 8, dir: 0 }]
+    },
+    inn: {
+      name: '客棧', indoor: true,
+      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(2, 3, 3, 3, 'c').rect(15, 3, 3, 3, 'c').rect(7, 3, 6, 1, 'c').put(10, 10, '^'); },
+      ents: [{ type: 'npc', id: 'innkeeper', spr: 'innkeeper', x: 10, y: 5 }],
+      exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 6, ty: 23, dir: 0 }]
     },
 
     // ── 南：赤沙河 ──

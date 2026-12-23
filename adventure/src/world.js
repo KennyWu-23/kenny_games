@@ -1369,6 +1369,7 @@
         ctx.save(); ctx.translate(x, y - 9); ctx.rotate(a); ctx.drawImage(S.xbowArm[e.aim > 0 ? 1 : 0], -7, -6); ctx.restore(); break;
       }
       case 'roller': put(S.roller[Math.floor(e.spin) % 2], 9, 17); break;
+      case 'board': { put(S.board, 14, 29); if (G.questReady && G.questReady() && Math.floor(st.t * 2.5) % 2) { ctx.fillStyle = '#ffe066'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 52, 3, 7); ctx.fillRect(Math.round(x) - 1, Math.round(y) - 43, 3, 3); } break; } // 有懸賞可以領：頭上閃一個「！」
       case 'altar': { put(S.altar, 13, 32); drawPearl(ctx, x, y - 27, 6.5, e.n != null ? e.n : G.shardCount ? G.shardCount() : 0, st.t); break; } // 鎮雲珠的供台
       case 'cloudpad': { // 登雲台：石台上的雲紋一閃一閃（帶著筋斗雲時亮一點）
         put(S.cloudpad, 20, 20);

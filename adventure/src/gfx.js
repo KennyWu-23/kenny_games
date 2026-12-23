@@ -181,6 +181,8 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     elder: { kind: 'npc', hat: ramp('#c0392b'), hatType: 'cap', hair: ramp('#e8e8ec'), skin: ramp('#eab07e', 5, 0.32), top: ramp('#e6b02a'), sash: ramp('#c0392b'), beard: ramp('#f0f0f4', 4, 0.25), shoe: ramp('#4a3020', 4, 0.3), staff: true, eye: '#24140e' },
     villager: { kind: 'npc', hair: ramp('#3a2a20'), hatType: 'bun', skin: ramp('#f0c098', 5, 0.32), top: ramp('#4272c0'), sash: ramp('#f0f0f4', 4, 0.25), shoe: ramp('#3a2a20', 4, 0.3), eye: '#24140e' },
     owner: { kind: 'npc', hat: ramp('#2a7a3a'), hatType: 'cap', hair: ramp('#3a2a20'), skin: ramp('#eab07e', 5, 0.32), top: ramp('#c0392b'), sash: ramp('#f2c23a'), shoe: ramp('#3a2a20', 4, 0.3), apron: true, eye: '#24140e' },
+    merchant: { kind: 'npc', hat: ramp('#5a3a8a'), hatType: 'cap', hair: ramp('#2a1e18'), skin: ramp('#eab07e', 5, 0.32), top: ramp('#2f8a78'), sash: ramp('#f2c23a'), shoe: ramp('#3a2a20', 4, 0.3), apron: true, eye: '#24140e' },
+    innkeeper: { kind: 'npc', hair: ramp('#2a1a14'), hatType: 'bun', skin: ramp('#f2c4a0', 5, 0.32), top: ramp('#d0607e'), sash: ramp('#f4e6c8', 4, 0.25), shoe: ramp('#3a2a20', 4, 0.3), apron: true, eye: '#24140e' },
     fisher: { kind: 'npc', hat: ramp('#d8b468'), hatType: 'straw', hair: ramp('#cfcfd6'), skin: ramp('#e0a676', 5, 0.32), top: ramp('#8a6a46'), sash: ramp('#3a6a8a'), beard: ramp('#e4e4ea', 4, 0.25), shoe: ramp('#3a2a20', 4, 0.3), eye: '#24140e' }
   };
 
@@ -1616,6 +1618,15 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
 
   // ───────────── 第 10 區：天外雲宮 ─────────────
   const CLOUDW = ramp('#e8ecfa', 5, 0.24), JADE = ramp('#7ac8b0', 5, 0.36), ARMOR = ramp('#8aa0c8', 5, 0.4), ROBE = ramp('#4a2a72', 6, 0.42), MASKC = ramp('#ece8f4', 4, 0.22), HAND = ramp('#a8a0d0', 4, 0.3);
+  // 任務告示牌 28x30：兩根木樁撐著一塊木板，上面貼著幾張懸賞單，頂上一條小屋簷
+  G.spr.board = (() => {
+    const a = new Art(28, 30), WD = C.wood, PAPER = ramp('#f2e6c4', 4, 0.2);
+    for (const x of [4, 21]) a.slab(x, 12, 3, 18, WD, { gx: 0.4 });                          // 木樁
+    a.slab(2, 6, 24, 16, WD, { gy: 0.3, noise: 0.08, seed: 91 }); a.rect(2, 6, 24, 1, WD[3]);  // 木板
+    a.slab(1, 3, 26, 3, C.red, { gy: 0.4 }); a.rect(0, 5, 28, 1, C.red[0]);                   // 小屋簷
+    for (const [x, y, w, h] of [[5, 9, 6, 8], [13, 8, 5, 6], [19, 10, 5, 7], [12, 15, 6, 5]]) { a.slab(x, y, w, h, PAPER, { gy: 0.3 }); for (let j = y + 2; j < y + h - 1; j += 2) a.rect(x + 1, j, w - 2, 1, PAPER[0]); a.px(x + (w >> 1), y, C.red[2]); }
+    return a.outline(0.3).canvas();
+  })();
   // 鎮雲珠的供台 26x34：兩層石階、刻著金紋的石柱，頂上一朵紅蓮（珠子另外畫，會隨碎片數變化）
   G.spr.altar = (() => {
     const a = new Art(26, 34), ST = ramp('#b4b0a4', 5, 0.3), LOTUS = ramp('#e8707a', 5, 0.34);
