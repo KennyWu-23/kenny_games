@@ -81,8 +81,8 @@
 
   // ───────────── 輸入 ─────────────
   const down = {}, pressed = {};
-  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'tal', KeyV: 'pill', KeyF: 'fish', KeyL: 'fish', Escape: 'esc' };
-  addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); if (!down[k]) pressed[k] = true; down[k] = true; });
+  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'tal', KeyV: 'pill', KeyF: 'fish', KeyL: 'fish', KeyM: 'bgm', Escape: 'esc' };
+  addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); unlockAudio(); if (!down[k]) pressed[k] = true; down[k] = true; });
   addEventListener('keyup', e => { const k = KEY[e.code]; if (k) down[k] = false; });
 
   // ───────────── 手機觸控 ─────────────
@@ -137,6 +137,7 @@
 
   // ───────────── 音效 ─────────────
   let ac = null;
+  G.audio = () => ac; // 背景音樂（music.js）也用同一個 AudioContext
   function sfx(f, d = 0.08, type = 'square', v = 0.04, slide = 0) {
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -632,7 +633,7 @@
   }
 
   // ───────────── 戰鬥 ─────────────
-  function fx_(x, y, kind) { st.ents.push({ type: 'fx', kind, x, y, t: 0 }); }
+  function fx_(x, y, kind, life) { st.ents.push({ type: 'fx', kind, x, y, t: 0, life: life || 0.45 }); }
   function drop(x, y, rich) {
     const r = Math.random(); let kind = null;
     if (rich) kind = r < 0.5 ? 'coin' : r < 0.6 ? 'hpick' : r < 0.68 ? 'tal' : r < 0.74 ? 'pill' : r < 0.84 ? 'orb' : null;
@@ -670,7 +671,7 @@
     if (src === 'iceShot' && !e.boss) { e.ice = 2.5; e.kt = 0; }                     // 寒冰珠：把妖怪凍住一下
     if (src === 'ring' && e.mech && !e.boss) { e.jam = 2.5; e.kt = 0; fx_(e.x, e.y - 10, 'spark'); } // 乾坤圈：機關做的妖怪被卡住一下
     if (src === 'pureShot' && e.poison) n = 3;                                        // 淨瓶的淨水：毒系的妖怪特別怕
-    e.hp -= n; e.flash = e.boss ? 0.35 : 0.2; fx_(e.x, e.y - (e.boss ? 22 : 8), 'spark'); sfx(220, 0.06, 'square', 0.05, 200); hitStop(e.boss ? 0.07 : 0.045); // 打中的瞬間畫面停一下，打擊才有份量
+    e.hp -= n; e.flash = e.boss ? 0.35 : 0.2; if (e.boss) fx_(e.x, e.y - 22, 'spark'); else if (e.hp > 0) fx_(e.x, e.y - 10, 'smoke', 0.35); sfx(220, 0.06, 'square', 0.05, 200); hitStop(e.boss ? 0.07 : 0.045); // 打中的瞬間畫面停一下，打擊才有份量
     if (e.boss) { if (e.hp <= 0) bossDown(e); return; }
     if (e.type === 'mirage') mirageHurt(e);
     if (!e.fixed) { const a = Math.atan2(e.y - fromY, e.x - fromX), kb = n >= 2 ? 190 : 130; e.kvx = Math.cos(a) * kb; e.kvy = Math.sin(a) * kb; e.kt = 0.12; } // 集氣斬這類重擊打得比較遠
@@ -681,7 +682,7 @@
       return;
     }
     if (e.hp <= 0 && src === 'flame' && e.type === 'zombie') { zombieBurn(e); return; }
-    if (e.hp <= 0) { e.dead = true; countKill(e); fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); hitStop(0.08); st.quake = Math.max(st.quake || 0, 0.08); }
+    if (e.hp <= 0) { e.dead = true; countKill(e); fx_(e.x, e.y - 10, 'bloom', 0.7); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); hitStop(0.08); st.quake = Math.max(st.quake || 0, 0.08); }
   }
   function hitStop(t) { st.hitstop = Math.max(st.hitstop || 0, t); }
   // 殭屍被火燒掉：化成一團火，不會再爬起來
@@ -2109,7 +2110,7 @@
     e.dead = true; st.flags['boss_' + st.map] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff');
     st.flags['peachAt_' + st.map] = [e.x, e.y]; st.ents.push(peachPick(e.x, e.y));
     if (e.kind === 'general') { const r = roomAt(e.x, e.y); for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') { st.grid[y][x] = 'V'; fx_(x * T + 8, y * T - 6, 'spark'); } } // 打倒殭屍將軍：燭台全部重新亮起來
-    [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
+    if (G.music) G.music.jingle('victory'); else [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
     if (e.kind === 'demon') { st.flags.cleared = true; st.endT = 3.5; } // 打倒最後的魔王：過一下進結局
     else st.shardT = 2; // 其他魔王：過一下飄出鎮雲珠的碎片
   }
@@ -2427,7 +2428,7 @@
     const p = st.p, frozen = st.freeze > 0, add = [];
     for (const e of st.ents) {
       e.t += dt; if (e.flash > 0) e.flash -= dt;
-      if (e.type === 'fx') { if (e.t > 0.45) e.dead = true; continue; }
+      if (e.type === 'fx') { if (e.t > (e.life || 0.45)) e.dead = true; continue; }
       if (e.type === 'pick') {
         e.life -= dt; if (e.life <= 0) e.dead = true;
         if (Math.abs(e.x - p.x) < 10 && Math.abs(e.y - (p.y - 4)) < 12) {
@@ -2755,25 +2756,86 @@
       else if (readSlot(sl.sel)) { const i = sl.sel; st.slots = null; startFade(() => loadSlot(i)); } else sfx(120, 0.08);
     }
   }
+  // 存檔畫面（原作規則）：每一格顯示頭像、體力、目前所在的地區和遊玩時間
+  const playTime = s => { const t = Math.floor(s || 0), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, ss = t % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0'); };
+  function portrait(hero, x, y, w, h) { // 頭像：框裡放大主角的上半身
+    bx.fillStyle = hero ? '#3a2440' : '#24304a'; bx.fillRect(x, y, w, h);
+    const g = bx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(255,230,160,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(x, y, w, h);
+    bx.save(); bx.beginPath(); bx.rect(x, y, w, h); bx.clip(); bigHero(hero, 0, 0, x + w / 2, y + h + 22, 3.2); bx.restore();
+    bx.strokeStyle = '#c8a860'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
   function drawSlots() {
-    const sl = st.slots; bx.fillStyle = 'rgba(8,6,20,0.8)'; bx.fillRect(0, 0, W, H);
-    text(sl.mode === 'save' ? '請選擇要儲存的位置' : '請選擇要讀取的進度', 160, 14, { size: 12, align: 'center', color: '#ffe066' });
+    const sl = st.slots; bx.fillStyle = 'rgba(8,6,20,0.85)'; bx.fillRect(0, 0, W, H);
+    text(sl.mode === 'save' ? '請選擇要儲存的位置' : '請選擇要讀取的進度', 160, 8, { size: 12, align: 'center', color: '#ffe066' });
     for (let i = 0; i < 3; i++) {
-      const y = 38 + i * 46, s = readSlot(i); box(30, y, 260, 40);
-      if (sl.sel === i) { bx.fillStyle = '#ffd23a'; bx.fillRect(34, y + 4, 3, 32); }
-      text('進度 ' + (i + 1), 44, y + 6, { size: 10, color: '#ffe066' });
+      const y = 27 + i * 52, s = readSlot(i), on = sl.sel === i; box(18, y, 284, 48);
+      if (on) { bx.fillStyle = 'rgba(255,210,58,0.12)'; bx.fillRect(21, y + 3, 278, 42); bx.fillStyle = '#ffd23a'; bx.fillRect(22, y + 6, 3, 36); }
+      text('進度 ' + (i + 1), 294, y + 5, { size: 8, align: 'right', color: on ? '#ffe066' : '#a8a8c0' });
       if (s) {
-        bx.drawImage(spr.hero[s.hero][0][0], 64, y + 8, 28 / 1.5 * 1.4, 36 / 1.5 * 1.4);
-        text(HERO[s.hero].name + '　' + G.maps[s.map].name, 100, y + 6, { size: 10 });
-        for (let h = 0; h < s.maxHp / 2; h++) heart(s.hp >= (h + 1) * 2 ? 2 : s.hp === h * 2 + 1 ? 1 : 0, 100 + h * 10, y + 24);
-        icon('coin', 190, y + 24); text('×' + s.money, 200, y + 22, { size: 9 });
-      } else text('（空）', 100, y + 14, { size: 10, color: '#8f8fa8' });
+        portrait(s.hero, 30, y + 6, 36, 36);
+        const f = s.flags || {}, shards = BOSSES.slice(0, 9).filter(([k]) => f[k]).length;
+        text(HERO[s.hero].name, 74, y + 5, { size: 10, color: '#ffe8a0' }); text((G.maps[s.map] || {}).name || '？', 112, y + 5, { size: 10 });
+        for (let h = 0; h < s.maxHp / 2; h++) heart(s.hp >= (h + 1) * 2 ? 2 : s.hp === h * 2 + 1 ? 1 : 0, 74 + h * 10, y + 19);
+        text('遊玩時間 ' + playTime(f.playT), 74, y + 32, { size: 8, color: '#c9e8ff' });
+        text(`鎮雲珠 ${shards}／9`, 168, y + 32, { size: 8, color: '#c9e8ff' });
+        icon('coin', 226, y + 32); text('×' + s.money, 236, y + 31, { size: 8 });
+      } else text('（空）', 74, y + 18, { size: 10, color: '#8f8fa8' });
     }
-    text(sl.msg || 'Z 確定　Esc 返回', 160, 180, { size: 9, align: 'center', color: sl.msg ? '#8dff9a' : '#c9c9d8' });
+    text(sl.msg || '↑↓ 選擇　Z 確定　Esc 返回', 160, 186, { size: 9, align: 'center', color: sl.msg ? '#8dff9a' : '#c9c9d8' });
+  }
+
+  // ───────────── 妖怪圖鑑 ─────────────
+  // 打倒過的妖怪才會顯示樣子和說明（數量記在 flags.kills，懸賞告示牌也是用這個）；依出沒的區域排
+  const BESTIARY = [
+    ['ghost', '鬼魂', '迷霧竹林等', '飄來飄去追人，穿得過牆。'], ['archer', '弓箭手', '迷霧竹林等', '跟你對齊（同一行或同一列）就放箭。'], ['turret', '砲台', '竹林地窖等', '從地底升起來，朝你發射砲彈。'],
+    ['hopper', '跳跳花', '迷霧竹林', '原地跳，落地時往外噴種子。'], ['mole', '地鼠', '迷霧竹林', '從洞裡探頭，再衝出來咬人。'], ['hopz', '跳屍', '迷霧竹林', '一跳一跳地追人。'], ['bee', '大黃蜂', '迷霧竹林', '繞圈飛，看準了就俯衝下來。'],
+    ['kappa', '河童', '赤沙河', '慢慢晃；跟你對齊時先蹲一下，再直直衝過來。'], ['crab', '螃蟹', '赤沙河', '只會橫著走，追著你的左右位置跑。'], ['jelly', '水母', '河底水府', '斜斜地飄，碰到牆就反彈，飄得過水面。'], ['twister', '沙塵旋風', '赤沙河等', '亂飄，碰到會受傷，打得散。'],
+    ['salamander', '火蜥', '赤焰谷', '在地上亂竄，對齊時衝過來。怕寒冰珠。'], ['firebat', '火蝠', '赤焰谷', '繞圈飛、會俯衝。怕寒冰珠。'], ['wisp', '炎靈', '赤焰谷', '穿過石頭飄過來追人。怕寒冰珠。'], ['magma', '熔岩怪', '赤焰谷', '一跳一跳，落地時往外噴火球。怕寒冰珠。'],
+    ['snowman', '雪球兵', '寒霜嶺', '跟你對齊時丟雪球。怕火。'], ['icebat', '冰蝠', '寒霜嶺', '繞圈飛、會俯衝。怕火。'], ['snowwolf', '雪狼崽', '寒霜嶺', '對齊時衝過來。怕火。'], ['icecrystal', '冰晶怪', '寒霜嶺', '一跳一跳，落地時往外噴冰碴。怕火。'],
+    ['zombie', '殭屍', '荒墳坡', '打倒後過一陣子會爬起來，要用火燒掉。'], ['lanternghost', '燈籠鬼', '荒墳坡', '吐出慢慢飄的鬼火。怕照妖鏡和長明燈。'], ['skeleton', '骷髏弓兵', '荒墳坡', '對齊時射箭。怕火。'], ['ghosthand', '鬼手', '荒墳坡', '從土裡伸出來抓人。怕火。'],
+    ['sandworm', '沙蟲', '蜃氣沙漠', '在沙底下鑽過來，到了腳下才竄出來咬人。'], ['scorpion', '沙蠍', '蜃氣沙漠', '大螯擋住正面，要繞到側面或背後打。'], ['vulture', '禿鷲', '蜃氣沙漠', '繞圈飛、會俯衝。'], ['mirage', '蜃影', '蜃氣沙漠', '分出分身繞著你轉；照妖鏡一照，分身全散。'],
+    ['tbird', '雷雀', '鳴雷山等', '繞圈飛，帶著電俯衝下來。'], ['guard', '石像兵', '鳴雷山', '石殼打不動，被雷劈或炸一下才裂開。'], ['ballspark', '雷球', '鳴雷山', '彈來彈去，不時往四周放出電花。'],
+    ['frog', '毒蛙', '幽影沼澤', '一跳一跳，鼓起肚子就吐毒液。怕淨水。'], ['mud', '泥怪', '幽影沼澤', '被打散會分成兩團小泥怪。怕淨水。'], ['shroom', '毒菇', '幽影沼澤', '菌傘一鼓起來就噴出一圈毒孢子。'],
+    ['puppet', '木人', '千機城', '直直地走，對齊你就上緊發條衝過來。'], ['xbow', '機關弩', '千機城', '一直轉向，對準你就射出弩箭。'], ['roller', '滾輪', '千機城', '沿著一條線來回滾。'],
+    ['tsoldier', '天兵', '雲海天路', '金盾擋得住正面，要繞到側面或背後打。'], ['cloudbeast', '雲獸', '雲海天路', '化成雲霧時打不到，芭蕉扇一搧就散。']
+  ];
+  const ICON_POSE = { mole: { under: false }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
+  const iconCache = {};
+  function enemyIcon(type) {
+    if (iconCache[type]) return iconCache[type];
+    const e = spawn({ type, x: 0, y: 0 }); e.t = 0.4; e.flash = 0; Object.assign(e, ICON_POSE[type] || {});
+    const im = G.world.icon(Object.assign({}, st, { t: 0.4, freeze: 0 }), e); let dark = null;
+    if (im) { dark = G.mk(im.width, im.height); const c = dark.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#2c2a48'; c.fillRect(0, 0, im.width, im.height); } // 還沒打倒過：只看得到黑影
+    return (iconCache[type] = { im, dark });
+  }
+  function updateEBook() {
+    const b = st.ebook, n = BESTIARY.length;
+    if (pressed.left) { b.sel = (b.sel + n - 1) % n; sfx(660, 0.04); } if (pressed.right) { b.sel = (b.sel + 1) % n; sfx(660, 0.04); }
+    if (pressed.up) { b.sel = (b.sel + n - 8) % n; sfx(660, 0.04); } if (pressed.down) { b.sel = (b.sel + 8) % n; sfx(660, 0.04); }
+    if (pressed.act || pressed.esc) { st.ebook = null; sfx(440, 0.05); }
+  }
+  function drawEBook() {
+    const K = st.flags.kills || {}, got = BESTIARY.filter(([t]) => K[t]).length, total = BESTIARY.reduce((s, [t]) => s + (K[t] || 0), 0), sel = st.ebook.sel;
+    bx.fillStyle = 'rgba(8,6,20,0.88)'; bx.fillRect(0, 0, W, H);
+    text(`妖怪圖鑑　${got}／${BESTIARY.length}`, 160, 6, { size: 12, align: 'center', color: '#ffe066' });
+    text(`共打倒 ${total} 隻`, 10, 9, { size: 8, color: '#c9c9d8' }); text('Z／Esc 返回', 312, 9, { size: 8, align: 'right', color: '#c9c9d8' });
+    BESTIARY.forEach(([t], i) => {
+      const x = 12 + (i % 8) * 37, y = 24 + Math.floor(i / 8) * 26, on = i === sel, seen = K[t] > 0;
+      bx.fillStyle = on ? 'rgba(255,210,58,0.22)' : seen ? 'rgba(70,80,130,0.45)' : 'rgba(40,40,70,0.45)'; bx.fillRect(x, y, 35, 24);
+      bx.strokeStyle = on ? '#ffd23a' : 'rgba(150,150,200,0.35)'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, 34, 23);
+      const ic = enemyIcon(t), im = ic && (seen ? ic.im : ic.dark);
+      if (im) { const w = im.width / G.K, h = im.height / G.K, s = Math.min(31 / w, 20 / h, 1.3); bx.imageSmoothingEnabled = false; bx.drawImage(im, x + 17.5 - w * s / 2, y + 12 - h * s / 2, w * s, h * s); }
+    });
+    const [t, name, area, desc] = BESTIARY[sel], n = K[t] || 0;
+    box(12, 157, 296, 38);
+    if (n) {
+      text(name, 22, 162, { size: 11, color: '#ffe066' }); text('出沒：' + area, 22 + name.length * 11 + 10, 164, { size: 8, color: '#9ad0ff' });
+      text(`打倒 ${n} 隻`, 298, 163, { size: 9, align: 'right', color: '#ffe8a0' }); text(desc, 22, 179, { size: 9, color: '#e6e6f0' });
+    } else { text('？？？', 22, 162, { size: 11, color: '#8f8fa8' }); text('還沒打倒過。打倒一次，圖鑑上就會記下牠的樣子。', 22, 179, { size: 9, color: '#8f8fa8' }); }
   }
 
   // ───────────── 暫停選單 ─────────────
-  const PAUSE = ['繼續遊戲', '道具', '寶物', '地圖', '釣魚圖鑑', '儲存進度', '回到標題'];
+  const PAUSE = ['繼續遊戲', '道具', '寶物', '地圖', '妖怪圖鑑', '釣魚圖鑑', '儲存進度', '回到標題'];
   function updatePause() {
     const pz = st.pause, p = st.p;
     if (pz.items) { // 道具清單：選一個裝到 X 鍵
@@ -2806,6 +2868,7 @@
       else if (s === '道具') { pz.items = { sel: Math.max(0, p.items.indexOf(p.item)) }; sfx(660, 0.04); }
       else if (s === '寶物') { pz.treasure = { sel: 0 }; sfx(660, 0.04); }
       else if (s === '地圖') { pz.map = { world: !dun() }; sfx(660, 0.04); }
+      else if (s === '妖怪圖鑑') { st.ebook = { sel: 0 }; sfx(660, 0.04); }
       else if (s === '釣魚圖鑑') st.book = true;
       else if (s === '儲存進度') { if (dun()) { pz.msg = '在此無法存檔！'; sfx(120, 0.1); } else st.slots = { mode: 'save', sel: 0 }; } // 迷宮裡不能存檔（原作規則）
       else { st.pause = null; startFade(() => { st.mode = 'title'; st.menu = 0; }); }
@@ -2940,7 +3003,7 @@
     }
     box(100, 26, 120, 150);
     text('— 暫停 —', 160, 33, { size: 10, align: 'center', color: '#ffe066' });
-    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 50 + i * 17, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
+    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 50 + i * 15, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
     if (pz.msg) text(pz.msg, 160, 182, { size: 10, align: 'center', color: '#ff9a8a' });
   }
 
@@ -2968,7 +3031,7 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：定身符　　V：仙丹（回復體力）', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、儲存、釣魚圖鑑）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：定身符　V：仙丹（回體力）　M：音樂開關', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、地圖、圖鑑、儲存）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
       text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
@@ -3071,12 +3134,24 @@
   }
 
   // ───────────── 主迴圈 ─────────────
+  // 背景音樂：每區一首；迷宮、魔王戰另外有曲子
+  const BGM = { hub: 'town', shop: 'town', store: 'town', inn: 'town', forest: 'forest', river: 'river', valley: 'valley', frost: 'frost', grave: 'grave', desert: 'desert', mountain: 'mountain', swamp: 'swamp', gearcity: 'gearcity', skyway: 'skyway' };
+  function bgmName() {
+    if (st.mode === 'ending') return 'town';
+    if (st.mode !== 'play' || !st.map) return 'title';
+    if (st.ents.some(e => e.boss && !e.dead && !e.fake)) return st.map === 'cloudpalace' ? 'lastboss' : 'boss';
+    if (G.maps[st.map].dungeon) return st.map === 'cloudpalace' ? 'heaven' : 'dungeon';
+    return BGM[st.map] || 'town';
+  }
   function update(dt) {
+    if (st.mode === 'play') st.flags.playT = (st.flags.playT || 0) + dt; // 遊玩時間（存在進度裡）
+    if (G.music) { G.music.want(bgmName()); if (pressed.bgm) toast(G.music.toggle() ? '音樂：開' : '音樂：關', 1.2); }
     st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; }
     if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt); st.hurtFx = Math.max(0, (st.hurtFx || 0) - dt);
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.slots) return updateSlots();
     if (st.book) { if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
+    if (st.ebook) return updateEBook();
     if (st.mode === 'title') return updateTitle();
     if (st.mode === 'select') return updateSelect();
     if (st.mode === 'ending') return updateEnding(dt);
@@ -3098,7 +3173,7 @@
     else if (st.mode === 'intro') drawIntro();
     else {
       { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0) { const a = Math.min(3, 1 + st.quake * 8); c.x += Math.round((Math.random() - 0.5) * 2 * a); c.y += Math.round((Math.random() - 0.5) * 2 * a); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
-      if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); else if (st.list) drawList(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); }
+      if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); else if (st.list) drawList(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); } if (st.ebook) { texts.length = 0; drawEBook(); }
     }
     if (st.slots) { texts.length = 0; drawSlots(); }
     sx.setTransform(1, 0, 0, 1, 0, 0);
@@ -3125,6 +3200,7 @@
     if (q.get('mini')) startMini();
     if (q.get('intro')) { st.mode = 'intro'; st.intro = { t: +q.get('intro') || 0 }; }
     if (q.get('end')) { st.mode = 'ending'; st.end = { t: +q.get('end') || 0 }; }
+    if (q.get('ebook')) { st.flags.kills = {}; BESTIARY.forEach(([t], i) => { if (i % 3 !== 2) st.flags.kills[t] = 1 + (i * 7) % 23; }); st.ebook = { sel: +q.get('ebook') - 1 || 0 }; } // 打開妖怪圖鑑（附範例紀錄，每 3 種有 1 種還沒打倒）
     if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24 }; st.book = true; }
   } else if (q.get('mode')) st.mode = q.get('mode');
   requestAnimationFrame(frame);

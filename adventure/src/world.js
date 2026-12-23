@@ -4,7 +4,7 @@
 (function () {
   const { Art, ramp, rgb, pick, hash2, vnoise } = G;
   const AT = G.AT, K = G.K, VW = G.VW, VH = G.VH;
-  const buf = G.mk(VW, VH), ctx = buf.getContext('2d');
+  const buf = G.mk(VW, VH); let ctx = buf.getContext('2d'); // ctx 平常畫在 buf 上；圖鑑的小圖會暫時換掉
   ctx.imageSmoothingEnabled = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -1569,7 +1569,21 @@
     for (const [ox, oy, r] of [[0, 0, 7], [-7, 1, 5], [7, 1, 5], [-3, -3, 4], [4, -3, 4]]) { ctx.fillStyle = 'rgba(190,206,236,0.95)'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy + 1, r + 1, r * 0.6 + 1, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); }
   }
   function drawFx(e, x, y) {
-    const k = e.t / 0.45;
+    const k = e.t / (e.life || 0.45);
+    if (e.kind === 'smoke') { // 打中：一小團白煙往上冒、慢慢散開
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4, r = 3 + k * 11, s = 4.5 + k * 6 - (i % 2) * 1.5; ctx.fillStyle = `rgba(255,255,255,${0.95 * (1 - k * k)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7 - k * 10, s, 0, Math.PI * 2); ctx.fill(); }
+      return;
+    }
+    if (e.kind === 'bloom') { // 打倒：先亮起一圈光環，接著散成四片花瓣，邊轉邊飄落
+      if (k < 0.45) { const u = k / 0.45; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,246,200,${1 - u * 0.6})`; ctx.lineWidth = 3.5 - u * 1.5; ctx.beginPath(); ctx.ellipse(x, y, 4 + u * 16, (4 + u * 16) * 0.75, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+      if (k > 0.3) { const u = (k - 0.3) / 0.7;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4 + u * 1.4, r = 14 + u * 16, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.75 + u * u * 10;
+          ctx.save(); ctx.translate(px, py); ctx.rotate(a + u * 5); ctx.globalAlpha = 1 - u * u;
+          ctx.fillStyle = '#ffb8d0'; ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 3.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff4f8'; ctx.beginPath(); ctx.ellipse(-1.6, -0.8, 2.8, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore(); }
+        ctx.globalAlpha = 1; }
+      return;
+    }
     if (e.kind === 'bubble') { ctx.strokeStyle = `rgba(190,240,110,${1 - k})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y - k * 14, 1.5 + k * 1.5, 0, Math.PI * 2); ctx.stroke(); return; } // 毒泡泡往上冒
     if (e.kind === 'spore') { for (let i = 0; i < 18; i++) { const a = i * 0.349 + 0.2, r = 6 + k * 44; ctx.fillStyle = i % 2 ? `rgba(200,240,110,${1 - k})` : `rgba(170,110,220,${0.9 * (1 - k)})`; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.7 - k * 6), 3, 3); } return; } // 毒孢子往外噴
     if (e.kind === 'mudsplat') { const cols = ['#6a5a48', '#3e342a', '#9a8a70']; for (let i = 0; i < 12; i++) { const a = i * 0.52 + 0.2, r = 3 + k * (14 + (i % 3) * 5); ctx.fillStyle = cols[i % 3]; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6 - 8 * k + k * k * 20), 3, 3); } return; } // 泥巴噴開
@@ -1705,5 +1719,15 @@
     c.strokeStyle = full ? 'rgba(255,250,225,0.95)' : 'rgba(80,72,104,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
     if (full) { c.fillStyle = 'rgba(255,250,215,0.9)'; for (let i = 0; i < 4; i++) { const a = t * 1.2 + i * Math.PI / 2, d = r * 1.9 + Math.sin(t * 4 + i) * 1.5; c.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8), 1, 1); } }
   }
-  G.world = { draw, buf, drawPearl };
+  // 圖鑑用：把一隻妖怪畫在小畫布上，裁掉透明的邊
+  function icon(st, e) {
+    const N = 140, c = G.mk(N, N), old = ctx; ctx = c.getContext('2d');
+    try { drawEnt(st, e, N / 2, N - 24); } catch (err) { /* 畫不出來就留白 */ }
+    ctx = old;
+    const d = c.getContext('2d').getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const o = G.mk(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').drawImage(c, -x0, -y0); return o;
+  }
+  G.world = { draw, buf, drawPearl, icon };
 })();
