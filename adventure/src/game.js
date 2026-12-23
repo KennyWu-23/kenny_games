@@ -228,6 +228,7 @@
     if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar' || d.type === 'board' || d.type === 'spring') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
     if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
     if (d.type === 'block') { e.solid = true; e.ox = e.x; e.oy = e.y; e.bid = 'bp_' + st.map + '_' + d.x + '_' + d.y; const sv = st.flags[e.bid]; if (sv) { e.x = sv[0] * T + 8; e.y = sv[1] * T + 14; } } // 石墩：解開過的機關，石墩留在解開時的位置
+    if (d.type === 'bargate') { e.solid = true; e.gid = 'og_' + st.map + '_' + d.x + '_' + d.y; if (st.flags[e.gid]) e.dead = true; } // 木閂門：from 是拉得開門閂的那一邊（n 北、s 南、w 西、e 東）
     if (d.type === 'plate') Object.assign(e, { tx: d.x, ty: d.y, heavy: !!d.heavy, down: false });  // 踩板：heavy 是要一直壓著的重踩板
     if (d.type === 'npc' || d.type === 'sign' || d.type === 'chest' || d.type === 'pot') e.solid = true;
     if (d.type === 'pot') e.pot = true;
@@ -690,6 +691,18 @@
     }
     if (e.hp <= 0 && src === 'flame' && e.type === 'zombie') { zombieBurn(e); return; }
     if (e.hp <= 0) { e.dead = true; countKill(e); fx_(e.x, e.y - 10, 'bloom', 0.7); drop(e.x, e.y, true); sfx(140, 0.2, 'sawtooth', 0.05, -80); hitStop(0.08); st.quake = Math.max(st.quake || 0, 0.08); }
+  }
+  // ── 木閂門：只有站在門閂那一邊（from）撞上去才拉得開；打開後記在 flags，之後就是一條捷徑 ──
+  function tryGate(p, dx, dy) {
+    const g = st.ents.find(o => o.type === 'bargate' && !o.dead && (dx ? Math.abs(o.y - p.y) < 9 && (o.x - p.x) * dx > 0 && (o.x - p.x) * dx < 16 : Math.abs(o.x - p.x) < 9 && (o.y - p.y) * dy > 0 && (o.y - p.y) * dy < 14));
+    if (!g) return false;
+    const ok = g.from === 'n' ? dy > 0 : g.from === 's' ? dy < 0 : g.from === 'w' ? dx > 0 : dx < 0;
+    if (ok) {
+      g.dead = true; st.flags[g.gid] = true; fx_(g.x, g.y - 10, 'puff'); fx_(g.x, g.y - 4, 'rubble');
+      sfx(300, 0.08, 'square', 0.04, -100); setTimeout(() => sfx(160, 0.3, 'sawtooth', 0.04, -60), 120);
+      toast(g.msg || '拉開門閂，門打開了！以後走這裡就近多了。', 2.6);
+    } else { const msg = '門從另一邊閂住了，這邊打不開。'; if (!st.toast || st.toast.s !== msg) { toast(msg, 2); sfx(120, 0.08); } }
+    return true;
   }
   // ── 推石墩：正對著石墩推 0.3 秒，石墩往前滑一格（前面是牆、水、流沙、別的東西，或會推出房間，就推不動）──
   function pushBlock(p, dx, dy, dt) {
@@ -2337,7 +2350,7 @@
         if (!want.includes(p.dir)) p.dir = dx ? (dx < 0 ? 2 : 3) : (dy > 0 ? 0 : 1);
         const sp = (dx && dy ? 0.7071 : 1) * hs.speed * (p.chg ? 0.85 : 1) * (inQuick ? 0.55 : 1) * (inPoison ? 0.45 : 1), k = sp * dt;
         if (onIce) slide(p, dx * sp, dy * sp, dt, true);
-        else { if (!move(p, dx * k, dy * k)) { if (!(dx && dy) && !tryDoor(true) && !pushBlock(p, dx, dy, dt)) nudge(p, dx * k, dy * k); } else p.pushT = 0; p.ivx = dx * sp; p.ivy = dy * sp; } // 撞到上鎖的門：有鑰匙就打開；記住速度，走上冰面時會帶著滑過去
+        else { if (!move(p, dx * k, dy * k)) { if (!(dx && dy) && !tryDoor(true) && !tryGate(p, dx, dy) && !pushBlock(p, dx, dy, dt)) nudge(p, dx * k, dy * k); } else p.pushT = 0; p.ivx = dx * sp; p.ivy = dy * sp; } // 撞到上鎖的門：有鑰匙就打開；記住速度，走上冰面時會帶著滑過去
         p.walk += dt * 8;
       } else { p.walk = 0; if (onIce) slide(p, 0, 0, dt, false); else { p.ivx = 0; p.ivy = 0; } }
       if (pressed.act) { if (!tryInteract()) attack(); }

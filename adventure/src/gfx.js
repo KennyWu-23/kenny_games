@@ -382,6 +382,16 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.outline(0.34).canvas();
   });
 
+  // ── 木閂門（野外的單向門）24x30：兩根門柱夾著一扇木板門，中間一道橫閂 ──
+  G.spr.bargate = (() => {
+    const a = new Art(24, 30), WD = ramp('#9a6634', 5, 0.32), PO = ramp('#6e4a2c', 4, 0.3), IR = ramp('#7a7e8e', 3, 0.3);
+    for (let y = 7; y < 28; y++) for (let x = 3; x < 21; x++) { const pl = (x - 3) % 4; a.px(x, y, pl === 0 ? WD[0] : pick(WD, 0.58 - (y - 7) / 21 * 0.25 + (pl === 1 ? 0.1 : 0) + (hash2(x / 4 | 0, 0, 33) - 0.5) * 0.2, x, y)); }
+    for (let x = 3; x < 21; x++) { a.px(x, 6 + ((x / 4 | 0) % 2), WD[3]); }      // 木板頂端參差不齊
+    a.slab(0, 3, 3, 26, PO, { lift: 0.05 }).slab(21, 3, 3, 26, PO, { lift: -0.1 }); a.rect(0, 2, 3, 1, PO[3]).rect(21, 2, 3, 1, PO[3]); // 門柱
+    a.slab(1, 15, 22, 3, IR, { lift: 0.1 }); a.rect(1, 17, 22, 1, IR[0]);           // 橫閂
+    for (const x of [6, 17]) { a.px(x, 16, rgb('#d8dce8')); }
+    return a.outline(0.3).canvas();
+  })();
   // ── 石墩（推得動的方石，迷宮機關）24x30：上面是平的頂面，正面刻一圈雲紋 ──
   G.spr.block = (() => {
     const a = new Art(24, 30), SB = ramp('#8a8698', 5, 0.34), TOP = ramp('#a8a4b6', 5, 0.26), CV = rgb('#55516a');
