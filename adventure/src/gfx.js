@@ -191,10 +191,6 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
   const CW = 28, CH = 36, CX = 14; // 畫布大小；腳底在最下面一列，水平中心 CX
 
   // 角色設定：每個部位一組色階
-  const HEROES = [
-    { kind: 'monkey', fur: ramp('#8a4a20'), skin: ramp('#eab07e', 5, 0.32), band: ramp('#f2c23a'), top: ramp('#d8402e'), sash: ramp('#f2c23a'), pants: ramp('#8a3424'), shoe: ramp('#4a3020', 4, 0.3), eye: '#24140e' },
-    { kind: 'girl', hair: ramp('#3a56b8'), skin: ramp('#f4c8a2', 5, 0.3), band: ramp('#ff8a8a'), top: ramp('#2fb5a0'), sash: ramp('#f2608e'), pants: ramp('#2fb5a0'), shoe: ramp('#f0ecf4', 4, 0.3), horn: ramp('#ffb48a', 4, 0.3), eye: '#1c2450' }
-  ];
   const NPCS = {
     elder: { kind: 'npc', hat: ramp('#c0392b'), hatType: 'cap', hair: ramp('#e8e8ec'), skin: ramp('#eab07e', 5, 0.32), top: ramp('#e6b02a'), sash: ramp('#c0392b'), beard: ramp('#f0f0f4', 4, 0.25), shoe: ramp('#4a3020', 4, 0.3), staff: true, eye: '#24140e' },
     villager: { kind: 'npc', hair: ramp('#3a2a20'), hatType: 'bun', skin: ramp('#f0c098', 5, 0.32), top: ramp('#4272c0'), sash: ramp('#f0f0f4', 4, 0.25), shoe: ramp('#3a2a20', 4, 0.3), eye: '#24140e' },
@@ -338,12 +334,7 @@ G.rng = function (seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 
     return a.outline().canvas();
   }
 
-  // 主角：spr.hero[角色][方向 0下 1上 2左 3右][影格 0~3]
-  G.spr.hero = HEROES.map(K => {
-    const d = [0, 1, 2, 3].map(f => chibi(K, 'd', f)), u = [0, 1, 2, 3].map(f => chibi(K, 'u', f)), l = [0, 1, 2, 3].map(f => chibi(K, 'l', f));
-    return [d, u, l, l.map(flip)];
-  });
-  G.spr.heroAnchor = [CX, CH - 1];
+  // 主角的圖（spr.hero、spr.heroAnchor）在 heroes.js
   G.spr.npc = {}; for (const k in NPCS) G.spr.npc[k] = [0, 2].map(f => chibi(NPCS[k], 'd', f));
 })();
 

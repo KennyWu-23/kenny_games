@@ -1659,10 +1659,11 @@
   }
   function drawPlayer0(st, x, y, camX, camY) {
     const p = st.p; if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;
-    const D = DIRS[p.dir], atk = p.atk > 0 || !!p.pole, f = atk ? 1 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
+    const D = DIRS[p.dir], atk = p.atk > 0 || !!p.pole, f = atk ? 4 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
     // 集氣：小龍女的光點拿在手前方；悟空把棍子往面向的方向伸出去拿著，光點在棍尖。面向上時都畫在身體後面
     const charging = p.chg && p.atk <= 0;
-    const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 7) : 0), hy = y - 11, len = p.hero === 0 ? 22 : 18;
+    const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 8) : 0), hy = y - (p.dir === 1 ? 13 : 11), // 武器從攻擊影格的手的位置伸出去（面向上時手舉到右上）
+      len = p.hero === 0 ? 22 : 18;
     const weapon = () => {
       if (p.pole) { // 伸縮棍：紅色棍身、兩端金箍，伸得很長
         const L = Math.round((8 + p.pole.len) * K);
@@ -1684,7 +1685,7 @@
     // 旋轉斬：月牙繞身一圈（逆時針），角色跟著轉向
     let wA = null, show = st.hold ? 0 : p.dir; // 舉起寶物時面向畫面
     if (p.whirl > 0) { wA = p.whirlA - (1 - p.whirl / p.whirlMax) * Math.PI * 2; const q = ((Math.round(wA / (Math.PI / 2)) % 4) + 4) % 4; show = [3, 0, 2, 1][q]; }
-    const im2 = G.spr.hero[p.hero][show][wA === null ? f : 1];
+    const im2 = G.spr.hero[p.hero][show][wA === null ? f : 4];
     const glow = () => {
       if (!charging || p.chargeK <= 0.15) return;
       const g = GLOW[p.hero][p.chargeK >= 1 ? 1 : 0][Math.floor(st.t * 20) % 2];
