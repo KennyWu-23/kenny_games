@@ -266,4 +266,6 @@
   const VIEWS = [[p => monkeyFB(false, p), p => monkeyFB(true, p), monkeyS], [p => girlFB(false, p), p => girlFB(true, p), girlS]];
   G.spr.hero = VIEWS.map(([d, u, l]) => [POSE.map(p => R(d(p))), POSE.map(p => R(u(p))), POSE.map(p => R(l(p))), POSE.map(p => RM(l(p)))]);
   G.spr.heroAnchor = [14, 35];
+  // 繪圖工具給其他精緻像素圖（NPC 等）共用
+  G.hdkit = { W, H, blank, get, set, ell, tri, spans, line, path, stamp, tone, radial, mats, sR, sE, sT, sP, sL, eyes, EYE, render, lay, mir };
 })();
