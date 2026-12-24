@@ -619,8 +619,13 @@
       if (o.type === 'spring') { drinkSpring(o); return true; }
       if (o.type === 'altar') { const n = shardCount(); say(['供奉雲來鎮寶物「鎮雲珠」的供台。', n >= 9 ? '九片碎片全都回來了，鎮雲珠完整地發著金光。' : `珠子上亮著的碎片：${n}／9。還少 ${9 - n} 片……`]); return true; }
     }
+    const fc = tileAt(Math.floor(fx / T), Math.floor(fy / T));
+    if (fc === 'c' || (fc && tiles[fc].counter)) { // 面前是櫃台：隔著櫃台也能跟後面的店員說話
+      const gx = p.x + D[0] * 30, gy = p.y - 4 + D[1] * 30;
+      for (const o of st.ents) if (o.type === 'npc' && Math.abs(gx - o.x) <= 11 && Math.abs(gy - (o.y - 4)) <= 11) { TALK[o.id](); return true; }
+    }
     if (tryDoor(false)) return true;
-    if (tileAt(Math.floor(fx / T), Math.floor(fy / T)) === 'X') {
+    if (fc === 'X') {
       if (st.flags.token) { say(['令牌發出金光——石獅緩緩讓開了！'], () => { st.flags.gateOpen = true; for (let y = 0; y < st.mh; y++) for (let x = 0; x < st.mw; x++) if (st.grid[y][x] === 'X') { st.grid[y][x] = '_'; fx_(x * T + 8, y * T + 10, 'puff'); } sfx(196, 0.4, 'sawtooth', 0.05, -100); }); }
       else say(['石獅擋住了去路，瞪著你一動也不動。', '似乎需要土地公的令牌才能通過。']);
       return true;

@@ -230,14 +230,18 @@
 
     store: {
       name: '雜貨鋪', indoor: true,
-      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(2, 3, 7, 1, 'c').rect(11, 3, 7, 1, 'c').rect(2, 7, 2, 2, 'c').rect(16, 7, 2, 2, 'c').put(10, 10, '^'); },
-      ents: [{ type: 'npc', id: 'merchant', spr: 'merchant', x: 10, y: 5 }, { type: 'pot', x: 5, y: 8 }, { type: 'pot', x: 14, y: 8 }],
+      // 掌櫃站在後牆的貨架前、隔著長櫃台做生意；左邊百子藥櫃和米袋、右邊布疋架和罈罐架；前面菜籃桌、傘罈、兩個陶罐
+      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(1, 3, 5, 2, '+').rect(15, 3, 4, 2, '+').rect(6, 4, 9, 1, ')').rect(2, 7, 2, 1, '+').put(17, 7, '+').put(1, 9, '+').put(18, 9, '+').put(10, 10, '^'); },
+      decor: [['storeWall', 1, 1], ['storeRug', 7, 6], ['herbCabinet', 1, 4], ['sacks', 4, 4], ['clothRack', 15, 4], ['jarShelf', 17, 4], ['storeCounter', 6, 4], ['basketTable', 2, 7], ['umbrellaJar', 17, 7], ['plant', 1, 9], ['plant', 18, 9]],
+      ents: [{ type: 'npc', id: 'merchant', spr: 'merchant', x: 10, y: 3 }, { type: 'pot', x: 5, y: 8 }, { type: 'pot', x: 14, y: 8 }],
       exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 31, ty: 8, dir: 0 }]
     },
     inn: {
       name: '客棧', indoor: true,
-      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(2, 3, 3, 3, 'c').rect(15, 3, 3, 3, 'c').rect(7, 3, 6, 1, 'c').put(10, 10, '^'); },
-      ents: [{ type: 'npc', id: 'innkeeper', spr: 'innkeeper', x: 10, y: 5 }],
+      // 老闆娘站在後牆前、隔著櫃台招呼客人；左邊兩組酒罈、右邊往二樓的樓梯；前面兩張飯桌
+      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(1, 3, 6, 2, '+').rect(14, 3, 5, 2, '+').rect(7, 4, 7, 1, ')').rect(2, 7, 3, 1, '+').rect(15, 7, 3, 1, '+').put(1, 9, '+').put(18, 9, '+').put(10, 10, '^'); },
+      decor: [['innWall', 1, 1], ['innRug', 9, 5], ['wineJars', 1, 4], ['wineJars', 4, 4], ['stairs', 14, 4], ['innCounter', 7, 4], ['diningTable', 2, 7], ['diningTable', 15, 7], ['plant', 1, 9], ['plant', 18, 9]],
+      ents: [{ type: 'npc', id: 'innkeeper', spr: 'innkeeper', x: 10, y: 3 }],
       exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 6, ty: 23, dir: 0 }]
     },
 

@@ -34,7 +34,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩 9 雲海的缺口（地面留空，看得到底下的天空）
-  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+'.includes(c) ? 5 : 'kuwShnNqz<>{}%'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2 || m === 9; // 雲的邊緣也彎彎曲曲的
 
   // 地面用 D 倍密度畫（D = G.R，和角色一樣）：每個美術單位裡有 D×D 個像素。
@@ -1140,7 +1140,7 @@
     for (const k of [3, W - 4]) { a.rect(k, 2, 1, H - 2, Gd[2]); a.rect(k + 0.5, 2, 0.5, H - 2, Gd[3]); }
     for (let y = 8; y < H - 30; y += 14) { const c = Gd[1]; a.line(36, y, 40, y + 4, c); a.line(40, y + 4, 36, y + 8, c); a.line(36, y + 8, 32, y + 4, c); a.line(32, y + 4, 36, y, c); a.dot(36, y + 4, Gd[2]); }
     arcDots(a, 36, 93, 15, 6.5, 0, Math.PI * 2, Gd[2]); arcDots(a, 36, 93, 13.5, 5.5, 0, Math.PI * 2, Gd[1]);
-    a.rect(4, 80, W - 8, 1, '#e6dcc6'); a.rect(4, 81, W - 8, 0.5, CARPET[1]);                          // 白色的射擊線
+    a.rect(4, 80, W - 8, 1, rgb('#e6dcc6')); a.rect(4, 81, W - 8, 0.5, CARPET[1]);                          // 白色的射擊線
     return a.canvas();
   }
   // 射擊區前的紅繩欄杆 336x26：紅漆短柱、金色柱頭，柱子之間垂一條紅絲繩
@@ -1181,7 +1181,7 @@
     a.ball(12, 18, 5, 3.6, ramp('#e08a2a', 4, 0.34), { lift: 0.1 }); for (const x of [10, 12.5, 15]) a.rect(x, 15.5, 0.5, 2.5, INK[0]); a.ball(8, 15.5, 2.2, 2, ramp('#e08a2a', 4, 0.34), {}); a.dot(7.5, 15, INK[0]); // 布老虎
     a.slab(21, 14, 7, 7, LAC, { gx: 0.5 }); a.ball(24.5, 14, 3.5, 1.2, PAL.paper, {}); a.dot(22, 17, Gd[3]); a.dot(27, 17, Gd[3]);            // 小鼓
     a.rect(36.5, 13, 0.5, 9, PAL.beam[2]); for (const [dx, dy, c] of [[-3, -3, '#e64a3a'], [3, -3, '#ffd23a'], [-3, 3, '#4aa0e8'], [3, 3, '#6ad06a']]) a.ball(37 + dx * 0.8, 12 + dy * 0.8, 2, 2, ramp(c, 3, 0.3), {}); // 風車
-    a.line(12, 26, 17, 31, '#f0e2b4'); a.line(17, 31, 12, 36, '#f0e2b4'); a.line(12, 36, 7, 31, '#f0e2b4'); a.line(7, 31, 12, 26, '#f0e2b4'); a.slab(9, 29, 6, 4, ramp('#5a9ae0', 3, 0.3), {}); a.line(12, 36, 15, 36, ROPE[2]); // 紙鳶
+    a.line(12, 26, 17, 31, rgb('#f0e2b4')); a.line(17, 31, 12, 36, rgb('#f0e2b4')); a.line(12, 36, 7, 31, rgb('#f0e2b4')); a.line(7, 31, 12, 26, rgb('#f0e2b4')); a.slab(9, 29, 6, 4, ramp('#5a9ae0', 3, 0.3), {}); a.line(12, 36, 15, 36, ROPE[2]); // 紙鳶
     a.ball(25, 33, 3.4, 3.4, Gd, { lift: 0.15 }); a.ball(25, 28.5, 2.2, 2.2, Gd, { lift: 0.2 }); a.rect(24.5, 26, 1, 1, PAL.beam[2]);       // 金葫蘆
     arcDots(a, 37, 32, 4, 2.6, 0, Math.PI * 2, JADE[2]); arcDots(a, 37, 32, 3.4, 2, 0, Math.PI * 2, JADE[3]);                                // 玉鐲
     for (const [x, c] of [[9, LAC], [17, LAC], [30, LAC]]) { a.slab(x, 42, 6, 9, c, { lift: 0.05 }); a.rect(x + 2, 45, 2, 2, Gd[2]); }       // 紅包
@@ -1222,12 +1222,196 @@
     a.slab(5, 24, 14, 12, JADE, { gx: 0.55, lift: 0.05 }); a.rect(4, 23, 16, 2, JADE[2]); a.rect(4, 23, 16, 0.5, JADE[3]); a.rect(6, 29, 12, 0.5, JADE[3]);
     return a.outline().canvas();
   }
+  // ───────────── 室內擺設（雜貨鋪、客棧）─────────────
+  const DKW = ramp('#5a3a26', 5, 0.3), LTW = ramp('#c08a52', 5, 0.3), BLUE = ramp('#3a6ab0', 4, 0.36), PORC = ramp('#e4e8ee', 4, 0.2), BURL = ramp('#b89a66', 4, 0.3), GREEN = ramp('#5aa040', 4, 0.36);
+  // 小東西：罐子、瓶子、盒子、碗（貨架和桌上用）。(x, y) 是底部中間
+  function jar(a, x, y, w, h, R, lid) { const L = lid || R; a.ball(x, y - h / 2, w / 2, h / 2, R, { lift: 0.12 }); a.rect(x - w * 0.3, y - h - 1, w * 0.6, 1.5, L[Math.min(2, L.length - 2)]); a.rect(x - w * 0.3, y - h - 1, w * 0.6, 0.5, L[L.length - 1]); }
+  function bottle(a, x, y, h, R) { a.slab(x - 2, y - h * 0.65, 4, h * 0.65, R, { gx: 0.55 }); a.slab(x - 1, y - h, 2, h * 0.38, R, {}); a.rect(x - 1.5, y - h - 0.5, 3, 1, PAL.wood[1]); a.dot(x - 1, y - h * 0.55, R[3]); }
+  function box(a, x, y, w, h, R) { a.slab(x - w / 2, y - h, w, h, R, { gx: 0.4, lift: 0.05 }); a.rect(x - w / 2, y - h, w, 0.5, R[3]); a.rect(x - w / 2, y - h * 0.5, w, 0.5, PAL.gold[1]); }
+  function bowls(a, x, y, n, R) { for (let i = 0; i < n; i++) a.ball(x, y - 1.2 - i * 1.6, 4, 1.6, R || PORC, { lift: 0.1 }); }
+  function shelfGoods(a, x0, x1, y, seed) { // 一層貨架上隨機擺一排貨
+    const r = G.rng(seed); let x = x0 + 3;
+    while (x < x1 - 4) {
+      const k = r() * 6 | 0;
+      if (k === 0) { jar(a, x + 3, y, 7, 8, CLAY); x += 9; }
+      else if (k === 1) { bottle(a, x + 2, y, 9, [BLUE, JADE, PORC][r() * 3 | 0]); x += 6; }
+      else if (k === 2) { box(a, x + 4, y, 8, 5 + (r() * 3 | 0), [LAC, PAL.beam, JADE][r() * 3 | 0]); x += 10; }
+      else if (k === 3) { bowls(a, x + 4, y, 2 + (r() * 2 | 0)); x += 10; }
+      else if (k === 4) { for (let i = 0; i < 3; i++) a.slab(x + i * 2.5, y - 8, 2.2, 8, PAL.paper, { gx: 0.5 }); a.rect(x, y - 5, 7.5, 1, LAC[2]); x += 10; } // 一綑卷軸
+      else { jar(a, x + 3.5, y, 7, 6, BLUE, PORC); for (let i = 0; i < 3; i++) a.dot(x + 1.5 + i * 2, y - 3, PORC[3]); x += 10; }    // 青花罐
+      x += 1 + r() * 2;
+    }
+  }
+  function hangString(a, x, y0, n, kind) { // 從橫樑垂下來的一串（大蒜、辣椒、葫蘆）
+    a.line(x, y0, x, y0 + n * 3, PAL.straw ? PAL.straw[1] : STRAW[1]);
+    for (let i = 0; i < n; i++) { const y = y0 + 2 + i * 3, dx = (i % 2 ? 1 : -1) * 0.8;
+      if (kind === 'garlic') a.ball(x + dx, y, 1.8, 1.6, PORC, { lift: 0.15 });
+      else if (kind === 'chili') { a.slab(x + dx - 0.7, y - 1, 1.4, 3, LAC, {}); a.dot(x + dx, y - 1.2, GREEN[2]); }
+      else { a.ball(x, y + 1.5, 2, 2, PAL.gold, { lift: 0.1 }); a.ball(x, y - 1, 1.3, 1.3, PAL.gold, {}); } }
+  }
+  // 雜貨鋪的後牆 432x58：深色木板牆、三層貨架擺滿罈罐盒子、橫樑垂下大蒜和辣椒串
+  function storeWall() {
+    const W = 432, a = new HArt(W, 58);
+    a.slab(0, 4, W, 50, DKW, { gy: 0.3, lift: -0.1, noise: 0.03, seed: 5 });
+    for (let x = 0; x <= W; x += 72) { a.slab(Math.min(x, W - 5), 4, 5, 50, PAL.beam, { gx: 0.6 }); }
+    for (const [y, s] of [[22, 11], [37, 12], [52, 13]]) { shelfGoods(a, 5, W - 5, y - 0.5, s); a.slab(2, y, W - 4, 2.5, LTW, { gy: 0.5 }); a.rect(2, y, W - 4, 0.5, LTW[4]); }
+    a.slab(0, 0, W, 5, PAL.beam, { gy: 0.5 }); a.rect(0, 4.5, W, 0.5, PAL.gold[1]);
+    for (const [x, k, n] of [[30, 'garlic', 4], [46, 'chili', 5], [150, 'gourd', 2], [300, 'chili', 5], [318, 'garlic', 4], [400, 'gourd', 2]]) hangString(a, x, 5, n, k);
+    return a.outline(0.5).canvas();
+  }
+  // 長櫃台：木頭檯面、正面一格一格的鑲板；goods 是檯面上的東西
+  function longCounter(n, goods) {
+    const W = n * 24, a = new HArt(W, 34), Gd = PAL.gold;
+    a.slab(0, 13, W, 20, LTW, { lift: -0.2, gx: 0.05 });
+    for (let x = 3; x < W - 3; x += 24) { a.slab(x, 16, 18, 14, LTW, { lift: -0.08 }); a.rect(x, 16, 18, 0.5, LTW[1]); a.rect(x, 29.5, 18, 0.5, LTW[3]); a.dot(x + 9, 23, Gd[2]); }
+    a.slab(0, 9, W, 5, DKW, { gy: 0.4, lift: 0.2 }); a.rect(0, 9, W, 0.5, DKW[4]); a.rect(0, 13.5, W, 0.5, Gd[1]);
+    goods(a, W);
+    return a.outline().canvas();
+  }
+  function storeCounter() {
+    return longCounter(9, (a, W) => {
+      a.slab(14, 3, 20, 7, PAL.beam, {}); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) a.ball(16.5 + i * 3.8, 4.8 + j * 2, 1, 0.8, LAC, {}); a.rect(14, 6.2, 20, 0.5, PAL.gold[2]); // 算盤
+      a.rect(60, 1, 0.5, 9, PAL.beam[2]); a.line(52, 2, 68, 2, PAL.beam[2]); for (const x of [52, 68]) { a.line(x, 2, x, 5, PAL.rock[2]); a.ball(x, 6, 3, 1.2, PAL.gold, {}); } a.slab(58, 9, 4, 1, PAL.beam, {}); // 秤
+      jar(a, 96, 10, 9, 8, ramp('#e8e0f0', 3, 0.18)); for (let i = 0; i < 6; i++) a.dot(93 + (i % 3) * 3, 5 + (i >> 1 & 1) * 2.5, rgb(['#ff7a7a', '#ffd23a', '#7ad07a'][i % 3])); // 糖罐
+      for (let i = 0; i < 3; i++) a.slab(124 + i * 0.5, 7 - i * 1.6, 14, 1.8, i === 1 ? PAL.paper : ramp('#3a5a9a', 3, 0.3), {}); // 帳本
+      a.slab(158, 4, 6, 6, PAL.beam, {}); for (const dx of [-1.5, 0, 1.5]) a.line(161 + dx, 4, 161 + dx * 1.6, -0.5, PAL.beam[3]); // 筆筒
+      jar(a, 190, 10, 10, 8, CLAY); jar(a, 202, 10, 7, 6, JADE);
+    });
+  }
+  function innCounter() {
+    return longCounter(7, (a, W) => {
+      a.slab(14, 6, 18, 4, PAL.paper, { lift: 0.1 }); a.rect(23, 6, 0.5, 4, PAL.paper[0]); for (let i = 0; i < 3; i++) { a.line(15.5, 7 + i, 21.5, 7 + i, INK[2]); a.line(24.5, 7 + i, 30.5, 7 + i, INK[2]); } // 攤開的帳本
+      a.slab(38, 7, 8, 3, INK, {}); a.line(40, 6, 47, 2, PAL.beam[3]); a.dot(47, 2, INK[0]);                             // 硯台和毛筆
+      a.ball(70, 7, 3.5, 3, PAL.gold, { lift: 0.2 }); a.rect(69.5, 3, 1, 1.5, PAL.gold[1]);                                  // 叫人鈴
+      a.ball(120, 6.5, 3.6, 4, PORC, { lift: 0.12 }); a.rect(119, 1.5, 2, 2, PORC[2]); for (let i = 0; i < 3; i++) a.dot(118.5 + i * 1.5, 6, BLUE[1]); // 青花瓶
+      for (const [dx, dy, c] of [[-2.5, -4, '#ff8ab0'], [0, -6, '#ffd23a'], [2.5, -4.5, '#ff8ab0']]) { a.line(120, 1, 120 + dx, 1 + dy, GREEN[1]); a.ball(120 + dx, 1 + dy, 1.4, 1.4, ramp(c, 3, 0.3), {}); } // 花
+      a.slab(88, 5, 12, 5, ramp('#3a5a9a', 3, 0.3), {}); a.rect(88, 5, 12, 0.5, PAL.paper[2]);                               // 登記簿
+    });
+  }
+  // 百子藥櫃 72x48：一格一格的小抽屜，每格有銅拉環和小紙籤；櫃頂擺兩個藥罐
+  function herbCabinet() {
+    const W = 72, a = new HArt(W, 48);
+    a.slab(1, 8, 70, 38, DKW, { gx: 0.3, lift: 0.05 }); a.rect(1, 8, 70, 0.5, DKW[4]);
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 6; i++) { const x = 4 + i * 11, y = 11 + j * 6.6;
+      a.slab(x, y, 10, 5.6, LTW, { lift: -0.05 }); a.rect(x, y, 10, 0.5, LTW[4]); a.rect(x + 3, y + 1, 4, 1.4, PAL.paper[1]); a.dot(x + 5, y + 3.6, PAL.gold[3]); }
+    for (const x of [4, 66]) a.slab(x, 45, 3, 3, DKW, {});
+    jar(a, 14, 8, 9, 7, CLAY); jar(a, 56, 8, 8, 6, BLUE, PORC); box(a, 35, 8, 10, 4, LAC);
+    return a.outline().canvas();
+  }
+  // 米袋 48x30：兩個麻布袋，一個綁著口、一個敞開露出白米
+  function sacks() {
+    const a = new HArt(48, 30);
+    a.ball(14, 19, 11, 10, BURL, { lift: 0.08 }); a.slab(10, 6, 8, 5, BURL, {}); a.rect(9, 9, 10, 1.5, ROPE[1]);
+    a.ball(34, 20, 11, 9, BURL, { lift: 0.1 }); a.ball(34, 12.5, 8.5, 3, PORC, { lift: 0.15 }); a.ball(34, 12, 8.5, 3, BURL, { clip: (x, y) => y > 12.5 });
+    for (let i = 0; i < 6; i++) a.dot(29 + i * 2, 12 + (i % 2), PORC[1]);
+    a.line(6, 22, 22, 22, BURL[1]); a.line(26, 24, 42, 24, BURL[1]);
+    return a.outline().canvas();
+  }
+  // 布疋架 48x46：木架上一捲捲布，最上層搭一條垂下來的布
+  function clothRack() {
+    const a = new HArt(48, 46), cols = ['#c83a3a', '#3a6ab0', '#e0b040', '#5aa070', '#a058b0', '#e8e0d0'];
+    for (const x of [1, 43]) a.slab(x, 4, 4, 41, PAL.beam, { gx: 0.6 });
+    for (const [y, o] of [[16, 0], [29, 2], [42, 4]]) { a.slab(1, y, 46, 2.5, LTW, { gy: 0.5 }); for (let i = 0; i < 5; i++) { const R = ramp(cols[(i + o) % 6], 4, 0.34); a.slab(6 + i * 7.6, y - 9, 7, 9, R, { gx: 0.6 }); a.ball(9.5 + i * 7.6, y - 9, 3.5, 1.2, R, { lift: 0.2 }); } }
+    a.slab(1, 3, 46, 2, PAL.beam, {}); a.slab(18, 4, 12, 10, ramp('#d0503a', 4, 0.3), { gx: 0.5 }); for (let x = 19; x < 30; x += 2) a.rect(x, 13.5, 1, 1.5, PAL.gold[2]);
+    return a.outline().canvas();
+  }
+  // 罈罐架 48x46：兩層架子，上層小罐、下層兩個大醬罈
+  function jarShelf() {
+    const a = new HArt(48, 46);
+    for (const x of [1, 43]) a.slab(x, 4, 4, 41, PAL.beam, { gx: 0.6 });
+    a.slab(1, 20, 46, 2.5, LTW, { gy: 0.5 }); a.slab(1, 3, 46, 2, PAL.beam, {});
+    shelfGoods(a, 4, 44, 20, 31); jar(a, 14, 44, 16, 18, CLAY, DKW); jar(a, 34, 44, 15, 16, ramp('#6a4a3a', 4, 0.3), DKW);
+    for (const x of [14, 34]) { a.slab(x - 3, 30, 6, 6, LAC, {}); }
+    return a.outline().canvas();
+  }
+  // 菜籃桌 48x28：矮桌上兩籃菜（青菜、白蘿蔔）和一籃雞蛋
+  function basketTable() {
+    const a = new HArt(48, 28);
+    for (const x of [3, 41]) a.slab(x, 16, 4, 11, DKW, { gx: 0.6 }); a.slab(0, 13, 48, 4, LTW, { gy: 0.5 }); a.rect(0, 13, 48, 0.5, LTW[4]);
+    for (const [x, fill] of [[10, 'veg'], [25, 'egg'], [39, 'rad']]) {
+      if (fill === 'veg') for (let i = 0; i < 5; i++) a.ball(x - 4 + i * 2, 6 + (i % 2), 2.4, 3, GREEN, { lift: 0.15 });
+      if (fill === 'egg') for (let i = 0; i < 5; i++) a.ball(x - 4 + i * 2, 8 - (i % 2) * 1.5, 1.6, 1.9, PAL.paper, { lift: 0.2 });
+      if (fill === 'rad') for (let i = 0; i < 3; i++) { a.ball(x - 3 + i * 3, 7, 1.8, 3, PORC, { lift: 0.15 }); a.line(x - 3 + i * 3, 4, x - 3.5 + i * 3, 1, GREEN[2]); }
+      a.slab(x - 6, 8, 12, 5, BURL, { gy: 0.4 }); for (let i = 0; i < 4; i++) a.line(x - 5 + i * 3, 8.5, x - 5 + i * 3, 12.5, BURL[1]);
+    }
+    return a.outline().canvas();
+  }
+  // 傘罈 24x40：青花大罈插著三把收起來的油紙傘
+  function umbrellaJar() {
+    const a = new HArt(24, 40);
+    for (const [x, c, t] of [[8, '#d04a3a', -1.5], [12, '#e0b040', 0], [16, '#4a9a6a', 1.5]]) { const R = ramp(c, 4, 0.3); a.line(x + t * 4, 2, x, 22, PAL.beam[2]); a.slab(x - 1.5 + t * 2, 6, 3, 14, R, { gx: 0.5 }); a.dot(x + t * 4, 2, PAL.beam[1]); }
+    jar(a, 12, 39, 16, 19, PORC, BLUE); a.rect(5, 28, 14, 1, BLUE[1]); for (let i = 0; i < 4; i++) a.dot(7 + i * 3.4, 32, BLUE[1]);
+    return a.outline().canvas();
+  }
+  // 地毯：深色底、金色邊框、中間一個團花
+  function rugArt(w, h, R) {
+    const a = new HArt(w, h), Gd = PAL.gold;
+    a.slab(0, 0, w, h, R, { noise: 0.03, seed: 7 }); a.rect(0, 0, w, 1, R[0]);
+    for (const k of [3]) { a.rect(k, k, w - 2 * k, 0.6, Gd[2]); a.rect(k, h - k, w - 2 * k, 0.6, Gd[1]); a.rect(k, k, 0.6, h - 2 * k, Gd[2]); a.rect(w - k, k, 0.6, h - 2 * k, Gd[1]); }
+    arcDots(a, w / 2, h / 2, Math.min(w, h) * 0.22 * (w / h > 1.5 ? 1.6 : 1), Math.min(w, h) * 0.22, 0, Math.PI * 2, Gd[2]);
+    for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; a.dot(w / 2 + Math.cos(t) * 4, h / 2 + Math.sin(t) * 3, Gd[3]); }
+    for (const [x, y] of [[8, 8], [w - 8, 8], [8, h - 8], [w - 8, h - 8]]) { a.dot(x, y, Gd[3]); a.dot(x - 1, y, Gd[1]); a.dot(x + 1, y, Gd[1]); a.dot(x, y - 1, Gd[1]); a.dot(x, y + 1, Gd[1]); }
+    return a.canvas();
+  }
+  // 客棧的後牆 432x58：淺色木格窗牆；兩邊一副對聯「客似雲來／賓至如歸」，中間一幅山水畫，左邊一排小酒罈、右邊掛房門鑰匙的木牌
+  function innWall() {
+    const W = 432, a = new HArt(W, 58), r = G.rng(3);
+    a.slab(0, 4, W, 50, LTW, { gy: 0.3, lift: -0.08 });
+    for (let x = 2; x < W; x += 6) a.rect(x, 6, 0.5, 46, LTW[1]); for (let y = 8; y < 52; y += 6) a.rect(0, y, W, 0.5, LTW[1]); // 木格
+    for (let x = 0; x <= W; x += 72) a.slab(Math.min(x, W - 5), 4, 5, 50, PAL.beam, { gx: 0.6 });
+    a.slab(0, 50, W, 4, PAL.beam, { gy: 0.5 }); a.slab(0, 0, W, 5, PAL.beam, { gy: 0.5 }); a.rect(0, 4.5, W, 0.5, PAL.gold[1]);
+    for (const x of [48, 372]) { a.slab(x, 18, 14, 34, LAC, { lift: 0.05 }); a.rect(x, 18, 14, 0.5, LAC[4]); a.rect(x + 6.5, 15, 1, 3, PAL.beam[1]); } // 對聯
+    a.slab(186, 22, 60, 26, PAL.paper, { lift: 0.08 }); a.rect(184, 21, 64, 1.5, PAL.beam[2]); a.rect(184, 47.5, 64, 1.5, PAL.beam[2]);              // 山水畫
+    for (const [x, h, s] of [[196, 12, 9], [212, 18, 12], [230, 10, 8]]) for (let i = 0; i < s; i++) { a.line(x - s + i, 46, x, 46 - h, ramp('#6a8aa0', 3, 0.3)[1]); a.line(x + s - i, 46, x, 46 - h, ramp('#6a8aa0', 3, 0.3)[i % 2]); }
+    a.ball(236, 30, 3, 3, LAC, {}); a.line(192, 40, 236, 40, ramp('#8ab0c0', 3, 0.2)[2]);
+    a.slab(92, 34, 70, 2.5, PAL.beam, { gy: 0.5 }); for (let i = 0; i < 6; i++) { jar(a, 98 + i * 11.5, 34, 8, 8, i % 2 ? CLAY : ramp('#6a4a3a', 4, 0.3), DKW); a.slab(96 + i * 11.5, 28, 4, 3.5, LAC, {}); } // 小酒罈
+    a.slab(276, 24, 60, 18, DKW, { lift: 0.05 }); for (let i = 0; i < 6; i++) { a.dot(282 + i * 9.6, 27, PAL.gold[3]); a.line(282 + i * 9.6, 27, 282 + i * 9.6, 30, PAL.rock[2]); a.slab(280 + i * 9.6, 30, 4, 7, LTW, {}); a.dot(282 + i * 9.6, 33, LAC[2]); } // 鑰匙牌
+    a.outline(0.5);
+    return writeOn(writeOn(a.canvas(), ['客', '似', '雲', '來'], 55, 35, 6.5, '#f6cc4a', 8), ['賓', '至', '如', '歸'], 379, 35, 6.5, '#f6cc4a', 8);
+  }
+  // 酒罈 72x46：三個大酒罈，罈口包紅布、貼一張菱形的「酒」字紅紙
+  function wineJars() {
+    const W = 72, a = new HArt(W, 46);
+    a.slab(0, 40, W, 6, DKW, { gy: 0.4 }); a.rect(0, 40, W, 0.5, DKW[4]);
+    for (const [x, s] of [[12, 1], [36, 1.1], [60, 0.95]]) {
+      jar(a, x, 41, 20 * s, 26 * s, CLAY); a.ball(x, 41 - 26 * s - 1, 6 * s, 2.4, LAC, { lift: 0.15 }); a.rect(x - 6 * s, 41 - 26 * s, 12 * s, 1, ROPE[1]);
+      const cy = 41 - 13 * s; for (let i = -4; i <= 4; i++) { const w = 4 - Math.abs(i); a.rect(x - w, cy + i, w * 2, 1, LAC[i < 0 ? 3 : 2]); }
+    }
+    const c = a.outline().canvas();
+    for (const [x, s] of [[12, 1], [36, 1.1], [60, 0.95]]) writeOn(c, ['酒'], x, 41 - 13 * s, 5.5, '#1e1010', 6, true);
+    return c;
+  }
+  // 往二樓的樓梯 120x62：木階梯從右下往左上，靠牆那側有扶手
+  function stairs() {
+    const W = 120, H = 62, a = new HArt(W, H), n = 7;
+    for (let i = 0; i < n; i++) { const x = 8 + i * 15, y = H - 8 - i * 7.5; a.slab(x, y, 112 - i * 15, 8, LTW, { gy: 0.5, lift: -0.05 * i }); a.rect(x, y, 112 - i * 15, 0.5, LTW[4]); a.rect(x, y + 3, 112 - i * 15, 0.5, LTW[1]); }
+    a.slab(0, 4, 8, H - 4, DKW, { gx: 0.6 });
+    for (let i = 0; i <= n; i++) { const x = 8 + i * 15, y = H - 8 - i * 7.5; a.slab(x, y - 12, 2.5, 12, PAL.beam, { gx: 0.6 }); }
+    for (let x = 8; x < 8 + n * 15; x += 0.5) { const y = H - 8 - (x - 8) / 2 - 12; a.rect(x, y, 0.5, 2, LAC[2]); a.dot(x, y, LAC[4]); }
+    return a.outline().canvas();
+  }
+  // 飯桌 72x34：方桌配兩張圓凳，桌上一壺茶、兩個杯子、一盤包子
+  function diningTable() {
+    const a = new HArt(72, 34);
+    for (const x of [8, 64]) { a.slab(x - 5, 20, 10, 12, LTW, { gx: 0.55 }); a.ball(x, 20, 6, 2.6, LTW, { lift: 0.2 }); }
+    for (const x of [22, 48]) a.slab(x, 16, 3, 16, DKW, { gx: 0.6 });
+    a.slab(18, 11, 36, 6, LTW, { gy: 0.5, lift: 0.08 }); a.rect(18, 11, 36, 0.5, LTW[4]); a.rect(18, 16.5, 36, 0.5, LTW[0]);
+    a.ball(28, 9, 4, 3.4, JADE, { lift: 0.18 }); a.rect(26.5, 5, 3, 1, JADE[1]); a.line(32, 8, 34.5, 6.5, JADE[2]);
+    for (const x of [38, 42]) a.slab(x - 1, 9.5, 2.5, 2, PORC, {});
+    a.ball(48, 12.5, 5, 1.6, PORC, { lift: 0.1 }); for (const [dx, dy] of [[-2.5, 0], [0, -0.8], [2.5, 0], [-1.2, -2.4], [1.2, -2.4]]) a.ball(48 + dx, 11 + dy, 1.8, 1.4, PAL.paper, { lift: 0.25 });
+    return a.outline().canvas();
+  }
+
   // 代號 → [做圖的函式, 貼地?, 圖左上角相對格子的位移(美術單位), 影子]
   const DECOR = {
     gallery: [gallery, true, 0, -10], runner: [runner, true, 0, 0],
     railing: [railing, false, 0, -24, null], slingRack: [slingRack, false, 0, -44, null], prizeCab: [prizeCab, false, 0, -54, null],
     priceBoard: [priceBoard, false, -2, -32, [12, 21, 9, 3]], barrel: [pelletBarrel, false, 0, -26, [12, 21, 10, 3]],
-    bench: [bench, false, 0, -20, [24, 21, 20, 3]], plant: [pottedPlant, false, 0, -36, [12, 21, 9, 3]]
+    bench: [bench, false, 0, -20, [24, 21, 20, 3]], plant: [pottedPlant, false, 0, -36, [12, 21, 9, 3]],
+    storeWall: [storeWall, true, 0, -10], storeCounter: [storeCounter, false, 0, -32, null], herbCabinet: [herbCabinet, false, 0, -46, null], sacks: [sacks, false, 0, -28, null],
+    clothRack: [clothRack, false, 0, -44, null], jarShelf: [jarShelf, false, 0, -44, null], basketTable: [basketTable, false, 0, -26, [24, 21, 20, 3]], umbrellaJar: [umbrellaJar, false, 0, -38, [12, 21, 8, 3]],
+    storeRug: [() => rugArt(144, 72, ramp('#2e4a7a', 5, 0.28)), true, 0, 0], innRug: [() => rugArt(72, 96, ramp('#7a2e3a', 5, 0.28)), true, 0, 0],
+    innWall: [innWall, true, 0, -10], innCounter: [innCounter, false, 0, -32, null], wineJars: [wineJars, false, 0, -44, null], stairs: [stairs, false, 0, -60, null], diningTable: [diningTable, false, 0, -32, [36, 21, 30, 4]]
   };
   const decorCache = {};
   function decorOf(map) {
