@@ -37,18 +37,24 @@
   .tag.dun { background:var(--dun); color:#f0f6ff; }
   .legend { font-size:13px; color:var(--dim); margin:4px 0 0; }
   .noimg { color:var(--dim); font-size:13px; }
+  .item .pic { height:96px; }
+  .also { color:#b8e0c8; font-size:13px; }
+  table.t { width:100%; border-collapse:collapse; font-size:14px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  table.t th, table.t td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.t th { color:var(--gold); font-weight:normal; background:#1d1834; }
+  table.t td:first-child { color:var(--dim); width:2em; }
   footer { max-width:1240px; margin:auto; padding:0 24px 40px; color:var(--dim); font-size:13px; }
 </style>
 </head>
 <body>
 <header>
   <h1>雲來奇譚：角色設計盤點</h1>
-  <p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 45 種、魔王 10 隻，以及釣魚圖鑑的 8 種魚。圖片都是直接從遊戲的繪圖程式匯出的（2026-12-24 的版本），放大顯示。</p>
+  <p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 45 種、魔王 10 隻，釣魚圖鑑的 8 種魚，以及道具 33 種（怎麼拿、有什麼用）。圖片都是直接從遊戲的繪圖程式匯出的（2026-12-24 的版本），放大顯示。</p>
 </header>
 <nav><div>
   <a href="#heroes">主角</a><a href="#npcs">鎮上人物</a><a href="#others">其他角色</a><a href="#enemies">妖怪</a>
   <a class="r" href="#r-迷霧竹林">迷霧竹林</a><a class="r" href="#r-赤沙河">赤沙河</a><a class="r" href="#r-赤焰谷">赤焰谷</a><a class="r" href="#r-寒霜嶺">寒霜嶺</a><a class="r" href="#r-荒墳坡">荒墳坡</a><a class="r" href="#r-蜃氣沙漠">蜃氣沙漠</a><a class="r" href="#r-鳴雷山">鳴雷山</a><a class="r" href="#r-幽影沼澤">幽影沼澤</a><a class="r" href="#r-千機城">千機城</a><a class="r" href="#r-雲海天路">雲海天路</a><a class="r" href="#r-魔王召喚／分裂出來的">魔王召喚／分裂出來的</a>
-  <a href="#bosses">魔王</a><a href="#fish">釣魚圖鑑</a>
+  <a href="#bosses">魔王</a><a href="#fish">釣魚圖鑑</a><a href="#items">道具</a><a class="r" href="#i-main">主道具</a><a class="r" href="#i-treasure">寶物</a><a class="r" href="#i-dungeon">迷宮裡用的</a><a class="r" href="#i-consume">回復和消耗品</a><a class="r" href="#i-peach">蟠桃一覽</a>
 </div></nav>
 <main>
   <section id="heroes"><h2>主角<small>開場時二選一</small></h2><div class="grid wide">
@@ -93,7 +99,7 @@
     <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAABICAYAAACjpDbfAAAIFklEQVR4AeyaaWxVVRDHp5WqtASpXZClPKhQSFtFRAUVIgQ14BLjgsYYt8SoJG6A0ZgYYzR+MAGjCYmEL5hgYpQPGCxqQAIuCHwghKWEXVpahNJStpaWAk9+R6c5vbzX3nPufdIYm/zfzJkzZ2b+Z869792bZst//O9/gnE1+N7KyqSNuOL2FOdf6SDEPntmhtjA1lNxccxnjGDl4AnJCSMnG2ih6+b/rqqR+JQWVSYHDRiRNIYMfMRKUAlR+LSKl+WF6e8azJwy35R+59w7jOQDGz6lg2ZIbu4YgWQmyMZGEHJK6PVHPpDqIztk+65DnVi4qlxe/VIM0JmDaMXAchlRWCmP3/qe2GSZiwORCUIMQI6iFb7FQVY7Sld94+i6SASVmJLToL6SbgJIVgx7rPPo+sZjXSSCBAB0Ddkb4U1Qu5cJcnSRzaKTelwZ+8CboE+yy7HGm2BL61lzh7wcRbvk9CJYkUgkJ03qK1XV37jk8vY90VonBXkDvH4MeBFsa+uQmoONUpY4aIrmOy+IPxq3m+9C244N2Db0VDYCY7+qz2ZpPdshFy4kMTnDmSDdu+euMpNod02J6SKFBIFDKls6e9CXMb7t58ZJ+bDrpP18q1cXnQmSFNTUN5oO0kV2WWV3endzqdar7cDhJlJ6wYkg3Zs8YYT8smGnJIYUmoQQRVdpjBE+7Fgac/h1BSbimY4W5y46EWz759qjCDJqAemk7YNugxisw6Z6OokPJH2uRSeCV1+dI4mSrp0juYKjRNG2TKernz2vNo2HhDQ+6LlX5kh2dhZqaDgR1KgUQmLGqv+8aRdD2VF7uItk1ykQCVRXiXNwDbGIT2zm6R7+6K5wIqhfDyQnkRaApPhDu1dKWeEwGdp/kJGMjx9YIyptXW1Ie03dwzearwVikgdJLkiSw/XrwomgfURJqrtKByjytluexSzrlr1lJGPQcbBaUoE5gLOumbj6qNkcYio55kHGj6h2kGQcI3YVknQGG9BCVWLrCeqrEv9jT4wXYtNFJDYfOHXw+OlWgRhQchwxukNxwC6CMbBtts4cCNp++3C6nJsyXjiu3NQ0l+0XVnci2NRyPGtQfpHcNX60ic81YZQMfvCdq+H75uQJNeg4jHQiSEDtIjqge8jeCmeC7CA7yXXBRX/FgsWhuSW3bw3taztyw7nqilzn7hHDmSCLuFVzPLk2hi7zK5o4qaCb0GftJnmqtj2Vi5PNi2DzmRNZF5/PzF2ObKm6WDT5FQmieNaiS2zqQ5wg+JrgpJCLnMH5MGMvggTmqHJs6GSYLh79dYHYIEYQdvcmra83v4rIQa6gb9ixN0ESsKvsLjpdpEBAV7AFCS2e9YWAVHO6hjkQtXPEAJEIEoDd5aZDF7luOIbYIYe08f7uLQJsG7r6spYYxCImsZmPgsgESU4hFERhjPkVQidtYLdhz6GzhnliEIuYjKMiFoIUQUEUlt/3Grn2601CJ2wkps3GzQDdnkNnDWuJQSzjGMNHbASphcK4Lin0mQ1H5Prlew1ZusLPLnwAOjZI4YMva1hLDHziQqwEtSgKraqpy0JSOF0ZVbVPpwUdG3P4VNXUGd9OhxiVjBDU+kZPvCVZPHaUFN4w0qDk5rHSr6jE6P3KhkvfkiFSPKQ0qf6ZkN4EKT4x7qbk4LLyZKoimR/30XMSxIWKMcY2+LVHJe+hacI43fru4ofdDC+CWny6InW+prZZghj15O3y08ffd9aXP/b6S0jq+nTxOxeHUJwJanIK1/h2kanm1U8lJPd8tV4Ky4uNqaf19rxZ4PDhTLC72Pkl15rjZ5NP55+OZDp/X3tkgnYXmvoXmyPpWowdg2s2zAaFzeFMsK39nBeJVAVpF1PNxWVzJnim4aRw/cRVgJLULsYVV+M4E2yo35+Vd/SQrjdSi+Nm4EMekgQaP310l9PRuKMBszRv2SfZ1TuF3Mbg8OFMkNipujizeoWAF/vslKlLF3uhdP4nnevIEwe8CLKTBScbJDEsv0sNaw9ckCcnT5UBG3Mkik7QOLpHHC+CLNSbzQ9TJ8nykfnyxoN3S9UNBfLSktXy7cC/36X46C9uWiiz35kj60rbZWNt1/9tI68rvAnax5TnOU385tNDJAqIY8djHAXeBDmmE043SPC96CgZI3vnNcq8JfXiowfjTdy11evmopviTZAAWfWHhXcxPLACbFERd7xIBHmO42F16rp6mXeqWR7Y1hT5GiQGsYhJbHJE2bRIBElsFzBleLbEAeICOzZjH0QmSNK2oUNl/9w5smbm8/64uHZpxf0CFp0bI38mcwkdGbEQjFxFBgNEJhjm+S9s/fZPvnRP+mFjqV9kghqot8pIBOPsnm5Q3F2MRFCL6s3Sm2AmuqcbFWcXvQlqMb1dehPUpwkeazKBuDbOiyAvaluKBptXFzxtZxIQjfKV4UWQJwleIaQCD8J3v32f8BqCVxiAIm3fMD62Pzo5ieMKL4IkIWEQRX3Oi3108bOh/t35nG8+Zh6P1FelHcdF9yYYTGL+WXZiQmaU9ZexP66SabVbpGjFd1L36efSsmalULiu6XesudMHP1BWt0NONdRKa8dpKcj1+wd0jW/LWAgmCgcmr8nLkq3barvATqSFu/ja6331WAiebm2XzXvqDHoqxMW3p1hh5mMh2NR6PCs3p5/Jp0RVGuPFD+bxA+gXTWZD1A+JDTCPH3pUxEKQIiiIwtCDwM682tGx6diW2Jm3bVH02AhSBIVRYBDYmbeBLejHGLvtF1X/CwAA//8V+CkQAAAABklEQVQDAJFBmaMtmslZAAAAAElFTkSuQmCC" width="84" height="108" alt="雜貨鋪掌櫃"></div>
     <h3>雜貨鋪掌櫃<code>merchant</code></h3>
     <dl><dt>出現</dt><dd>雜貨鋪（雲來鎮東北）</dd></dl>
-    <p>外觀：紫色瓜皮帽、細長八字鬍和小山羊鬍，青綠長袍，捧著算盤。賣仙丹 60 兩、回氣散 30 兩、蟠桃 600 兩（只賣一顆）。</p>
+    <p>外觀：紫色瓜皮帽、細長八字鬍和小山羊鬍，青綠長袍，捧著算盤。賣紅色泉水 80 兩、綠色泉水 50 兩（裝進空的葫蘆瓶）、蟠桃碎片 200 兩（只賣一片）。</p>
   </article>
   <article class="card">
     <div class="pic"><img src="data:image/png;base64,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" width="84" height="108" alt="客棧老闆娘"></div>
@@ -631,7 +637,255 @@
     <p>湊數的雜物，殼上有一圈圈生長紋。不是魚，但可以賣 18 兩。</p>
   </article></div>
   </section>
+  <section id="items"><h2>道具<small>主道具 14 種、寶物 7 種、迷宮裡用的 4 種、回復和消耗品 8 種</small></h2>
+    <p class="legend">「怎麼拿」的綠色標籤是野外地區、藍色是迷宮。每座迷宮有兩樣大獎：半路的「寶物房」（房裡的妖怪全部打倒後出現寶箱）和最深處的魔王房（打倒魔王後出現寶箱）。主道具按 X 使用，在 Esc 選單的「道具」裡切換要裝哪一樣；寶物帶在身上就有效果，不用裝（風火輪按 C 衝刺）。</p>
+    <h3 class="group" id="i-main">主道具<small>按 X 使用，依拿到的順序排</small></h3>
+    <div class="grid">
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAkCAYAAADo6zjiAAAEIklEQVR4AcSX22tUVxTGV6ZUjK0gpaGKpSVtU30wTUlQ81DxQUoo0dQGA2KhFRGioij44h/gg76IOqAGVFTwmhBvUbwgKKIk6mhCgsZ4w6hRUVFUjBiS4/yWWYeZM/tkJpLRkO/sPXutvb5vrX32OWdH5DP/fRIB08Z/45WOHeW5cs26AMhXVfbI/AmvxSUiqwLKp4zzdu2eoYkXleQ6RWRNAORb15eKd7dJBYRdsibACO9deKDdlli3bG77WhofvMjRgf5LVgRY9p219UoTRo5xyAUYebrSQw6GVEDRyDHe762i6/7lb4uJLwNlj8OQCiAggHz/wmVpyfF1CiiaOt0DOGSKsoJfvb3zp8mEkSInpkblTtPPEj2fl3LTBeMlCYAUlNfsEUA/OCH4u6yswoN83fRJ8vZcc9Cc9rcvADJIwdq6EVJT+a+0nGlI2jIWTUkhjiN6qE6ibW1KPuLsZXVpeyXS0PtSpLhEfw908QXcf/KFGHHurn/k2dWDKeRGrKRx4kdv+2TbnXeKaw97tC252SqXJo+T2qd3/SqSXJgIFYBDdf1OWTbrjXyf1xtKbsRGOrqrQ/6rWSCFf37INKe0REWYsLn5w6T2RL0vxCVCBSRm7yo7mUNuxEeqZ0tsRrG41v3IxAJdOnzMHyEsLYkGRagAsiZ7qhB0SiQnKCBzI6f0BLV1b3n1UJeORPAFCAkTEYEQdbb+TCSgwcpJIGzAbEHy/D8mmUlbfAFzEUGrhoRLxMqfG7/xqESCzdm1LXel7qLaLXPI9x89IDP/+jvlwwMRsaVznPdDhLu94GSFUH4qQUU0cv9l9PCIUL7m04fFyD9mv/eHS2n0HrAqpFjjA8ePH8pZUjFLbrzrkWMd13W/u0pP9nH30H9byqCDCrBBHj7Wd7WIKGpqldmd7YqVz9ul+WWXGDn27j4vZSpVpboYuA9YEvpABbiWgUk4KG63S9+KeRL7pVArAZELVIqK6Zz+C3HCyHFRAXRsGVDIBMDk4LojYvt3hVL17Y8CYSJc5BaX6iZmDifwBVAFdoJNwIiIgfY7hIlgDkA4YD43N8+YsB3mC2AiIgBCeC5QjR3Vm2TfjkbMYluOlwwEYYAYEAOEZU/QJAEMAERM2T5e9haP0hfU8mHbpPVkTLzGmL7hCD4QjJREAPGI64JTAAeIqp9u65a7N2eDfmBYUFsisrKxYGukEAMXsY2lCOAkE/2/V+21HT2ypjiqpS9YPVbfkgQ0grAWHw2QwSVFwPC8PPmhqlI4ycxc1CX5k2/Jqa8ei71kiGkEYS0+mSJJgH1Sd2bwPZ8pQTo/X0D5xDHeluU5+kmdbtJg7Ol8fQHPurqlYeNNSXeUShdwsHZfAGc2zm4cJAB9xgYbcLD+vgAmQggxoM9YtpEkADKIAf1PgfcAAAD//9G/SmsAAAAGSURBVAMA1LTsZ/weW3cAAAAASUVORK5CYII=" width="64" height="72" alt="旋風棍"></div>
+      <h3>旋風棍<code>whirl</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">竹林地窖</span>第 1 座迷宮・寶物房：房裡的妖怪全部打倒後出現寶箱</dd><dt>法力</dt><dd>每次 25</dd></dl>
+      <p>揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAiCAYAAAA+stv/AAADkElEQVR4AayWTUhUURTHzwRTQURFpqWFUEklCaVBEUWIRNQmpRaR0CYIog9q0abWQZto0ybITZtopVJQi2hTUBEhlkgimSZ+NqOGH6Ajvub34jzuu3PfvJlM/HnOPffc+//f6x1xhfyHr8M7yj2Txr3lXmP9Hs/rv+Tx1XjytBcls2wDCF87vkFMWi+sD/Saaiqktb5XMBUUjWRZBg5sLfPO7F7lbzc8OCf3X6Tk2btJf9z6pluaLo/5OT9avw6J6yaWZYCNAXGiCSdve9me0Jo91vo/GTh1rNYD3YT4tHNOSndUSFvXcKLpyZQfqdtjaiZFG0C45dF5geevbwV7kVNjHtFgIpvY42wp+C7agLc4I5nfHT7zXx4HG5F/a7kncyM/g1ohSdEGZH5algY++yBQWz0t8ONTimHRFGygZuc+D0wFW7Qr+w5mZ5dkV2V15OfeXE8eawBRaDhxVmDXwSuCMLABIAzkVUeape5Qg29ie3lVrJG8BkxhNlfa526IyfsNF+V71W0hag8mtlfvlzgTkQZUXDe043hqTBTmyIkmpRvLJM6E04BL/MHDOwIIAUKlJWUC5C7G03//EuYzkWPAJW5ujqBCXc2Q23ADWltXukW2barMeRM5BnSBGRFpPnddbl69a5b9X0GoYA30BihvLNksyeRK0hAhA3x8auqOhhoQp8CpiTrWSM2FKa7zrlsIGViZdahCLFIRs0audXqiMK8/qod6yMBCZiG4VkQQAxoZK4yj0JNr1L50alTTUAwMcP18dplFCGGiOSaPg5Pb4qzhDRBLKipDjzEwwKSJKU5dx+QuVFSj3RN7A/aCYsdRJ2efKHHmIm+AyULgxIqr3xafSI9KJvvWtHdZBhDWjVzRFnf1BAZ6BroTH96+krhNmVdcG2rNJc7p56enZXRqJPhfMTDAwmQyKfwuyV0gnG9e17jEdc6OIQOZTMa/AYRcsJg60UZFNdrznN6uMQ4Z6BvuTfR1d1AvCkT5nBNdC1Xcvn56QwYoFIqK2dFer+KpiezrX1ywpyXHQCG3gGi+E6uKijNem1wj6Zl08PioQY4Bipjo6fwoCLmghzrRBlGFOU4+M5kOvXzqitMAk4O/BhKpoQHSgkHYbEZ8dSLpPLn2RRqgQU24jKgYUWGNwoND3HXt2kPMa4AGTAAmYKS/VxBkTiM5IKrwxyZOnDWxBmgCTAAbq4gdmVNYUwh/AAAA//8Aoxy2AAAABklEQVQDAKcHUeP5MoOAAAAAAElFTkSuQmCC" width="64" height="68" alt="霹靂彈"></div>
+      <h3>霹靂彈<code>bomb</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">竹林地窖</span>第 1 座迷宮・魔王房：打倒青竹妖後出現寶箱（跟土地公令牌一起）</dd><dt>法力</dt><dd>不耗法力</dd></dl>
+      <p>放在腳邊，大約 3 秒後爆炸：炸得開有裂縫的大石頭，連灰色的罐子也炸得破。畫面上一次只能放一顆，小心別炸到自己。</p>
+      <p class="also">也剋：石像兵（被炸過石殼才裂開）、鯰魚大王（炸暈在岸上才打得痛）、沙蠍（大螯擋不住）、天兵（金盾擋不住）、捧鏡仙童（銅鏡擋不住）</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACm0lEQVR4AdSVMWtUQRSF79qIIhYJKiIoaCPC2kUEGwubJBBbK8HKwkobf4BYpLFWFMRGLGKRgPoDNCIqFlkQK8HGIrgRjSZFSF74Jpxh3uybN7MhEBI4++4999xzT14Cu892+WdvBTh/caJK4VR3vDpy8ko1MnqhGualFr0BHR2/98xSOHHjqa2NPbB/ozeNEKAkSDYAx3X0bW/dUuDYuUtH7WB3zDYuP/FB4NvQGkDHdbTNSDNCUBNEb4M+hWSA8PjdqwdMSBmF/DAhGgPEx2U+dfqwC6K+7VkaYiBA03EOg7nvf91N3oYrMh8lIWoBwuOxt47HfK7PhagFSJlt93jKL+R9gKbffnp2NdT6OsV7QVS0vQUfINrxbXws7r1wm0U2AL4cFeh3EkUBdvJg7LU3AszfPmYgTp/q0QopjfjsG8Do+RczQK3F1BMNWoE+pYVvDcAyRgtLvwxQw7HYBGZo0Ar08E16OB/gz//KfdVCApZYxogeUMMxo4/BDE3I08OHXFj7AMs/+/b54Ss34wBLLEOEX8dwzNAwE+iZ0UvPkx7+90yXcgA+wFL/Y+f4/hkn4ABLNDIJa2ZoOCrQhxpqoH3mhJg4M2fcYgZ8ABq9BQ7Qa5laEIcGU4FeM2n1hGeOdnFZ7NazFoBkZ0deuglLrmj40AxToUHmqK/zi+7Jx/StSXv/brZDLdQCQC58eN15cec6pYXLjgg+FEJU3MNrn/+tx9cmDW/4EAMBGP7ovel8uz9lK71P2RAcBuyF0HE8DvUf1f7uoa4xAAL+HCxigBmAL4G07OKBV2ovGYAFFjHACGBcArSAXTzwSqE1AEsYYAQwLQFawC4ebcgGYBkjgGkJ0AJ2cygKIBNMSyB9yXOoACWGsSbXbwIAAP//aHPvbAAAAAZJREFUAwCKWSZfb+HnTwAAAABJRU5ErkJggg==" width="64" height="64" alt="水龍珠"></div>
+      <h3>水龍珠<code>water</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">河底水府</span>第 2 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 25</dd></dl>
+      <p>往前射出一顆水彈，澆得熄火。</p>
+      <p class="also">也剋：火鴉王（水彈把牠身上的火澆熄，掉到地上才打得痛）、幻天魔君的火之結界</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACs0lEQVR4AeyWP2gUQRTGnwcKEiOnoMcZLGLwHwQSEGMQxOKQFFG4CGIpgpWNrZ3YxVJT2Eg6tbCIRRoLCwvFCILBoCD+QSQJCoKYhASOMLnfkBdmcrO3c3u5pMmRt2/37Zv3fW/mm8nmZIt/2wQ2ZQZKJ/ab/o68Ca12ywkAPny5Ije65yVEoqUEBs8dN0+eXrKN95zaHSTRMgKAjz7oF/NzwhJIutQQKA+cD65VUoFQ3AX/9W7apky+X5RHU3vk7fS/HTawevEIAD42dlfwq+8bdj3tRdP7UWznaeAU9wgQGBq6I89fvPJYEo+xs/miuZ3fa1PHH34VusZCnduk6mWNAF3TfTWW6W/g6DEzer0kJ4s7pbtdpO1Tl/yY6JKRNwdqpt0FWCNAMGv3gN+/2CdLrz/I59kKpWRqTmR8+b9Mzs3WnU1LoJnu2dtXjnzPBA5TS4A1z9I94BwwFHr2pWK7ju2cMZglwAxAAk8wxhDcrVzBrjP55Zsz0nnmm7xs+5067eSr5crVfY/4XK8vkzxrjuB4j+AQW5rayQ1Zjs51+tWHEjUGuApOY/g0tZMTMrsEkOCleu5DdqFwyNzbtyuz4LQms633loA+1PMI7mrvH0FsjW41ty7guuTEowhwvJYWCsJ/tM6q0FA6FrPPZd2PWXaXOpUAatfjFaFRDxKNqp1xWNkRPc91CSA41N7o8UrhJIueAcBV7c2seYgIJDQenAEE18zxqsVjfA0BvuFGri3bsSgesWFZBGeLpFw8AoOni+bx8EE53NdhFZ/1eE3B9F57BP7OLAofEjFfMl6VJh48Anyv8fXCdsO4J5alPtstZpxHgAEAAoxxTyzGFBCPuaddvfE1BEgGGOM+xlxAgBnjnnY8J1mQQFJyUpx9rYDqiSXlu/ENIUBBBVRPDEuzFQAAAP//Bs+gVAAAAAZJREFUAwBrGKxQIalLtQAAAABJRU5ErkJggg==" width="64" height="64" alt="伸縮棍"></div>
+      <h3>伸縮棍<code>pole</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">河底水府</span>第 2 座迷宮・魔王房：打倒鯰魚大王後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
+      <p>把棍子往前伸長：打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACnUlEQVR4AcyUTWgTYRCGJ0oxHmKqLWIU8ahCCxr0omgR8aDBP/RW8OZRRIUWKko9FU8ecvAUCIi3oHgRCiJUUaiKlSIo4kFRib+lbdo00jZbno/OsiS7ybdJCg28O7PzzffOs5vdXSNN/A53xB3UhIU0DMDg/s4pQeQK4c21ViuGBmDAqZ6kM/z8uuurEKxp7i7WSUIB6AD1PDGaFaTnDNfcNloDnOna7Iz0x4zvo9RveXq2z+R60DU9t43WABP5//I48934Er1XTk7NLIY8WAM8+zcVuf03LmiovE0e3rpjNHTuhvR2X5b7xbhc/dVh1um15bAGwBBjVJydl4/jE5LLfZH3n6ZZcsW6e2KRhALA73gy6cwWF6sGs9aIQgEw/O6VXhlOD8jN8ydd9SW2CxqMdcqB9oQTBsQaQIereTS5V1OJHtxj8t2JNrkU2xAKwgpAh5fejplBfodGIawA/Aa2qhYagLugagVEaIBWDPV6rH4AmwdQr6iRB7HmHUgd2ulkM92yvmtcNl5YW6X2njdSqS0DC4KOpCPyIBuX1P7a34VAADZmrkXE+ToaqG+vfkg9DR6bkaO7NgV+nAIByosJKRUuyuTIPhPJVdRQbO60BKntyQ5Bn+9tlbmf6/Rfqoq+AGH+9yrH5YLt8+ALsOzhBt57PfHmWmsmWgEwgMGIvJXyBSgXZmQlhvmB+wIU/hRkLPfar7/lNV+Al5P5SDYa+OZYQZRevDN9H/Lzki5MC56mUHHwBaBH74IaUVsJBQJADDlXAASyBdBe9uKBV9DeQAA2sBEDjBDGKta90jqRXsRePLx9lXlNAJoxwAhhqmKQV1on0ovYi0ct1QVgM0YIUxWDvNI6kV7E3nqyAlATTFUM8krrRO0n1tMSAAAA//9IxTl1AAAABklEQVQDAMuCxNjSAYUrAAAAAElFTkSuQmCC" width="64" height="64" alt="火葫蘆"></div>
+      <h3>火葫蘆<code>fire</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">熔岩窟</span>第 3 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 20</dd></dl>
+      <p>往前噴出一團火球：燒得掉擋路的木柵和草叢、點得亮燭台、融得掉堵路的大冰塊，也燒得到妖怪。</p>
+      <p class="also">也剋：雪地妖怪和殭屍、骷髏（傷害加倍）、倒地的殭屍（燒掉才不會復活）、霜狼的冰甲、幻天魔君的冰之結界</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACaUlEQVR4AeyUTWsTQRiA31aMp4SKB4l4NVJQlFY0CIJEVIpVe7Ageo0eRAXBg3+gB8GL5iBCULwprR/UIujBQEGon6kiKIIXL0URLI1IaGm3eaaZbXdmli5Ns70k9MnszL4fz8xu2i5r/GkJtE6gdQKxncCuZNpz/eJjEaB577qUMJoSTRc4vHmLd79zk1wuZcUlEVkAexf7O9Ie6+bOzPmrE2PmkpovK9DT1aUaYO/iUjLl78wUObot43zuqnP9K1SAxnD7ylnVoB5vDV8qIjuSItc6FkVoDDd790rhTE6+TsxYeXrBKaAb05zAc4XzDE76M+ulM70A1w/zh4TGUH09LuWhdyoP0ZHZKflUmWhTC/Uvp8Bc5Z9UP5ZlsnDPh+Iu6nX8gaYavfOw5iRZAry11zcmhCIENBtL4Pd/Twa/hz+zqEJRdk8tS4Bn9HZD7c2q3dVFapeR/8gBjh147lt3p0LzLQEiE5mkpO90S244q0auo0IO8I8HXo4ekbu3snLswHZvX/dx62cZEOjrOenByOg3+Tn4eFXpu/BZ8leHxJTwBWj85PlTAU5hz8CUmIzv/CNw8cVBGSjnApix5jx/OiF8TIl2FqNCERh7P6xEkdVEqUEucUsllIDe/Y9fM9JMig+m6R9ACVSnPdU4cCemiRL4O+lJqWS9oKuqsLR+8cYpefPhWRsNlACTR8V+5rGjBOiqTwFTYC0OfAFOgaPRTZEAPV/pSA3Q+fSgl577AixwgwBgDiQ3AjWAmkAP5pqAAIsEAMHAWiNQA6gJZi1LQAcQDCQ3AjVA1zXHUAEdSHIj6Dph4zwAAAD//xfsF2kAAAAGSURBVAMAMxocX1juC78AAAAASUVORK5CYII=" width="64" height="64" alt="飛雲履"></div>
+      <h3>飛雲履<code>cloud</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">熔岩窟</span>第 3 座迷宮・魔王房：打倒火鴉王後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
+      <p>往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACqElEQVR4AdSUP2sUURTFryKIbDrRKNrJErD0D4sSRG1ETSmIn8FGhHwKQWIh2EUECxsrbRVEhKBfQFKHJEUggWzShEz2N3Aed968mTe7CYQsnL137p9zznuzyWk75s/JNXBj9klx7ebj4kL/UXH+0t1i0osc6wYQFZ69+2Qz84u2P/fBhv1XholJzHQy4EURBr+X98pDDwbn7OHLezZY+Foxg6FyIPOVNYA4ggBRIcWLmd6t22YvPodbSc35WqsBid+5etbA/IOe303mmKCBEb0anpvQaMCL++WjNpE0EIvfvzhll3tTps9RmqgZkDjvWoL/h2arw209lvHt3LQBHhTJPbq8jpoBT6A8Fqf++ts6oTShvCyM+VUxEJ/+zc/R0R2hXoPqM4nfZHwbuVuoGHBaIUVMwhR5JoKnX9atyURshPkUsgZY4oploo1YPeYBuzkEA/H1pxYh5cTfn0/X2tToAxnRUNtrCAY03BQhpse1AwQBNSI1cqBZ8hyCga3dwvyfXm7RC/o8txf3g4HNlS378f5X3A/P/lo5MZAwOdCwn1WtKQYDG2t/Tl0vPtps/0xylmuFGCAMNEgO6AFm1SMuLe0SbPjvr/WWFwytsjD6CgZGuTW9BkgBMzE5NUE9ZoHqbbFioOk1QAxSRPybjuvMgrieeq4Y4Gqu7Cym5spaTJo6ZTzTdv2QVgxQ0C1okVoKiEuMPDXTpVYzwC3wQ+EH02ZC4oj4nGdB+3DBCbd6ijUDNBhkgUWRUE/hMOLwJQ3QiE3kjLAjaJYDcBC41ItjowEGWYQAIgCxQN9DdSKzgF04/FyctxpgGAKIAKQCQh6qE5kF7MLRhqwBliECkAoIeahOZBawm0MnAyKBVEDIQ3Wi5rvEsQx4QoQ8fG+cfGIDXUVycwcAAAD//8OcZyMAAAAGSURBVAMAA3zfUJT33ZAAAAAASUVORK5CYII=" width="64" height="64" alt="寒冰珠"></div>
+      <h3>寒冰珠<code>ice</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">冰晶宮</span>第 4 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 15</dd></dl>
+      <p>往前射出一道寒氣：飛過的水面凍成冰（走得過去，但會滑），打中的妖怪會被凍住一下。</p>
+      <p class="also">也剋：火系妖怪（一打就傷）、鯉魚精（牠那片水凍住就卡在冰裡）、提線木偶（凍住就躲不開）</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADEUlEQVR4AcSUT0hUURTGz0gR/UWUajGVaWBSxqyMMEyiSIg2gbWxTRC0M6qVm4ggiCAX1r5Nqxpo3aJFCe6CBiS0wJmoIJSJIUkEwcnfm87jvvvuu/PeECh83nvPOd93vnvem9cmGf/ODxyp2xg+nq8PdO2vH9vbWc8oJ6kMmA0fT5wQGxNjnTJ2apsM5tcFE1nMNDVAc7Ph4tyCKLbnC8GeW/cV2mX06kGZvJ2PmCHng9eANteGrKbY17evzWNk3390dziRSMI6JBq4cLpQf/rsmnDLrnOXRWHxnUemQSKNCacBbv7objcaMYxMlMRG7/hH+XmpJK86SmE9JkbuXJdmJmIGaM4zt8eNct/J+1L+U4+BHBgalIgJfUQ+EzEDCLmgzV05Ymd6Gr9A2wQ5HyIGkm6f1Lx7Z06ANnCZ4FGQT5pCxACFJhihrzm1PBJWhcuE5lyr14CLQExvbTcnlxWhAdf4edvtJmma21PwPYbQQBrnaZqn0TFrnAb46JhF7JOaa5waH/gmuPKhgbWV1fC7zstHsTl+9oC4guZ2THP2+mbyuR0KzqGBpcVVKb78FgT138MXOd3G1izNY2QjEBr4tFTNVbZ2yL6+njB95Vch3Nsb383fLzSMT8+IoDFXqgX02fllmfnRJvQKAhv/QgMbezEfA2fAFFSQ8/9GxIDrMXADbpLWhNbBgdvMcMQAo/mytiPGQQhBFY8V/Atonlo4hH3jJx8xQECnoERiAEGEaZIE6qihln0axAwwBV4UXhhMmN8EhGngAzXaWLlooYm25nSNGSBBIQSI9u+XBj7AB5iHiwZaaBK34TRAEQSICCCmIOeDWQcXDbSSOIkGIEBEACGFNtCVMeueVetY4aKBVhK8BiAhgJACYRNPbk6JedY6Vrho+NDUAGSEFAiXcx1y49aQXDx7SHo6dwVYqa7LdKXxldNauM2QyoApgvj3ck2m7r2TYrEis59/BzBrsuwzG0D8QHe7jD8YltHRw9LfuycA8VbQkoFNn0ArN03itDSB+Vo192F5i9ggbjdqdv4LAAD//6hLQNcAAAAGSURBVAMARJMqzKD44B4AAAAASUVORK5CYII=" width="64" height="64" alt="照妖鏡"></div>
+      <h3>照妖鏡<code>mirror</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">冰晶宮</span>第 4 座迷宮・魔王房：打倒霜狼後出現寶箱</dd><dt>法力</dt><dd>每次 10</dd></dl>
+      <p>舉起照妖鏡：照出妖怪的障眼法（假的石頭會消失），鬼魂類的妖怪被照到會現出原形、受重傷。</p>
+      <p class="also">也剋：霧鬼（照出來才打得到）、蜃影的分身、幻天魔君第 2 階段的分身</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACnklEQVR4AeyWzUtUURjGn5lZVMzY5NQMTpKbIbII7BMGMoJsUVkZUlQuSrC/oE1QrVpEULgoqEUltBn7UMFhMv8AiRSKglCiFlmMgmT5NajYdPO5dOR4595zvxZuFJ8557z3/fidd2aYNwgff3s2J7RbdVs0rl7TeAao3Vqp3TiXRMfQPM5sXwOvEJ4AWPzKiU1ozf3E+5GxgB8I1wBy8b4v+QBb7wfCFYBZcQJQXiEcAdQf3KbJxaMVEdBmVDJVvuwzUVcd09KVGzQCWskWgEXa7qXR+eIIDlzcpa88W+n1q2NouXsYPQ9iuN24gMs7Z6CCUAKI4tpwP9xK3Lhm7zolhBIAc1N64R8DeXiRgFCtSoDxkVnkHn7Fx3ezvuQZIFwWBFvYPrweOe0QmjsH0Pz0pqVarqZBna/5g+y3MB5/ioCxzMFcZiDKDoiAsqrd6Oi6A8z0CpPpWtxxXLeHj9Yi0zCJRET5BdB9HQE4Ka5nW3wxQiyalP+OAIwZQhubYCWjr93ZGYBN641F5C50n/plfLzs7AxACuHNpWPJ1u65McA1gDGB3/MqwGoHXHegOJ5Rfu74PDTYo/sUevvQkI3pe6sXRwBzrdcgklol8mp3BNDUHQVvIyB4SysJH/ozzg7MEUAhEAKTMSkLCMnJZRv96J/9PKkPrbKfce8IgEHFRMUSBAtQoihXnoVYnP71+5O2P4dKgLXxOKrONiLTfhKcAR89O43ChUtLGitPQUi204/+T65H9bmQA01h+i/vUaJgiUU2/B/Jvr/sghdxjJPTme2VACs+kr3NTwQ4Vlnp+YcE9v2uRngwhbb+uD6CWfkyl+sOMICBVirMaxgaXcD96Sm8mRgNWPnRzlxmUr4FZgGyjUVFcdku7+32/wAAAP//vdRnWQAAAAZJREFUAwDTGzXB3KIBGAAAAABJRU5ErkJggg==" width="64" height="64" alt="長明燈"></div>
+      <h3>長明燈<code>lamp</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">古墓</span>第 5 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 15</dd></dl>
+      <p>帶在身上，黑暗的地方看得比較遠。按 X 高舉放出強光：照亮四周一陣子、驅散擋路的陰氣、點亮附近的燭台，鬼魂類的妖怪被照到會受傷。</p>
+      <p class="also">也剋：天狗（照到就把吞下的光吐出來，這時才打得到）、殭屍將軍、幻天魔君的暗之結界</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACRElEQVR4AcSWO0gDQRCGRwWbIFgIioJWogg2PirFRyGCIIIgCDaWWglaCYKFaCBowEJIJxaClSDaiIWNwSJRkDQGKwXFQAohpBFizL8w53nZ3ezlLon4Z+ZmH/+3e5fL1lON/zwBdA6N5tt7BvJe1uAaYGBsMg/BvHVzkwLzSwQIXCO6hTEGgCm0cLRL0OpxiLo7AjQ8N0gTJ2Gyw7gBMQKwGyey38SyrxYwzUO91LG3Y+2KvV2VGwHwYBhz7lcsCcCrNzHHLgAMO8HPBq510gK4MWcTtxBaAJ5UFu+39gk6G5kiSNbHpFYWAIydk5cL4RrAad41OW2xlAOhBcjmfsRXznKoQKIFyKQzFLt4qIDt35RagI/kY11T9Ir6A43WiNfba4KsgiN5ec+Kylf8mbLnp4Q5REHxoQWQjVmM3ogyIFiiUPjgtkJq/K8FUL0HZEZcq9p7AIap5B5ByI2X7Oio3AHZ6vn+Yo7DlhiCkD1HgXcBealXshIAg526bNig8OeKkLON64jONt21FEC2ekwymzug9baI0Fp6GCWhmac+UeM2FHkXSv0wSQEwgYkAAZn0VfUpAugZGc/3hrZ9eQNi9TBGVD0LRQAY4KdK3Yp/ALj3y5Eg2Z92P2Fkc1kAMMdhM1E488k6eqnpdsEC8GLgZawAqOTqGU61CwKAO9UiCgA+eODhg/BTiuiU17psgQLAfvCACXdEDuGaI+d8zbGcOsYIABwacHhIBYPiEFGNHJ4WABIU3uJ3dYiQX7lqHnhCvwAAAP//qNLyfgAAAAZJREFUAwDoa9NQIFXhUAAAAABJRU5ErkJggg==" width="64" height="64" alt="隱身衣"></div>
+      <h3>隱身衣<code>cloak</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">古墓</span>第 5 座迷宮・魔王房：打倒殭屍將軍後出現寶箱</dd><dt>法力</dt><dd>每次 30</dd></dl>
+      <p>披上之後一段時間妖怪看不見你，從妖怪身邊穿過也不會受傷（飛過來的東西還是會打中，魔王也看得見你）。</p>
+      <p class="also">也用在：從守門石獸面前走過去（牠看不見人就不會噴沙）</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADCUlEQVR4AbSXwWsTURDGJ6kWERJrpWCkSBqwag0KUi8qeCyoIB68CBVBwYsIgnj0JogHoejFP8A/oFAFLwpCT4KgCLYKmoMQwRLaBGOxhpTflElftpu83U1a+PbNzJv5vm/f7haSlph/p06PN10cmzzYHJvINXP5kWZMKm33GnAFEJ5+NCkuzt0flcLVPbL7zIBgAihzxEtHA4gh7grU/63Kwq9SG9A5PD4s+aNDMnFzX8tI1FNJQxAE4tzlrSdndQuBqUsFIX89+11rXBa/VlgU9ACSy48PtZ0KtU7YYsDEudNCpiiIHNmf13Xm+RsZ/pEVcpeQHoA5d59TsUfj9rtxmwFX3JruXrgms+8+WOpdl5Zr2m+n4TPRMsDLUxmr6vP1qkRsiGKiZWD0wN7Q40WLU2CduXdHvwAeD7kBIcB7whdBbHu+VQ3Y0WfPp70nEBT3CZgZHgVfCV+HO6MGrEAzL5Plr77NiYEaMWtSlL4sy2r9f9u4GrDvm52gCWqgU509A+bpszzKqgYqS3+FTwgChiCxmLwX+HjUQLn0O1WfbwhHZAP9MGFc3ADcaKBFblADJGzQQKMNBk0Ec+YMzLDv5hbDCTcaVrO1ZYACDTQyACE14MbkPrj9cMEJd9hcmwEaaGSAQYi4K0DMvhuTA/aoW8wK4IALTvIwbDFAEwMMQgA5tbhgFg64us2GGmCAQQggwgR3yAosps/Niakxwywc5N3Q0QBDEEAEIeQIU+8Geplhtluf7XU1QBNEEEKMCWq2EgPL6aGXGepR4DUACYQQIwDsJGylBuihl5moiGQAMogR2LU4SCoviiIPBiv6z4s6oEc3Y1wiG4ATgXxqTYV3Hr9NSeavDMnJkR3CnhZiXmIZgPvl+3LqxsMVWfv0jFSeXm/KzwUNE11iG0AFE1PTKypOfnEgKycyue35XYBAGD7Wyqm3UpViZmM3qYlEJ7AhKfKnIfK5ZplIEhM9GeAU5hrVTQcJop4MoBc0EfcUejbQq4m+GAgzQS0K+mYAMXscvBfE1HxYBwAA//8axRhHAAAABklEQVQDACeP9/iJda0AAAAAAElFTkSuQmCC" width="64" height="64" alt="芭蕉扇"></div>
+      <h3>芭蕉扇<code>fan</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">流沙古城</span>第 6 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 10</dd></dl>
+      <p>搧出一陣大風：吹得開擋路的沙堆，把妖怪吹退，也吹得散飛過來的東西；鑽在沙裡的妖怪會被吹出來；幽影沼澤的濃霧也吹得散一陣子。</p>
+      <p class="also">也剋：沙蠍女王（吹翻、肚子朝天才打得痛）、雲獸、雷雲崽（一搧就散）</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACSUlEQVR4AcyUTUtUURyH/yODiyyIWSimGIFEVNugTasIiWhdH6BtyzZ+gAhq56aFtIsI3LWICNoEEYWgKIKDC8U3VJTBUXxBvPoc+F3OXJw798zMHRz43f85955znuecuTNd5n0e3ylF/0evReMjRZeHA9cj73EuzVjg2YP+6PO73hrIq/t7lrdELHBYPbLlf6s1Ap3oxAL71VObnjxw6QRYjFjg72qlMD57Vfdd/TrVax8HBu1J343Ij3vYpksswHrFKz1WunvPNk/67ddcj72/WbKhT7dcpa1IhjmtpittgaEvL91jJJTh0ZVYqB0iqQKOnrgcDz9yp5IUSQzL3A0W8FdGQn1OQ+2Q2rTAt9d9RpDw340QOGObEvjxtMxcF74SJAgioSfRlIAjn19Gvt8+v5ohQcOXyCoSLODvHqiCBJGETgMRRWP9Giygydq9+qpI6CeLhJ+LRIIE/N3TTkYSqhLhVIhkENGYIAFNCqndC79t4e2gy5ulHSM/N9YKWiNIgGNPRgtxX20qYAIcKAFMeK4ECWiSKl+B2lSAfgVOnyTB3CMtCbAAeT62YcABqtJm16QenLlNCQDxdw+MAFOlDZgAqpcgAcAEiBYcq+66F0tA1UZgzc8sIDBwIIDJn8p6ARhhUVXaWdJQADARGDgQwCQLJG1MQwEmA6cS4NR2JVWge+ZD3T+Qjgiwcx15u3euDaSewIvyuuUFziSgQXnW1BPIE6y1L5fA1tahTUws2mx5V4K515oTmK9sFyarRVPot2rQaP4ZAAAA//95oUjQAAAABklEQVQDAM1LQisgeetTAAAAAElFTkSuQmCC" width="64" height="64" alt="雷令旗"></div>
+      <h3>雷令旗<code>flag</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">雷音塔</span>第 7 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 15</dd></dl>
+      <p>在面前插下一支令旗，過一下天上就打下一道雷劈在旗子上：打傷旁邊的妖怪，也能讓雷樁充電；附近的雷也會被旗子引過去。一次只能插一支。</p>
+      <p class="also">也剋：石像兵（被雷劈過石殼才裂開）、雷鼓獸（雷打中背上的鼓才發麻）</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACqElEQVR4AdSWT4hNURzHf+9JakqzIELRm6mpsRI2FoYdEs/OXsqOmHqbKSsTPWVlM5GNGiTGEKGpN8a/iFlQlPAaGRkL3hvSDHH1OflN997eOffc293M1Pf8zjn39/t+v+c377x3i5Lz36qu5cHa3pIBc4VNJlcDiIWFytVuad/VZhB/pnm5GUBAxQpjf2Xr5jUyXHmtOiaSYyahITcDIU7Z0leSe/11s9W88VOAmoubyM3A5Jupgp4c8UZzxrQeYePEMmQysGdHOQijvH13wMmCnqKM3p8QYlg4PidX/aQ2gPDQrWsSxqXrV2Xk7iup7qzJ0kddpuW0XUWYK3RPYyoDnPTi8BWZ/f0nAiXr7Fgslf4B6VyyTrciMdwJfZDKwLfmrIw8+Cj1T02tt0Y+E3pq5rbEVAbGHt8pVPsOyLv33yN8aoh9npNHAsJA560MpTIAEeRnTx6SRQsXsJzrRlzcPIwNmAHh7dQGwsV5zOefAa5hHidXDu8OIAz0/nMVISmtbCeIXsGeTdsCYDY9Bi8DcWEVV35MAEwMXBg03wW+JhINqDiiQEVbRUywjxG+kHxMOA2ExSH2QVoTTgMqyJ0HrDUyzwNWA3r6LCJpumA1kEU4S43VwIfpaTn+5GkEp8afmzUxCUOf3wp40TYlP4q/rN6sBr5MNmTw9GgugMvmwGpgY/dqeXm+EsGzc73ii8vH9gs4sW+vdKxYZtMXq4GvjRm5WZswLef+A1hoPVGRtM78L+Bn90z1oBxZv0G1TPRZ1/+/sPATffvwURl/WCuY4haDtQPkpnkDIj8LnAboAm84nIRTgSQRzaGGWjhcNU4DFEIAEYQAARfIAdRQC4cLiQYohghCALkL5ABqqE2ClwFIIASQu0AOoMYH3gaUDHIXNE9jUvwHAAD//3FF3qwAAAAGSURBVAMAqSYfX4xPRUgAAAAASUVORK5CYII=" width="64" height="64" alt="淨瓶"></div>
+      <h3>淨瓶<code>vase</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">毒瘴洞</span>第 8 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 10</dd></dl>
+      <p>往前灑出一道淨水：飛過的毒沼淨化成清水，擋路的毒瘴也化得掉，毒系的妖怪被淋到特別痛。</p>
+      <p class="also">也剋：蟾蜍王（張嘴時灌進喉嚨才打得痛）、泥怪（淋到就不會分裂）、水蛭精（黏在身上時一淋就甩掉）、幻天魔君的毒之結界</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADSklEQVR4AbyWy0tVURTG17UHZPlI0DSLCHtRkYPSJGoQEQ26EDVqVoMmUkLDon+gJtEDsYEGBo2MLHLeNLMIQQoikgoTgqQ0tTDZ8du5jvuce84+x5t24bv7tdb3fWftfR4lsoDf8UPbTSKa6syRHVWmpb7SLIBSMhlQ0bu3WiQJXVcq5OqpGTm3+4dgAmQxkmoAcRU1H/olCYhtbK6Xxr2r5PaZ2cAI8z54Dai4in56PhLi6ut4J9E5DcCIVkPn4tpEA/nD+8y97jZZXtEkK/ZcsOAKEVRAOPhy2prQOWIAa1lMxBpAvLvrLBwBfn8fsEIIKjqH1gjQMa1rhOQ0EwUGKHvX9V3kWvS2XhTEn1y6LwggqHg28i0HdExLDMAILSQ+EyEDiHPg2HMSqzafl5MdNwRxyAGCCmKAjmmJAYjnW7dI2naEDECm4KrHhtuFCkAIOdD1pJYY0DtWnRQSmg8MuFdP+T72PJT3nZdDwQsZfP08Ldwl5PiqEBggMArKqFcfXUsb2ypMNUhu035vqNeANzPL4s9x++DyhS6pAXcbkkwUGGD/Cf6X8pMPsmxDgQESEaddbMTxFhjgxPLgAFme5T6T7p1FHJy0LgoMuIv/oz9vIMOJXQpDgYG4E0vJit2GaPmTzAcG7Imde3xyDpISipn33VmBAYi1CiSoCbcKWT6zuHLgvtTgTkLIQEVpTfB+VxPcOphwP7OiH58IKhAGvFF5F8CDODxxj/XAwLGt28zNfLPcqd8gw/0N9t1Psr5SqQj9R+21oY9PhBFUIAwQxThtkjhr1sDRdevNtbUr5dWDAel5OyMvqo0c3Hk6MEGgCzXzuO+E/UpGUCFzP8zT9Ymzbg18mTJWeGhCpG92nHmL1a/nKwEhsAtzf1FRpokB9NPEiSlpLKsz+WXlVhjx2toyYSuoBobUBGQkQO5C91nniCEWxO056y5KBidGcwjT1pTmRLcC8afytxqcCcggjQKy6ByxgFubdR/sFiBO0OQvI29GZwRxTDGnmB5fZe8QiNOAMNBcX2sNEHCgss60lZUH4pianJXQGNIsgC8rrIE4cT0bWYmKjbMG9EpdEirANgD67tpi9q0BBBAC9FWAPtBxMW1azh8AAAD//z+dIPUAAAAGSURBVAMAwMbhB4wMOJQAAAAASUVORK5CYII=" width="64" height="64" alt="乾坤圈"></div>
+      <h3>乾坤圈<code>ring</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">機關樓</span>第 9 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
+      <p>把乾坤圈往前丟出去，飛一段路會自己飛回來：打得到遠處的妖怪和機關開關，能卡住刀輪閘和機關做的妖怪，回來時還會把東西勾回來。</p>
+      <p class="also">也剋：木甲將軍（卡住胸口的齒輪）、提線木偶（打斷絲線就癱在地上）、幻天魔君第 3 階段的黑氣</p>
+    </article>
+    </div>
+    <h3 class="group" id="i-treasure">寶物<small>帶在身上就有效果，列在暫停選單的「寶物」</small></h3>
+    <div class="grid">
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAqCAYAAADbCvnoAAADDElEQVR4AdTXPWsUURTG8etbJaKNhYr4ghgQTGNlHVDEbyGIgl9CBGsrizR+A7ESyWcIpNAgChaihBSpQtAImqz5zXLCzWRmcmc2Kyj8c++c85zzPFk3sHs0Nfy7c/XaaFrMnT0/un3m3Gj21LlRg3XaF0iQF3OzaVo8v3AmPT55Ot07djo1hdoTKMJsLH5K0yJelRsnU2Oo3UB5mBia1jlzdmzbFKrqNIW59vphuvx0eyqZ7L77cry6HqoKNG7t/fnnw3xaWVxJhnHl1a00KX7BE/e/p9i913H81Bro+M1H6dKDZ2PVzs/Rt8U0KX7BnVVpYf5L+v32ous+WgPtU/6jwqEEWniSUjBp7kMJNGmIfL410Nb6UvXm8wZEPhT3plelqRb6krM10EHDjHNN/BlHrd6P+kHnoEC5mSBg5IQ7cp3nEnoFYoBYnJtHzZnX6aFeQnGg+tLctMmo3q/PN82oFQciBiO4HwQdDtLl/eJAFiMfLr2bQ4m+OFC+zMtfSj5Xch8UqGTxUM2gQF7+UvoGGxSor0kffe9Ape+d0PUJQ9s7kKFp0jtQ03snAkYvf4576dk7UOniobr/J5DPz/EZeOhvO2Su9RXyQXx5abP65jFkcduMnW099dZAM6vXE5aXNqtQk7xaZiGMnWDeRGugEBu2CJZGvevM/9rMmIVdXXN6VaCtjZ/Vd/nPa83fVC2CpQxguAsamDGLLn30qkBrv0bpzdft9PFHSkIhBPlpKQMwQ953VwMNzKi3wTPvVYHeb6weebe1nkCArlBMmIF5/Be5q4EGuVnc7QYfnpBBvwrkogBNEBuCfh1mYC4I3NVQ13u2C3aDD0/oYzeQB2iC2BAsgX4d5oLAvd73bBZ2wW7w0c/ZFyiaxIZgCSxFaOIUBPGcn/RmYRfsRq6Le2sgAkOwBJaCiX4XNKA3C7vQNdcZKAYtgaVgwgyhiVMNNKA3i9B0nUWBYoGlYMIMzHPUQAP6mC85ewWKhUyYgXmOGmgQM6XnoECWMwPzHDXQDGFwoDBjnhP1oedfAAAA//8QIbejAAAABklEQVQDADv0EYJz6g7eAAAAAElFTkSuQmCC" width="72" height="84" alt="土地公令牌"></div>
+      <h3>土地公令牌<code>token</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">竹林地窖</span>打倒青竹妖後，魔王房出現的寶箱</dd></dl>
+      <p>拿給雲來鎮南邊的石獅看，石獅就會讓出往赤沙河的路。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACWklEQVR4AdSWvytFYRjHn2tBKQulJIPhRspAmRBlNfKXKBsWlImJ1SSj/8BoVEp3kEFKbKJ7Fa4+V8/be59z3ve8p65EfXveH99f5xxFl/zxz/8rML+03LSYXlhsVucWmyOzC82yLzT5DWjoxsmBWKwd78rM4Y4Mbm0LJUBqkcICNvj69UUsCJvqrcj4ULfMH+2VKhItQLg+rYYSFgIlgC0S4nMeLKDhBE/0D8rq8FgLiIpACTgU0c/CPg+5Bfxwgn2h3ft3/jq1RKZAXvho34A0+nqdfydLZAq4FG9Rkzfpea17J51bthXwn96PiIWvV2d9amZd9CnaClj12cOtPWrtOScY7NcuhckFE7BOhSsQenrCfDN+HwghGHDnT9bcc66IvQVXQMl5kxKAcAJAHk/PuLcl9M7OpAJWlLJPLfFrBVJKwulIgdTXTaBF6QJlwvgMNtDuXYG3z4/WXzlL8PcYAkr44Mzn6RqOrkPTFXhqfMnpXcPxVqqTbm0XBPqw92X2rsD95UWlsrfttOe1a4mVcMTAAi0lub6q//yjdPP4Ls9bm0IW58AVYGPfAiU4x4yZCviqLdK0FaCZ/xZUjBmmug9N5cBXTuzp4bQV4EDfggo5A2qqIXlTOfBTkSnAW+A78b1sCUw1JDThKFSPF554653OTAEuICJAiAngvAxUgwdeeObpcwtARIAQA4Ah4C4GOAANwAOvkCZYAAFCDABmAPMY4AA0AA+8QogWQIQBwAxgHgMcgAbgEUNhARVjBjCPAQ5QXdFMLqBGmMegvNRZukCqsfKK5jcAAAD//52jaLwAAAAGSURBVAMAvZXmUMHtgqwAAAAASUVORK5CYII=" width="64" height="64" alt="定風珠"></div>
+      <h3>定風珠<code>windpearl</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">流沙古城</span>打倒沙蠍女王後，魔王房出現的寶箱</dd></dl>
+      <p>帶在身上，再大的狂風也吹不動你：走得上鳴雷山的山口，守門石獸噴出來的狂沙也吹不動你。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE8ElEQVR4AcSWTWhcVRTHzyRBjTGd2iBJm1qJVBNNaxHTJkhVBLVCapPsXFTH0ogIFurGhV3abhSlGLTQxNSoC8VixlKl8YPgJ0YjTjFFBUHUxAiaaScRamnC6/udybm5b+ZNPlYd5j/v3nPuPed/Pu59UyaX+bNiAh3bW4KO2xqCjnXJ4O7qZFDIP05WuMafr4gAzt85/Kgcf6JRjt+ak2fKc4LDznubA3SMTcbYd1RqvGwCOMB5+ciHztaOFlESg8fuF3QfDT8nyD5tXSDnFpcYlCTgp5kI029tL2FCpHP3l6pTcl0P6hgilg0VlPiJJYBzP83Z0XHp3PW+qAPPUGZbtfzdWuFJVj4sIqCp7n/aWbJIZpNXSPbO2gW8kJLrt9XLzic3ytGeZjk3/qpkJr6SgROfuL02KNWw6IsIIHTw0tn/cpsEv484/PHue/LntxMKxrZnyx2VMlBeIUOjIn23N8tnP+6JNGxhc0YIoHx8bLQo1dkwWpzjxJye/v68+ECOHkCC0gQXK+XCvzeKhIGQybjmjBD4fCaX6N3QgA2RwVOKQufmtG/sGvFh8vxmEUg8VJUpCsb09owQ0G4/0SFDB05pCs050QGcmNNvJs4lDDXrKrUX6AfWmHFIxPWE6Xk6AjQfKaPbj2xulK3DKa03jlmIYZybU2RxYA1raVD0S5FQAjjnIgEcv/SVv7BXG4wBBjGMc+aGLdVrA2BznmRjMHsdwwhoSvD8XFIotSmVgE30nFN7ExQ827euDQw43lm+SsBrB5KRlVN/nZeTR36NyA5WrZbeq5OypmV9RF5W1Plhx7LCup7oiSj9Sp3gyDBwSw3LFD2P5d9Jew/l5IPvJrU32GNlYNEXz7bpceTapteQgTLS4TofSYipp5pc+sNp0Xd4XyA/TV6Ug2d/djpIjC9MRa5aJYkbWlXv98Fs92Hp/uGMvsRQagnO/pbVzrejV5g+Ukp0YMcjORmbEcXbG5qwEQEligiWmCgBssCtVdG3X49f3cisXrP+XlILTs9MJk7OTasKIjoIf/a9npChN5NaJiXx/7SeolClF1Zq133ChcScS8leVEoAYXr4TKJrz8fSu6lFOIZ++ro3/Sdt9avzhQ4X+yTCqWRuyhNiDKxPGDvQ3CAU+KfBEQjlwj3AUUw/3ODYI4/D+iYRogboKQ9gHAecGny9I2B3gR7FcIXfBzSRnwVSTJThMvelPGDvi4FrPrvEWMQxpMzcA4CyI3cEmPhIzc1q7UxWSMLkRI3j9rsaA2BvTXPOMaan6m6ul8HwnxP3gDnHxgKB6an8i2O+Tih9EpxpSPSk5qRrzT+oHcxxnHNs0HQcvXs2HxN6zW0MB46AHUXqpMcxVDLmCiYKIoIE4KUTqvXbf/QBMcdcXqxDwZ5SnY/e4AiQFmoDcAzaM/ultmGj7D70kpYD4z4wglP+kJgcmToPS8jYDwbb+FH5/I8jwBwlYCHgzyangsYkGgz7MKe+jPEbX1cJAZhzbJdChIAtggQQ64t5BfUEdeFFZaXBIeSQA3QsJwBIGJirTZQeYgmY3vpCI/GaE31tzbWijrnhEHjgfyDdjlNDnHO2LEqATRiwKNjAmN5YjJx1O/sN7I3DogTYgAFIAJzz5Mo2OTIf6NGxdzlYkgBGMAjMuJ1lkyE3IGPPcrEsAmYszjgyH7bWnks9LwEAAP//A3EghwAAAAZJREFUAwDhWVRuzxGMAwAAAABJRU5ErkJggg==" width="64" height="64" alt="風火輪"></div>
+      <h3>風火輪<code>wheel</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">雷音塔</span>打倒雷鼓獸後，魔王房出現的寶箱</dd><dt>用法</dt><dd>按 C（不用裝備，不佔 X 的道具框）</dd></dl>
+      <p>踩著風火輪往前猛衝一段（不耗法力，衝完有一下下冷卻）：衝的時候碰到妖怪不會受傷，還會把妖怪撞開；熔岩、流沙、寬寬的毒沼都衝得過去（衝不過牆和水）。照原作，衝刺的寶物放在「寶物」裡，不算主道具。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACSUlEQVR4AdSVv0pkMRTGzy675TbDwjbCFDsruIWIFgqiYidoo41goYg+gI0P4HuIoD6AWij2NpY2/ldEsJRBEGRAYfR38VxyM0luooIofGZycs73/ZIR/C6f/PP1APrbh5q2etr6mx1/upvVSkcz9UGjX0BDF8aWxNZk56L0VqekrTIgQKBYkFIAO/jq5E5sEfb/d03+VdpluDaXBBIEIFxvq6GE+QQEskF8/dS9ABoeE4yRKSDYA6JfC3uXnABm+MB4VWy5jOxaLEQLgBmupn3zXfoxaY2BaAFwJewvH7jKH1IrALhu/96UslcoAKSEza43RDW4sin3azOZUjzozQF8t9/buBZTtYnTLPjycVdUGI0+jbNkEMBkm9dfoVfIAV57oxaCoxojmpIAeHIN//tzRFSao6/A3n4Fai4lAbgM3luLBuAPTW8fCk19hWiA7R8bhVxgVIWDxE0O0Hh4yv7L+eZ/Ta/6jgp1EzRmJge4fajL1tlOwczemOb22Vv3OcB1/fhbo3EY9NEb+UDMuvZieHR7wSLn9TO5qe8JWVnh5VcO8PJZUl6BMFt4pKoAAFnMK5i3swM5Q1oP3Z6eAgAFfQUdpOYSIS65ekO1FgBege+J76sMImTMmc7jhSfe1E21AHBIIwMMYoKop0hn8MALT9e8E4BGBhjEAGGIOAuJHsQMwgMv34wXgAEGMUCYIcxDogcxg/DAy6cgAEMYIMwQ5iHRg5hBeIRUCqDDmCHMQ6IH6VzZGg2gRpiHpH2xazJArLH2la3PAAAA//9V8HdxAAAABklEQVQDAIX64FDho3l5AAAAAElFTkSuQmCC" width="64" height="64" alt="避毒珠"></div>
+      <h3>避毒珠<code>poisonpearl</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">毒瘴洞</span>打倒蟾蜍王後，魔王房出現的寶箱</dd></dl>
+      <p>帶在身上，毒沼、毒水都傷不了你，泡在毒沼裡也照樣走得動（走得過千機城外面的毒水溝）。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACC0lEQVR4AeyUvUrEQBSFr+m0sRQLQRCUfQDtBO0Uhdha+xhiYaGvYKOWtq6FPoS2wlaCYCGCjbVI9AuccB1nYpJdEGEXDvfm3J9zJju7mf3xZ2xg/AbGb+B/v4Gdzbzw2FjLi/WVvGjz19LpDUj08qZvHienfTs86BsmQBMjrQyEwqHA/ILZ6rbZ+UVzI7UGJKio04bC4XPMSNij56iBULCpsJa2iT8MIN5F8OWqF9Wd+6J1L2IN3wxIPNaY4hAGM/nAiCDVG+MrA13FWYq4IjkmAHcB3r+F8NdRGaCxCxAM5+AAPCYAJvyvgxoY2gAnZZEiOQifMQGPEX8nhjKgUyKmHJE2GMoAQggDciFlKPYWKgPvr7flLX580Jp0RCBdbVZZ/OjZVHFrlYHru+eJvaM3m7zvGSZAahUnlgkflVOPzWrn08Bs93jJ0KwMMAAhE96IBukRJOKjcnpiM/BApycvDWwtzxYAQia8EZmh3gSIa4ZcgAPsRoddGcJn+9MGyAEFGmgUGGQRtRSoA3qZI3rAAXZrR8YDJMCE4I2oh2UIAC1QFEcPuzRDLsABzRDLrwASqJEYMwKPAEDQAw7Qwy6WEz3gQpRfAacFvsgiwALx5HAAMQ84QI/6m8RMJ43F2AIEAGIecCA2U8dlfkmY1y2k5lEnUlcrL6Ff5PO6wVHVyks4qmWxPb9xnwAAAP//k0oroQAAAAZJREFUAwAoKMVQOFyJGAAAAABJRU5ErkJggg==" width="64" height="64" alt="筋斗雲"></div>
+      <h3>筋斗雲<code>jindou</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">機關樓</span>打倒木甲將軍後，魔王房出現的寶箱</dd></dl>
+      <p>站上雲來鎮北邊的登雲台，一個翻身就駕雲飛上雲海天路，通往天外雲宮。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACGUlEQVR4AeSWvUtCURjGX1scwhoaIrCCGiKCaAgxiQaNBoMo2hoKWoLoL5AgKOjLJRGCBrdyLhqCoByKPiAiQnLJIbCkQQhCSKOM56TX40nTc++Rhi4897z345zfc85938OtoT8+/ocBZ1dzpq+1KYPFHrR1shYxVPUVAHxx0kozdgsBvjo/wFrAoaoaAHB9xQ0OE+BW2xqZLW3sGqeqGRjq7834N2fpLXILDtOCL8Za/lQVA4D7NqYocRRkrPvrBG1dvLJYPCk3UAp+/hA3iXBcKzUgC1dqQA9cmQG9cGUGPtNJSj6FMR7lEq7UN2cvcSfDOYBaR32j3ADnxq4oNGQAS5+r9QbXBAOi3CqdPTroNgA4X+uXXj+rdRm4bgMiHEsvO3PAIekVUAmXNqAaLmWgGBwDGFVFn0CEI+ODj3W6kk40XJEBcaOZHl+mw9Mrk2zGi3BclzUgbjR6s324p7vgVwxw6FcDWPrcRoOX9QrwwNwIBT5iFG2xk+ckSs7a73/EkgYA5zcaI7VO2SN6lspG+aaogWLwfBe5CDP13KWJtvep3WHWOi+917NV+GFAhBvN+ONk3OR1dVBj6IbJkYoQhHt4VmBAhGPZVWa8Nn0u0AwUg+vNeG58Fu4e7JnG3KPEC/fwUDMg1roqOCAQgLxwD9IMJJ9fKLwTkv6jwSBGpBnAroZZQ4iNDCrTVzOATgBDiFWp3DhfAAAA//+q07eEAAAABklEQVQDAP/nfVA1MP31AAAAAElFTkSuQmCC" width="64" height="64" alt="竹釣竿"></div>
+      <h3>竹釣竿<code>rod</code></h3>
+      <dl><dt>怎麼拿</dt><dd><span class="tag">雲來鎮</span>池塘邊的老漁翁送的（跟他說話）</dd></dl>
+      <p>面向水邊按 F 拋竿釣魚。釣到的魚可以賣給老漁翁換錢。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB50lEQVR4AeyWv0sCYRjHH6OhIEsCh3JxCIq2oCSMpqZwyf6D9sa2aOwvqC0yaIiiqKHoT4iQoK0pSAhbWhQDg6SLzwvGnafnPfdKNCh89bx7vj/e5z14nwHp0Se3MOGsTI87mcmEo5HsSQDMD7fHZDf/JRuzH6IJYR0gtzzjFA5W5Wr/WR4f6mbxmhBWAWj5zlJZLreO5ehpxODidVTm5odDd8IqQK32/btqlp5MDfOjglWA4lslxspxvL5dl+Z7wFZwn+c8C4JVAIQxuakmxSndSem+bDoS1hy+dQBEZGhMYumsudTsP4SeBIgNxmUwkUFPjZ4EULu6CP0A/Q78zw5oTjPXCx3p0tcBzDWnWSRXF8kXwPXsTy59AeLxAdVxapvSF8BWUMv3BGC6OTlbMxqaQ8Vp1KRRKRqe9ssTQD6r5ljVitjUewK8l+tmtrMR1HI9AZrDRXoxZXTCbAPbVtjLysvpueFopiEIngDcaO2COwRmrcCcaQhuFPgC0AVGKlaCIN3Ib04JMx9mrcCcUYxaOHDR4H8Y+AJAQgAhBJviGLVD8zm1cOCiERZtA0BGCEGEMekEaqmhFg7/NegYABEEEcYgCNRQC0eLwACIIYxBEKihNgq6BkAUgyBQExWhAkQVh9cNPwAAAP//ShOt4gAAAAZJREFUAwBp/zZQrKMniwAAAABJRU5ErkJggg==" width="64" height="64" alt="金魚鉤"></div>
+      <h3>金魚鉤<code>goldHook</code></h3>
+      <dl><dt>怎麼拿</dt><dd>釣魚圖鑑的 8 種魚全部釣到後，老漁翁送的</dd></dl>
+      <p>裝上之後魚比較好上鉤：稀有魚的機會變成 1.8 倍，可以拉竿的時間變成 1.5 倍，線也比較不容易斷。</p>
+    </article>
+    </div>
+    <h3 class="group" id="i-dungeon">迷宮裡用的<small>每座迷宮各自一套，帶不出那座迷宮</small></h3>
+    <div class="grid">
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAgCAYAAAASYli2AAACCklEQVR4AcyWvy8EQRTH30kUEkIkChQUEqIiQUSiECUN/4CIQqNQUKn9BRQUCJVEQuFodSJIdBoSFDQSISRHnKz7TLy92buZvb2rXPLdnXn73mffvvl1VeL5jY/0B6qx4a7AqL85GO1sDAZaGgJPmDiBgLa3ZkS1uTIkaGOpXpYnvmW6+0N80CKgwuwM7nb3BKmtt6/GC40AXbDs67lcXWaM7s8epX2w1XB90AjQeOYujW2zuavIzdqi7C/syNZ1rRFgoOah5xIC7exeHtYNDACw86fXFKKNLS7LEBhk34XPIytEIABAmgzt9FeHpNqH1FR0D4FFTyo05IGfbxLcn1aIyYeFwOfHjBys3kpcfZjczMe4F4dAU5+3JvMqF9SG6Ui76hwCIWmWBABFE3Mdcng8aVZKXGbEowiQLBlZ3gwUBwQI0VY7PvgSg10VAWLEAUcC6NsqBcO3CIgRaPqvngrBnkROIIFaz8JMC/v42vICyZJPP/rpleqeeSFTYNgQz8Xx8wLx9QX57MTEAnEoV/8DOBZztiTO0F41cWdLYqDWkrOFEdd+4b1sIFNHVQijnxhIVmxvzEF2baPcaqqrq4ocqYmBdg3ZE5GrlomBfA5i11GRNTZbZQOBqGyQthMDFaIDYt8Vxj0xUAEMiku6vksC0ycXqanpDfPPARCBLpEdKgnECahC6MfpFwAA//+igFkkAAAABklEQVQDADGQgVBKFbSkAAAAAElFTkSuQmCC" width="40" height="64" alt="小鑰匙"></div>
+      <h3>小鑰匙<code>key</code></h3>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 2 把，放在寶箱裡；有的寶箱要清房或解開機關才會出現。竹林地窖、河底水府各有 1 把藏在藍罐子裡</dd><dt>用法</dt><dd>走到上了鎖的門前就會自動打開，用掉一把</dd></dl>
+      <p>只能在拿到的那座迷宮裡用。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAsCAYAAAB2d9g5AAADf0lEQVR4AayXT0hVQRSHj0ELIagkwxLKSlFaSEKWPAiSkJDa2CKCoJCCXIi0KAhatKqNmyihgsyKoCgoqJdRG6lARANdBaGkggYl+YcMDbUb34VzmzfOve+9yxV+ztxzzpxvztyZee+tkRz+jtbXeujIgSpvlWq3eIcqi7x9Wzd4OaSSrEBAD7rOCLp3MyW2Oi+vl6tNS9K8e15ygYYCASFAOnNvrFdsqa9mb2EAjQI7gQoyYZqYdqxvkiZQWV2pIKA3Tq0E4CDA6DiBht/ZJbnTkYNxFVCrK9p+zh8+fPui3/KPylzCZ4pKw95pBlBhDJ4ev0MjFS3tfrs82y+DnxacYhIEUTmiHwbNABJoCxBVPr/wUF7+rJbGk9fk4KYG2TZSLhMD5dL1eZ0/CYXa4+3nAGhWp0HARp888xMCu9V2Qhbe9qhbUhtFGn6XBFB1RFUZAL3lXwJgaei6IKpywaouXZGqx92ys26Hn1+h6T/lUlCW8m1R/wJgVJD6Cg/Xy/jgBxm/3y701Z5PmxfQXE6znzhwZXomeHeAUD4QM/Z/hYtz/rVlOrX/fXpRHr0Zla99o2qK3QbAqckFedExEiQyd1rL/ilJ/52T3hnxoYARwdiGqsW/1LlnsUUpAPZ/my1IzxVnxIZBgahcMD2TXBScU3Jr4gCIQavUAdiAoqbWcnn3sVHa3qcyxMdVLpWRC2UAmQkzYmY4kQknsUvEIWIRfXKQi5w8qzKAGAnQpWUw1WHPR2EwcqwCYtSlZSBQbLbC7IyxY81nJ5AqWQ4UlsCsHDgiljGIHCZI+04gTgag1ys1snbP+UjxEYaO3+2QzZUVwjhyuBQK1GBvfiK4zLnQudhtYUdPz7bKjy/DOtTZZgWa75Mlc2XBjlw+25YVyPLwTpAuL0l4Z4jbCZ+KePxhygpkIEkQ/TDhR2F+tecE1OAk2sSAwU+ALF/9YwM5h4g79lX3Mf/Tgns121f/2EBzec37lY1k+ux+IkAgKhtgPycC5AzaskH6HBuoFdnnUM8jreuYxAbqjLUt3lUiGSotFNcP1dhAdiiydyk7FYXt1thArYzW3KXaZ8nx2YoC2rGJPCcCpBpbYbNLBGgfCfPZBscGakVRx4KjgczjEQsIzJ45ScNkxsYCRi2ZmdzVzwuY7hkoON3c6f/iZalUVOZK7rLlBSQBUACmsOeqfwAAAP//6osAlgAAAAZJREFUAwBfyMR320dFtwAAAABJRU5ErkJggg==" width="56" height="88" alt="大鑰匙"></div>
+      <h3>大鑰匙<code>bigkey</code></h3>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 把，放在「大鑰匙房」的寶箱裡（通常要解開這座迷宮最難的機關）</dd><dt>用法</dt><dd>打開迷宮深處通往魔王房的大門，不會用掉</dd></dl>
+      <p>只能在拿到的那座迷宮裡用。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAcCAYAAAAAwr0iAAACgElEQVR4AbSVPWgUURSF7y7ExkZCCglpRBFN4Q8hYKdCsIl2glYWYiUWYqOVhSAEJKKFomAhQRYtLWKRFIopLKIkRokS1FiISAhLBAPRVdd8Q87w8ua9mV2ZLJy9955737nn7c6yVVt79fdsbYK1csMCO4AWJAYgTu3dbIBczbIj2uwA5OhXB/p2Ne8MD1rv/k5q27epYb2dXc2kKPEttif5BNgzO1UnpDg2cKgpHD14IM3FtRM5L2F/T2pAA8QX7x/bg9rVFPfvnktzl28153zt2kmkMwgaaNTnzQWn3NrPf74dXzfv9/9+/YBEEEEDwckcstq9I6dr1vw4F+3nGrh+5bb5kJLPU8d6N59+VisTcw0wfeHyWROoXYgnujw5nEAdQ6EB/yA3BT5PDQ/IfcS+hkIDCAqIurcSTyzqVbbvZCSDXANa5kYpiKNWrqddteL5M0cYCyLXQPBEDln0awgdbduAbhkS+x+ubQNFt2zXYNCARHi4fOiW4qndHIOLo6/MRX3qO2NBBA0gomk9SERxMggnqKc4MfTMVh6Nm6J4PwYN+ENuzW1v3BtzqTSnByD6tzVscr7DiNQxRA3olggKiLg3Fk/0e9RFy5mJGuBr0DI3cgjw23Z5cnjQNdhnPSOXUnQPHYcOImogOO2QGHTKTKpPMNPwiFwDrYp4mklZZDAZWn0LGmAxWO0bMYY/E09y+zqHTgxBA/xztQJEW5nTDPM+qr+Xf9jSm5l1/OGLY3b61stScWL4eWYPS6sLCyv2sPbJZt4tJYAEo9NzlTIR21OdrS9Wpn912J7dWxKQw2GiTKCJtr8neQYmv3yrjLxeNkBe5mJXC212AHJ6/wAAAP//Xyv2vgAAAAZJREFUAwDKFXP3krRJHQAAAABJRU5ErkJggg==" width="64" height="56" alt="地圖"></div>
+      <h3>地圖<code>dmap</code></h3>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 張，在中央大廳右上角的寶箱裡</dd></dl>
+      <p>暫停選單的「地圖」會畫出整座迷宮的房間和通道，還沒去過的房間用暗色顯示。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAACwElEQVR4AZSVMWgUQRSGXxYkgkgQlHBpQgyRHJhGDBGUNEYl4IF1qgMtbCQRrRQUBYuQJnKNFuJVaRUlhQgiKcTCTkPUQCQWHhIsDjnJVSvfkDfMzs3sbg6+m3lv/vf+vLnLXiIlXzOT1dTn/MRwem50KD09NJiWbCOFhmqydGdafB5dHZFbM0dkbrxfMIUi46ihb9Td/iY+NK9Uj8nI2GG5WztayjhoiJlOoyY0j4Ep+MYhfY/hxbOn0kbjmhysnDAMnKkJhIr9HKbkMNZrJnbJGDLZ4u1J99zup+bfidLa2BE4WW/K2KV7BhUWmVpDzLhGrlCLWcenbgp02j9FubC4KsB5f+U4izHFnCDP1Boi9HGNODs0MMzSg5pyoKbsQxjD0HRq9qVZN3WYddrbZv909LKAOC9MN988NBlMY1MaQ6Ny3tofX9uIz8k1sweBDUaBdCaVhKbjy8HnhbKsGVqmZAXMQ1MGJ6RA4Rox1bi18ky3PddqD3I2hYbUYsoKneYLmVubNRDvl6Dhy+sT0T6Dz2dl48GyOcfYbAJva8s3AlkpfniHqqr3F0LpUrnghFeefI4Wzy8dsGe1+ne79zfTCw0/ZeIk3f1nfgVMtPem39C9MLNsra8LRpA5KBkk7T+78uHVVkbebWVj9/D928c2dPc2WbBJPv363be605eR6RMjkywRuH8oPXjAU/Zj86+sfO0KXuYzjE1JA320UVgEJkUaY4hzbEqeGBi7jbhKcHNo0JLDODQdZ8aQjU6pQnIUsgIN80ADbg2xjzVkSu6Z+/ZN/Sb8U4PbDA2Q03p60ZPe5MEaEnCAACFFQB5opvBQBo1Z0YDW0INe9CSvZAxJIkBIAdAAOMsDDVAD9KCXX9NjiAAhBUAx0CwPNEAN0INePkFDRBQAxUCzPNAANUCPEFFDFVMMNMsDDWhdbP0PAAD//0gaYVAAAAAGSURBVAMA8swddzO1UuUAAAAASUVORK5CYII=" width="56" height="56" alt="羅盤"></div>
+      <h3>羅盤<code>compass</code></h3>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 個，在東廂右下角的寶箱裡（要先開大廳東邊的鎖門）</dd></dl>
+      <p>地圖上會標出魔王房，還有還沒打開的寶箱藏在哪個房間（金色的 ◆）。</p>
+    </article>
+    </div>
+    <h3 class="group" id="i-consume">回復和消耗品</h3>
+    <div class="grid">
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAYAAAA2Lt7lAAACbUlEQVR4AayUvWtTURjGnyi1pa0xIpg2gaIFi6hDbUrFQEXsULGDburSxUHooC4F/wC3Im6iomAFh9BFB1EHcaggiuKiCApFFD9aCKakkdpao89L39uTnJP7kTTwO1/v+z7Pubn3nA1o4HdgR2c5qDy0wZHenWVCUeVMdjM49jMJZUDhS2O7QChK9pUXceVhHi8+fY81bOASeBtrwfufeV9x1gU+wbFMpub/PJjoqBmjOPE1oPiN8VHcuXgByY8pYSidxaGZTZjs2Ibx1nYEmdQ0UPHfr9+AcDdK02C/DHu6WgJNnAamePfQUTRn9guiutqENXEarGpIN/PkkfT1NoEG9QprXSgDvgOiRVF6p8Hf4oL1YqOImrlOg9LcPN7dfWbm1T12GsR7U7jWucX6ckyX5elXMv3weRETvxYQ39Mq8+rGMhg53Fe+ffM0JnOn0Ny/hPjZvR5tJ+agJC53gQxM9WDqQR9uTezGSLbbOtmWAZYKWJl96qT08jn8WCnOVz8AKgx4wK6fO4/Sve1CsjiKP1+GBa61DRwEwbfjMFnOpUHG8lutq8MzoDjvHf0ceXoxfBLpRFJ2xbns/r+5LBhNk8/V4RkY+TIUo8c5fC3Mrs2589R9mYdtahpQQK8JMeMCoQn7kPgaUKNCnAsRCTSIqGelewbreT2YLp6BXg96Qs2kRsaewXThR4xHnkc/qqBuirXUoJZqeAZcYOBq+0YOoUUy8Wk0zyXOsgoDLuhfxQIWE6670BhzXXGuWQZ8Cj4mYSGhkAvGCHMJaylqYhkwyETCIkIRF4wR5hLWVuM00CQWEYq4YIxovqv/BwAA//+8u5RlAAAABklEQVQDACMNeaQje12jAAAAAElFTkSuQmCC" width="48" height="60" alt="葫蘆瓶"></div>
+      <h3>葫蘆瓶<code>gourds</code></h3>
+      <dl><dt>怎麼拿</dt><dd>開局沒有，最多 4 個，全部在冒險中拿到：①<span class="tag">赤沙河</span>西邊小島的寶箱（站在北岸用伸縮棍打島上的開關，架起橋才過得去；約第 2 座迷宮之後）②～④ 懸賞告示牌：<span class="tag">寒霜嶺</span>雪狼崽、<span class="tag">蜃氣沙漠</span>沙蠍、<span class="tag">幽影沼澤</span>泥怪（約第 4、6、8 座迷宮）</dd><dt>用法</dt><dd>V 喝紅色、B 喝綠色</dd></dl>
+      <p>照原作的葫蘆瓶：拿到時裝滿紅色泉水；喝完變成空瓶，到雜貨鋪買泉水裝回去。狀態列銀兩左邊的小葫蘆看得出每一瓶是紅、綠還是空的；喝下時中間的道具框會閃一下那瓶葫蘆。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAYAAAA2Lt7lAAACbUlEQVR4AayUvWtTURjGnyi1pa0xIpg2gaIFi6hDbUrFQEXsULGDburSxUHooC4F/wC3Im6iomAFh9BFB1EHcaggiuKiCApFFD9aCKakkdpao89L39uTnJP7kTTwO1/v+z7Pubn3nA1o4HdgR2c5qDy0wZHenWVCUeVMdjM49jMJZUDhS2O7QChK9pUXceVhHi8+fY81bOASeBtrwfufeV9x1gU+wbFMpub/PJjoqBmjOPE1oPiN8VHcuXgByY8pYSidxaGZTZjs2Ibx1nYEmdQ0UPHfr9+AcDdK02C/DHu6WgJNnAamePfQUTRn9guiutqENXEarGpIN/PkkfT1NoEG9QprXSgDvgOiRVF6p8Hf4oL1YqOImrlOg9LcPN7dfWbm1T12GsR7U7jWucX6ckyX5elXMv3weRETvxYQ39Mq8+rGMhg53Fe+ffM0JnOn0Ny/hPjZvR5tJ+agJC53gQxM9WDqQR9uTezGSLbbOtmWAZYKWJl96qT08jn8WCnOVz8AKgx4wK6fO4/Sve1CsjiKP1+GBa61DRwEwbfjMFnOpUHG8lutq8MzoDjvHf0ceXoxfBLpRFJ2xbns/r+5LBhNk8/V4RkY+TIUo8c5fC3Mrs2589R9mYdtahpQQK8JMeMCoQn7kPgaUKNCnAsRCTSIqGelewbreT2YLp6BXg96Qs2kRsaewXThR4xHnkc/qqBuirXUoJZqeAZcYOBq+0YOoUUy8Wk0zyXOsgoDLuhfxQIWE6670BhzXXGuWQZ8Cj4mYSGhkAvGCHMJaylqYhkwyETCIkIRF4wR5hLWVuM00CQWEYq4YIxovqv/BwAA//+8u5RlAAAABklEQVQDACMNeaQje12jAAAAAElFTkSuQmCC" width="48" height="60" alt="紅色泉水"></div>
+      <h3>紅色泉水<code>red</code></h3>
+      <dl><dt>怎麼拿</dt><dd>雲來鎮雜貨鋪 80 兩，裝進一個空的葫蘆瓶（沒有空瓶就買不了）</dd><dt>用法</dt><dd>按 V 喝下去</dd></dl>
+      <p>體力一口氣全部補滿（體力已經全滿時喝不下）。一喝就滿、數量又少，要自己決定什麼時候喝：紅燈籠只在血最多少 1 顆心時亮，太早喝浪費，太晚喝又怕撐不住。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAYAAAA2Lt7lAAACbElEQVR4AayUSWhTURSGT6yIoUTFgBKKVINDMVKfFQytOKALFxVdSEURN1YU3Ih7l10ILkrVnVPduVEQhAoualdSwQmccFFSsBQXsYbUoaXlle+S+3qbd/OGpIHvTuec/78v7927Qhr45Tdn3LDyyAZHnC0uIKrp7UoJ4yCTSAYI913ZJoAo7HL/S/9QUUYLk4mGDWwCnxKr5etUMVCcutAn2HvAqfk/t+xsrRlDHAINED890CPHHlyU2zs2KoYv52XwxFZpurFHUmeyEmZS00CLfyh/E2A3mtZMWg3Xb0+GmlgNTPGru0+Jk2pTKNVKE9XEalDRUN3Axyeqr7cJNahXWNdFMuAdgC6K01sNpuf++l5sHFEz125QmpH3Iz/MvLrHVgNnQ1qaX075vhzTZXyyqKa/vv+T8uMxcdY1qXl14zPoPtzhDt47Ky8enpMLa1bJrZZ2j/6VRdE83SQCr44m5e3dnNy/2SbdXVnfyfYZyOxvmf85bOXPm9cSxHy5VP0AssSAA3bwTq9cm0srCrlL8ii5X8Fa875Ogesdx8XkfKZToNDT7rs6PAPEuXf058jpza89KYeyObUr5uweI7VgNEGn2jMw8tUQo9HSMxkZ++zN2XXfu+dqHrWpaYCAviYwYw6Y0Ecl0AARU5x5XEIN4gpW53sGy3k9mCaLBpXrQZ9QM6mRsWcw8WU8wZHn6McV1JuiFg20tIZnwAIBd2iCoegiNQlodJ5NnLIlBixMV/4qCigG1m3oGLm2OGs+A56CxwQKASEbxIBcoBZRE58BQRKBIkDEBjEgF6itxmqgkygCRGwQA51v6xcAAAD///Np9xUAAAAGSURBVAMAuXl6nk9fFp4AAAAASUVORK5CYII=" width="48" height="60" alt="綠色泉水"></div>
+      <h3>綠色泉水<code>green</code></h3>
+      <dl><dt>怎麼拿</dt><dd>雲來鎮雜貨鋪 50 兩，裝進一個空的葫蘆瓶</dd><dt>用法</dt><dd>按 B 喝下去</dd></dl>
+      <p>法力一口氣全部補滿（法力已經是滿的就喝不下）。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAYCAYAAADkgu3FAAAB60lEQVR4AbyTsUoDQRRF364oKIKFaArJiihYWppKEMvYWAh+gIWljf8g2AgiWGhquyD4A2ITCwsrG1PEYKFgCgsDCq45k7y462ayk0QUb3bmvfvumR0SX/7pzwrKzy2G+ckgXBsPwtxYENrO4+pLgMxgA1JYycnZVCD7Xla2P2YFGFKgq0/9MRDDAFB4Uzae7IwnS6NfcjT0A3T1mYDWRxukwwBQ5v5aMieHMry3JcDQ+kIoF5urogfB18oxDzwsOJjeAntkQFEIRSC1wrHUyiW2BmYWjQ/CUWPZ8d8GM6DExNVtojRoIQHiuvRNBg2Pzvt8kzaq06LX8byzK58H51FPYh9rdth0uj6/9P7oFbMv4i3Px0aAqWINh031qfmzu6v7cjpSERjNq3urt9/IIacviwG91kUuHzzRk/SVlDJkQLwar8irAkMpc9a2zpJFJtmYDYgFBRoYkA7QcxUzzCKyyNTZNogCDQwIMzUXAUDMMIvIis7GQDQwoOJEhW2qAGBSCLOIWlQJkDb/+gtiBXEqroCT6qn1EPrUOh68zGjv99MKwsggAQRpKHWke3p48FK3qSuIIQIIIlDD9UmNHh683ZQKYpggAgnuB0KGEwhjFAYQMDV6LnIGEUYwAMSamqt6AhEKALHuRd8AAAD//wAOe4UAAAAGSURBVAMAQDlMQCzcrNUAAAAASUVORK5CYII=" width="52" height="48" alt="紅心"></div>
+      <h3>紅心<code>hpick</code></h3>
+      <dl><dt>怎麼拿</dt><dd>打倒妖怪 15%、打破藍罐子 10% 會掉；8 秒內沒撿就消失</dd></dl>
+      <p>回復一顆心。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAB50lEQVR4AbzTvU6UQRTG8VlDYaKNsTKxsPcjxsJoIbfghXgPFlZ6A8YrsbTAwsTCQkJPQUJFaCChgCz5vXA2s+87MzvAAsmfOTPnOc8zs5u9l+74ryvw6cPNeQ89d28GRsjj+efUQ+hbwdVAwxHSMsh7oTebn+d1MdCA4Vyo/vnrXQq+f32dPn18kV49eqm1hFkeS4eXm0kgoYHL/rBEyO7fkxRoPH+/kT5szovBPHjR5SwFEhCGIIJi/+zt/YTYW4WiFMyLJ12wCNQgiIYw9ZM3D1KOs3GoM6FWwfnHzJO3HhaBNjVmG7XO1c+HQDdwkxj3Ot9V7OenUbXXnlcOgW2b9XYngePX7f87Tjmr4muvjLlJYDSs+cdqH9TOo99am4EGmY9xfl1WBl7XuDY3CfSamngd55PAH9/O1uFb9ZgE/j/crop7Gjt/Ln60v7dmqeQ1CWR6m68cAveOtmYHsy+yBko3Gxor/tVex1uG8SFQMcYrGWDcu8l+EegGbhJmXul7gFBEb7zqgRZmQ8OTd+wXgQ40CNQwCCZgWkIPtDALXjzVwVKgQwJCdcAETEvoIfRWHrzUOZNATUID6hymJXKN2iwP9ZhiIJEBg7DvgRZma/pqoAGDYNIDLczWaAbGEJMeQt9azwEAAP//SVakEAAAAAZJREFUAwB6DnlIPoQNgQAAAABJRU5ErkJggg==" width="56" height="56" alt="法力珠"></div>
+      <h3>法力珠<code>orb</code></h3>
+      <dl><dt>怎麼拿</dt><dd>打倒妖怪 10%、打破藍罐子 6% 會掉；8 秒內沒撿就消失</dd></dl>
+      <p>回復 20 點法力（法力最多 100）。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAB9UlEQVR4AbSUPUsDQRCGxwMLQVDUwo/CFBHFSkGDBKwsrYIgWFppYWEjFtZWNoIiWqg/QRB/g4gIWgmiRSxiI4iCECXFmWeTOfb29pJrDLzMzsz7kb0cCSTDZ3F+IowwOxQujPeFheHeMINUUgMiw7r52UFRFKc7PbJbqsnq5LcQ0i7MG4C5GlLD8rUo+Na5uREpbeTl8mgwFsbORSJAzdWQ6orcfnqmK7qRu4sF2OZKLN9UpBW4Ddy0kCjANe+c2jTGY+t7AjDygXDmUv/4QkyAa17nSt/omjHm3AqYtwoxAa4Bgo/Xk9iYG8UGVqMh1ig6JgIwRxAxrAMhLnSdpgl8j0dFdq097IuL5+MtmxKd7d8icQNlqRk958LKk9hgngWpAVnEWTiZA5ZK/WIjizmcQH6+zN8AzX8geK9U5eLwpa339vKA2GgraBKC27fPjqvfvHTkis1RsvDq+pBkNib3d1U5f+wWvBu/gfWYeJ8xa1DFvJrM0qA8W6MzqgnQx6QkzPQMqR3govHxTABX4UpcDTJEBHqmTwMcm4sHXniiMQEcGLCAgIiZCunToBz4aPHAix5EATQsIEBUQ+aY+MAOHhUNWjzoFbEAhhAgIlBg4oPuqWjQ4mEjEcASIgIFBj7onooGrQtvACQECgx80D0VjQ9/AAAA//9f1sWyAAAABklEQVQDAAUXr3oBmhatAAAAAElFTkSuQmCC" width="48" height="48" alt="銀兩"></div>
+      <h3>銀兩<code>coin</code></h3>
+      <dl><dt>怎麼拿</dt><dd>開局 100 兩；打倒妖怪、打破藍罐子都只有 5% 會掉（每次 5 兩）；野外和迷宮的銀兩寶箱 80～150 兩；懸賞賞金 20～150 兩；賣魚給老漁翁（5～90 兩）</dd><dt>用法</dt><dd>在雜貨鋪買紅色、綠色泉水和蟠桃碎片；住客棧；玩彈弓屋</dd></dl>
+      <p>刻意做得稀少，不能靠打怪刷錢。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAeCAYAAAA/xX6fAAAC70lEQVR4AcyUQWgTQRRAf5oqFDyIFi0otBFsQUitWmkRQUFEPEgNCGrRW08RBG8eiif14kFPniQImmLFgygWFSqeBDGWQBVpQaIHqU2rIjWKtsmaN/qXTXZ2GxIQS15m5s+f//onmzTJP/77f4Tx/pgDsfgGpy22zgm7iF27ux0btvPWDkncf75LIDbUKs17V0iQFFHy8oDYsJ23CudmC3I7PSnZ1zOmsc4ev3TP1g6nc02r2/nE1xfi5ezVlKkxnZ2XpaeL8jGXj1DMKmSTJJJJAq8U2XBys3SvdkxniMgB/lFgTg2gHmuwCtkgiWSkQEylzOHwaNJ0xU0gAXLY4yw1gLUSKCSBZA4CUiA+duk6g6Se3XOvzQTKb+SQz9ny0vcKFZLdt2mHQO5iRmDqeJqwgeJM3hTOyLYn6w1hMnJDhQP7Djp3bqYEfk1OCXAI+scPCHJwelslfeq0jPQNys7SRrYDsQoRgU1kqxTt6TBhxEgPtW93wASr3nxCFSEjd2W8SxTWQSAFpNqtTeoTegs2t7VJczHqhhC7izonFULtzv2sPszJUrToK126lpGmoV5fnABdMtKpXi9rxRX6ZOUMm6wcXvYVJnWF1VXcLj0btphnu6ZpoJDTCLwQaxQjtF1no4WDrtUIncL3ii+1yorZd+JF442Mf4QzC8KTp4VUEsnMixeNa149oxHefz8ROfFp3HzBKRr5K3KutEsx+Upa1g4bNF6LiDrkcWbw+YjgYG2ETEqzn+XHjUemI0RQmn7Alnw7esyMKmbhvRHWteIKZWHRyOgIEXiLqJQYYsZ6cIW0fPLlBVk1equeOhVngq6TJFfI4u7bL5FEtp1p3eIwGYUrhASi+bwrW67boM+RB4VaNnxCujzyuEWAA0gV1uCcy1X8eNOVgoynEviYyPfiE7KJFFRKDH4mHgrwNCMgxohEUZFNRr5VyAaoFHFibIv5ceAatTg5zJEoQSJyIVRIAlKgkBatHtlTOBPGbwAAAP//ZfeImwAAAAZJREFUAwCRLxUJzuaywgAAAABJRU5ErkJggg==" width="56" height="60" alt="蟠桃"></div>
+      <h3>蟠桃<code>peach</code></h3>
+      <dl><dt>怎麼拿</dt><dd>前 9 隻魔王各掉 1 顆（最終魔王不掉）；另外 4 片蟠桃碎片合成 1 顆。完整位置見下面的「蟠桃一覽」</dd></dl>
+      <p>體力上限加一顆心，體力也全部回滿。開局 4 顆心，全部拿齊最多 16 顆心（魔王 9 顆＋碎片合成 3 顆）；心超過 8 顆時狀態列排成兩排。體力上限到 5 顆心後，狀態列出現紅燈籠（遠距攻擊）。</p>
+    </article>
+    <article class="card item">
+      <div class="pic"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABk0lEQVR4AbSRz0sCQRTHn64EkkeRpYTyFAZmRJFEEHSpi1GXoKJD5yCoc0EF/QHdOkSntsBLUdcOnbooIUiGXepSiUkRFIGpE9+BCdyd3R0UFz7z5sd7n3nLeEnhGxsfYMfprX82rqbZ5H6chVe6mR4JMZlCSSwKbz/TdHRzQdm7V3rIlsW2NErFs/06AzOJCRZLRFhiu6tBCGn1+pdA8bHkkZktYgjPlgIETnd36CNaoZSR4x2ahXZSXGQRY1PQEeujwoJB+ege5/57nUbqYY7IsYuOYlGkDfYSYMNBMlbX6GR0kZI9Q9JHEzVKYiSje//yFAFc4CZXEkPq03Xy1TTcoSRXEnPb8xtVtRqfisGpc2WxWSrkdlFJXMkVGuqxxmNi065rJTEEkAmwdkNZLBM5dd2SWHaZ2HMU49dr2SdyQojM0VFcP8yQJ1NWwlVcD4boJznP87TNd1IhED8goHW+8DoMlo695RL5L1M44xFzN3iyabCIz/NFz5zxRc2AWuG3iHGAhGZArUAqFoetxLaJ/wAAAP//F4KTAgAAAAZJREFUAwAf3h086QwkBgAAAABJRU5ErkJggg==" width="44" height="44" alt="蟠桃碎片"></div>
+      <h3>蟠桃碎片<code>peachbit</code></h3>
+      <dl><dt>怎麼拿</dt><dd>共 12 片：野外和天外雲宮的寶箱 10 片、雜貨鋪 1 片（200 兩，限購一片）、彈弓屋頭一回三盞全中送 1 片</dd></dl>
+      <p>集滿 4 片合成一顆蟠桃（體力上限加一顆心）。目前有幾片，可以在暫停選單「寶物」的重要物品那一排看到。</p>
+    </article>
+    </div>
+    <h3 class="group" id="i-peach">蟠桃一覽<small>魔王的蟠桃 9 顆（每顆加一顆心）＋蟠桃碎片 12 片（4 片合成一顆）＝ 最多 16 顆心</small></h3>
+    <table class="t"><thead><tr><th>#</th><th>來源</th><th>在哪裡</th><th>怎麼拿到</th></tr></thead><tbody>
+      <tr><td>1</td><td>魔王（蟠桃）</td><td><span class="tag dun">竹林地窖</span>青竹妖</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>2</td><td>魔王（蟠桃）</td><td><span class="tag dun">河底水府</span>鯰魚大王</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>3</td><td>魔王（蟠桃）</td><td><span class="tag dun">熔岩窟</span>火鴉王</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>4</td><td>魔王（蟠桃）</td><td><span class="tag dun">冰晶宮</span>霜狼</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>5</td><td>魔王（蟠桃）</td><td><span class="tag dun">古墓</span>殭屍將軍</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>6</td><td>魔王（蟠桃）</td><td><span class="tag dun">流沙古城</span>沙蠍女王</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>7</td><td>魔王（蟠桃）</td><td><span class="tag dun">雷音塔</span>雷鼓獸</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>8</td><td>魔王（蟠桃）</td><td><span class="tag dun">毒瘴洞</span>蟾蜍王</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>9</td><td>魔王（蟠桃）</td><td><span class="tag dun">機關樓</span>木甲將軍</td><td>打倒魔王就掉在地上</td></tr>
+      <tr><td>10</td><td>寶箱（碎片）</td><td><span class="tag">赤沙河</span>東南角，一圈大石頭圍著</td><td>北邊那顆裂石用霹靂彈炸開</td></tr>
+      <tr><td>11</td><td>寶箱（碎片）</td><td><span class="tag">赤焰谷</span>西南的熔岩湖中間的小島</td><td>用飛雲履跳過去</td></tr>
+      <tr><td>12</td><td>寶箱（碎片）</td><td><span class="tag">寒霜嶺</span>東南的一圈石頭裡</td><td>有一顆是障眼法變的假石頭，用照妖鏡照掉</td></tr>
+      <tr><td>13</td><td>寶箱（碎片）</td><td><span class="tag">荒墳坡</span>東南的一圈石頭裡</td><td>入口的陰氣用長明燈照散</td></tr>
+      <tr><td>14</td><td>寶箱（碎片）</td><td><span class="tag">蜃氣沙漠</span>東北的小廟裡</td><td>門口的沙堆用芭蕉扇吹開</td></tr>
+      <tr><td>15</td><td>寶箱（碎片）</td><td><span class="tag">鳴雷山</span>東北的雷神祠裡</td><td>外面三根雷樁都充飽電（站在雷樁旁讓雷劈下來，或插雷令旗）</td></tr>
+      <tr><td>16</td><td>寶箱（碎片）</td><td><span class="tag">幽影沼澤</span>東南一圈毒瘴圍著</td><td>用淨瓶化掉毒瘴</td></tr>
+      <tr><td>17</td><td>寶箱（碎片）</td><td><span class="tag">千機城</span>東北的小院子</td><td>門口的刀輪閘用乾坤圈卡住</td></tr>
+      <tr><td>18</td><td>寶箱（碎片）</td><td><span class="tag">雲海天路</span>西南的小島</td><td>踩著一陣聚一陣散的浮雲過去</td></tr>
+      <tr><td>19</td><td>寶箱（碎片）</td><td><span class="tag dun">天外雲宮</span>蟠桃房</td><td>兩池毒水都用淨瓶淨化乾淨，寶箱才出現</td></tr>
+      <tr><td>20</td><td>雜貨鋪（碎片）</td><td><span class="tag">雲來鎮</span>雜貨鋪</td><td>200 兩，限購一片</td></tr>
+      <tr><td>21</td><td>彈弓屋（碎片）</td><td><span class="tag">雲來鎮</span>彈弓屋</td><td>頭一回三盞燈籠全中，老闆送一片（之後全中只加賞 10 兩）</td></tr>
+    </tbody></table>
+  </section>
 </main>
-<footer>這份清單是從遊戲程式匯出的快照。之後新增或修改角色時，要重新匯出才會更新。</footer>
+<footer>這份清單是從遊戲程式匯出的快照。之後新增或修改角色、道具時，要重新匯出才會更新。</footer>
 </body>
 </html>

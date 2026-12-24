@@ -95,7 +95,7 @@
         { type: 'board', x: 21, y: 16 },                                    // 任務告示牌：懸賞打倒各地的妖怪                                  // 鎮雲珠的供台：拿回幾片碎片，珠子就亮幾瓣
         { type: 'npc', id: 'villager', spr: 'villager', x: 11, y: 16 },
         { type: 'npc', id: 'fisher', spr: 'fisher', x: 27, y: 20 },
-        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池', '東北：雜貨鋪（仙丹、回氣散）　　西南：客棧（住一晚、記錄進度）'] },
+        { type: 'sign', x: 18, y: 16, text: ['【雲來鎮方位圖】', '東：迷霧竹林　　南：赤沙河　　西：蜃氣沙漠', '北：登雲台　　西北：彈弓屋　　東南：釣魚池', '東北：雜貨鋪（紅色、綠色泉水）　　西南：客棧（住一晚、記錄進度）'] },
         { type: 'cloudpad', x: 19.5, y: 4, to: 'skyway', tx: 19, ty: 25, dir: 1 }
       ],
       exits: [
@@ -275,8 +275,8 @@
         { type: 'archer', x: 10, y: 22 }, { type: 'archer', x: 31, y: 24 }, { type: 'archer', x: 30, y: 6 },
         { type: 'kappa', x: 26, y: 8 }, { type: 'kappa', x: 8, y: 26 }, { type: 'crab', x: 13, y: 19 }, { type: 'crab', x: 33, y: 19 },
         { type: 'twister', x: 27, y: 21 }, { type: 'twister', x: 5, y: 21 },
-        { type: 'chest', id: 'c_heart', item: 'heart', x: 22, y: 26 },
-        { type: 'chest', id: 'c_river_gold', item: 'money', amount: 100, x: 9, y: 15 },
+        { type: 'chest', id: 'c_heart', item: 'peachbit', x: 22, y: 26 },
+        { type: 'chest', id: 'c_river_gold', item: 'gourd', x: 9, y: 15 }, // 第一個葫蘆瓶：伸縮棍打開關架橋才到得了
         { type: 'chest', id: 'c_river_isle', item: 'money', amount: 120, x: 25, y: 13 },
         { type: 'sign', x: 25, y: 10, text: ['河中間的小沙洲上有個寶箱。', '水流這麼急，游是游不過去的……要是水面能結冰就好了。'] },
         { type: 'bargate', x: 30, y: 12, from: 's', msg: '從島上拉開了木橋的門閂！以後從北岸就能直接走上小島了。' },
@@ -390,7 +390,7 @@
         { type: 'wisp', x: 9, y: 14 }, { type: 'wisp', x: 18, y: 6 }, { type: 'magma', x: 13, y: 18 }, { type: 'magma', x: 8, y: 16 },
         { type: 'sign', x: 6, y: 11, text: ['【往西：寒霜嶺】', '熔岩溝的對面就是上山的路。', '要是能一躍而過就好了……'] },
         { type: 'salamander', x: 19, y: 18 }, { type: 'salamander', x: 9, y: 4 }, { type: 'firebat', x: 15, y: 4 }, { type: 'firebat', x: 20, y: 25 },
-        { type: 'chest', id: 'c_valley_heart', item: 'heart', x: 13, y: 26 },
+        { type: 'chest', id: 'c_valley_heart', item: 'peachbit', x: 13, y: 26 },
         { type: 'chest', id: 'c_valley_gold', item: 'money', amount: 80, x: 37, y: 3 },
         { type: 'sign', x: 34, y: 1, text: ['上面是蜃氣沙漠的陡沙坡。', '沙子一直往下滑，爬不上去。'] }
       ],
@@ -516,7 +516,7 @@
         { type: 'snowwolf', x: 14, y: 22 }, { type: 'snowwolf', x: 34, y: 9 }, { type: 'snowwolf', x: 26, y: 26 },
         { type: 'icecrystal', x: 5, y: 10 }, { type: 'icecrystal', x: 37, y: 18 }, { type: 'icecrystal', x: 11, y: 4 },
         { type: 'chest', id: 'c_frost_gold', item: 'money', amount: 100, x: 6, y: 22 },
-        { type: 'chest', id: 'c_frost_heart', item: 'heart', x: 33, y: 22 }
+        { type: 'chest', id: 'c_frost_heart', item: 'peachbit', x: 33, y: 22 }
       ],
       exits: [
         { x: 39, y: 12, w: 1, h: 2, to: 'valley', tx: 1, ty: 12, dir: 3 },
@@ -633,7 +633,7 @@
         { type: 'chest', id: 'c_grave_gold', item: 'money', amount: 100, x: 4, y: 26 },
         { type: 'chest', id: 'c_grave_toxic', item: 'money', amount: 150, x: 19, y: 26 },
         { type: 'sign', x: 21, y: 22, text: ['石圈的入口冒著一團綠色的毒瘴。', '刀棍揮不散，火也燒不掉……要是有能淨化毒氣的寶物就好了。'] },
-        { type: 'chest', id: 'c_grave_heart', item: 'heart', x: 33, y: 26 }
+        { type: 'chest', id: 'c_grave_heart', item: 'peachbit', x: 33, y: 26 }
       ],
       exits: [
         { x: 0, y: 14, w: 1, h: 2, to: 'river', tx: 38, ty: 20, dir: 2 },
@@ -766,7 +766,7 @@
         { type: 'sign', x: 15, y: 27, text: ['往南是一道陡沙坡，滑下去就是赤焰谷。', '可是滑下去，就爬不回來了。'] },
         ...DESERT_FOES.map(([type, x, y]) => ({ type, x, y })),
         { type: 'chest', id: 'c_desert_gold', item: 'money', amount: 100, x: 6, y: 22 },
-        { type: 'chest', id: 'c_desert_heart', item: 'heart', x: 24, y: 4 }
+        { type: 'chest', id: 'c_desert_heart', item: 'peachbit', x: 24, y: 4 }
       ],
       exits: [
         { x: 39, y: 14, w: 1, h: 2, to: 'hub', tx: 1, ty: 14, dir: 3 },
@@ -900,7 +900,7 @@
         { type: 'sign', x: 7, y: 8, text: ['山壁上有個山洞，洞口被一塊裂開的大石頭堵住了。'] },
         ...MOUNT_FOES.map(([type, x, y]) => ({ type, x, y })),
         { type: 'chest', id: 'c_mount_gold', item: 'money', amount: 100, x: 5, y: 4 },
-        { type: 'chest', id: 'c_mount_heart', item: 'heart', x: 33, y: 4 }
+        { type: 'chest', id: 'c_mount_heart', item: 'peachbit', x: 33, y: 4 }
       ],
       exits: [
         { x: 18, y: 29, w: 4, h: 1, to: 'forest', tx: 20, ty: 1, dir: 0 },
@@ -1029,7 +1029,7 @@
         { type: 'sign', x: 30, y: 22, text: ['一圈毒瘴圍住了什麼東西。', '刀棍揮不散……要是有乾淨的水化得掉它就好了。'] },
         ...SWAMP_FOES.map(([type, x, y]) => ({ type, x, y })),
         { type: 'chest', id: 'c_swamp_gold', item: 'money', amount: 100, x: 26, y: 21 },
-        { type: 'chest', id: 'c_swamp_heart', item: 'heart', x: 33, y: 22 }
+        { type: 'chest', id: 'c_swamp_heart', item: 'peachbit', x: 33, y: 22 }
       ],
       exits: [
         { x: 0, y: 14, w: 1, h: 2, to: 'forest', tx: 42, ty: 13, dir: 2 },
@@ -1166,7 +1166,7 @@
         ...[[4, 23], [5, 23], [6, 23], [4, 25], [6, 25], [4, 27], [5, 27], [6, 27], [3, 24], [7, 24], [3, 26], [7, 26]].map(([x, y], i) => ({ type: 'trap', x, y, per: 2.2, off: (i % 4) * 0.55 })),
         ...[[14, 14], [16, 15], [18, 14], [27, 15], [29, 14]].map(([x, y], i) => ({ type: 'trap', x, y, per: 2.6, off: i * 0.5 })),
         { type: 'chest', id: 'c_gear_gold', item: 'money', amount: 100, x: 5, y: 26 },
-        { type: 'chest', id: 'c_gear_heart', item: 'heart', x: 33, y: 5 }
+        { type: 'chest', id: 'c_gear_heart', item: 'peachbit', x: 33, y: 5 }
       ],
       exits: [
         { x: 39, y: 14, w: 1, h: 2, to: 'desert', tx: 1, ty: 14, dir: 2 },
@@ -1312,7 +1312,7 @@
         { type: 'tsoldier', x: 16, y: 12 }, { type: 'tsoldier', x: 24, y: 16 }, { type: 'tsoldier', x: 5, y: 11 }, { type: 'tsoldier', x: 34, y: 12 },
         { type: 'cloudbeast', x: 10, y: 8 }, { type: 'cloudbeast', x: 28, y: 21 }, { type: 'cloudbeast', x: 22, y: 9 },
         { type: 'tiangou', x: 8, y: 20 }, { type: 'mirrorboy', x: 31, y: 5 },
-        { type: 'chest', id: 'c_sky_heart', item: 'heart', x: 4, y: 24 },
+        { type: 'chest', id: 'c_sky_heart', item: 'peachbit', x: 4, y: 24 },
         { type: 'chest', id: 'c_sky_gold', item: 'money', amount: 150, x: 34, y: 3 }
       ],
       exits: [{ x: 19, y: 6, w: 2, h: 1, to: 'cloudpalace', tx: 30, ty: 32, dir: 1 }]
@@ -1436,7 +1436,7 @@
         R(2, 0, 10, 6, { type: 'chest', id: 'c_cp_bk', item: 'bigkey', clear: true }),
         // 蟠桃房：兩池毒水全部淨化乾淨，沙堆圍住的寶箱出現（蟠桃）
         R(0, 0, 4, 4, { type: 'tsoldier' }), R(0, 0, 15, 4, { type: 'cloudbeast' }), R(0, 0, 10, 8, { type: 'cloudbeast' }),
-        R(0, 0, 10, 3, { type: 'chest', id: 'c_cp_heart', item: 'heart', pure: true }),
+        R(0, 0, 10, 3, { type: 'chest', id: 'c_cp_heart', item: 'peachbit', pure: true }),
         R(0, 0, 3, 2, { type: 'pot' }), R(0, 0, 16, 2, { type: 'pot' }),
         // 魔王房：幻天魔君；四個藍罐可以補法力
         R(1, 0, 10, 5, { type: 'boss', kind: 'demon', name: '幻天魔君' }),

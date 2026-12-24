@@ -81,13 +81,13 @@
 
   // ───────────── 輸入 ─────────────
   const down = {}, pressed = {};
-  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyV: 'pill', KeyF: 'fish', KeyL: 'fish', KeyM: 'bgm', Escape: 'esc' };
+  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'dash', KeyV: 'red', KeyB: 'green', KeyF: 'fish', KeyL: 'fish', KeyM: 'bgm', Escape: 'esc' };
   addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); unlockAudio(); if (!down[k]) pressed[k] = true; down[k] = true; });
   addEventListener('keyup', e => { const k = KEY[e.code]; if (k) down[k] = false; });
 
   // ───────────── 手機觸控 ─────────────
-  // 觸控裝置（或網址加 ?touch=1）會出現虛擬搖桿和按鈕：左下搖桿移動（8 方向），右下 Z（攻擊／確定，按住集氣）、X（道具），
-  // 上面一排小按鈕是仙丹、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
+  // 觸控裝置（或網址加 ?touch=1）會出現虛擬搖桿和按鈕：左下搖桿移動（8 方向），右下 Z（攻擊／確定，按住集氣）、X（道具）、C（風火輪衝刺），
+  // 上面一排小按鈕是紅葫蘆、綠葫蘆、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
   function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* 沒有音效也能玩 */ } }
   function setKey(k, on) { if (on && !down[k]) pressed[k] = true; down[k] = on; }
   if (TOUCH) {
@@ -106,7 +106,9 @@
     pad.innerHTML = '<div id="stick"><div id="knob"></div></div>' +
       '<div class="b" data-k="act" style="width:78px;height:78px;right:24px;bottom:44px;font-size:22px">Z<small>攻擊</small></div>' +
       '<div class="b" data-k="magic" style="width:62px;height:62px;right:110px;bottom:22px;font-size:18px">X<small>道具</small></div>' +
-      '<div class="b" data-k="pill" style="width:44px;height:44px;right:78px;bottom:136px;font-size:15px">丹</div>' +
+      '<div class="b" data-k="dash" style="width:50px;height:50px;right:182px;bottom:92px;font-size:15px">C<small>衝刺</small></div>' +
+      '<div class="b" data-k="red" style="width:44px;height:44px;right:78px;bottom:136px;font-size:15px;color:#ff9a8a">紅</div>' +
+      '<div class="b" data-k="green" style="width:44px;height:44px;right:134px;bottom:150px;font-size:15px;color:#9ae89a">綠</div>' +
       '<div class="b" data-k="fish" style="width:44px;height:44px;right:22px;bottom:140px;font-size:15px">釣</div>' +
       '<div class="b" data-k="esc" style="width:46px;height:46px;right:12px;top:12px;font-size:18px;border-radius:12px">☰</div>';
     document.body.appendChild(pad);
@@ -158,7 +160,7 @@
   }
   for (const k in G.maps) for (const ex of G.maps[k].exits) { const d = G.maps[ex.to], c = d.base[ex.ty][ex.tx]; if (tiles[c].solid) d.base[ex.ty][ex.tx] = '.'; }
 
-  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 100, pill: 1, atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, items: [], basket: {} }; }
+  function newPlayer(hero) { return { hero, x: 0, y: 0, dir: 0, hp: 8, maxHp: 8, mp: 0, money: 100, gourds: [], atk: 0, inv: 0, kt: 0, kvx: 0, kvy: 0, walk: 0, spin: 0, chg: false, charge: 0, chargeK: 0, whirl: 0, whirlA: 0, item: null, items: [], basket: {} }; }
 
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
@@ -277,7 +279,7 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'a' && st.flags['az_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經化掉的毒瘴
     buildQuick(); st.sentryT = 0; st.stormT = 1.5; st.flash = 0; st.galeT = 0; st.galeHint2 = false; st.fogClear = 0;
     st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
-    const bd = d.ents.find(e => e.type === 'boss'); if (bd && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) { const at = st.flags['peachAt_' + name] || [bd.x * T + 8, bd.y * T + 14]; st.ents.push(peachPick(at[0], at[1])); }
+    const bd = d.ents.find(e => e.type === 'boss'); if (bd && name !== 'cloudpalace' && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) { const at = st.flags['peachAt_' + name] || [bd.x * T + 8, bd.y * T + 14]; st.ents.push(peachPick(at[0], at[1])); }
     const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null; p.leap = null; p.air = 0; p.ivx = 0; p.ivy = 0; p.cloak = 0; p.safe = [p.x, p.y]; p.blow = 0; p.sinkT = 0; p.dash = null; p.psnT = 0; p.psnTick = 0;
     if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); }
     st.flags['vis_' + name] = true; camTarget(true); st.toast = { s: d.name, t: 2.2 };
@@ -453,19 +455,19 @@
     if (st.toast) text(st.toast.s, 160, 18 + h - 14, { size: 9.5, align: 'center', color: '#ffe066' });
     else text('↑↓ 選擇　Z 確定　Esc 離開', 160, 18 + h - 13, { size: 8, align: 'center', color: '#a8a8c0' });
   }
-  // 雜貨鋪：仙丹最多帶 9 顆；回氣散馬上補滿法力；蟠桃只賣一顆
+  // 雜貨鋪：賣紅色、綠色泉水，裝進空的葫蘆瓶（照原作；瓶子本身要在冒險中拿到，最多 4 個）；蟠桃碎片只賣一片
   const SHOP = [
-    { id: 'pill', name: '仙丹', price: 60, desc: '按 V 吃下去，回復一顆心。最多帶 9 顆。', ok: p => p.pill < 9, buy: p => { p.pill++; } },
-    { id: 'mp', name: '回氣散', price: 30, desc: '當場喝下，法力馬上補滿。', ok: p => p.mp < 100, buy: p => { p.mp = 100; } },
-    { id: 'peach', name: '蟠桃（限購一顆）', price: 600, desc: '從天上流落人間的仙桃，吃了體力上限加一顆心。', ok: () => !st.flags.boughtPeach, buy: () => { st.flags.boughtPeach = true; st.list = null; eatPeach(); } }
+    { id: 'red', name: '紅色泉水', price: 80, desc: '裝進一個空的葫蘆瓶。按 V 喝下去，體力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'r'; } },
+    { id: 'green', name: '綠色泉水', price: 50, desc: '裝進一個空的葫蘆瓶。按 B 喝下去，法力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'g'; } },
+    { id: 'peach', name: '蟠桃碎片（限購一片）', price: 200, desc: '從天上流落人間的一小塊仙桃。集滿 4 片蟠桃碎片，體力上限加一顆心。', ok: () => !st.flags.boughtPeach, buy: () => { st.flags.boughtPeach = true; st.list = null; getPeachBit(); } }
   ];
   function openShop() {
     st.list = { title: '雲來鎮雜貨鋪', sel: 0, bye: '謝謝光臨，路上小心啊！',
-      rows: () => SHOP.map(s => ({ label: s.name + (s.id === 'pill' ? `（有 ${st.p.pill}）`  : ''), right: s.id === 'peach' && st.flags.boughtPeach ? '已售完' : s.price + ' 兩', desc: s.desc, dim: !s.ok(st.p) })),
+      rows: () => SHOP.map(s => ({ label: s.name + (s.id === 'red' ? `（空瓶 ${st.p.gourds.filter(c => c === 'e').length}／${st.p.gourds.length}）` : ''), right: s.id === 'peach' && st.flags.boughtPeach ? '已售完' : s.price + ' 兩', desc: s.desc, dim: !s.ok(st.p) })),
       pick: i => { const s = SHOP[i], p = st.p;
-        if (!s.ok(p)) { sfx(120, 0.08); toast(s.id === 'peach' ? '蟠桃已經賣完了。' : s.id === 'mp' ? '法力已經是滿的。' : '帶不下更多了。', 1.4); return; }
+        if (!s.ok(p)) { sfx(120, 0.08); toast(s.id === 'peach' ? '蟠桃碎片已經賣完了。' : p.gourds.length ? '沒有空的葫蘆瓶可以裝了。' : '你還沒有葫蘆瓶，裝不了泉水。', 1.4); return; }
         if (p.money < s.price) { sfx(120, 0.08); toast('銀兩不夠……', 1.4); return; }
-        p.money -= s.price; sfx(988, 0.06, 'square', 0.03); setTimeout(() => sfx(1319, 0.1, 'square', 0.03), 70); s.buy(p); if (s.id !== 'peach') toast(`買了${s.name}！`, 1.2);
+        p.money -= s.price; sfx(988, 0.06, 'square', 0.03); setTimeout(() => sfx(1319, 0.1, 'square', 0.03), 70); s.buy(p); if (s.id !== 'peach') toast(`把${s.name}裝進了葫蘆瓶！`, 1.2);
       } };
   }
   // 任務告示牌：懸賞打倒各地的妖怪（去過那一區才會貼出來），達成後到告示牌領賞
@@ -473,17 +475,17 @@
     { id: 'q1', map: 'forest', type: 'mole', n: 5, name: '迷霧竹林的地鼠', reward: { money: 20 } },
     { id: 'q2', map: 'river', type: 'kappa', n: 5, name: '赤沙河的河童', reward: { money: 30 } },
     { id: 'q3', map: 'valley', type: 'salamander', n: 5, name: '赤焰谷的火蜥', reward: { money: 40 } },
-    { id: 'q4', map: 'frost', type: 'snowwolf', n: 4, name: '寒霜嶺的雪狼崽', reward: { pill: 2 } },
+    { id: 'q4', map: 'frost', type: 'snowwolf', n: 4, name: '寒霜嶺的雪狼崽', reward: { gourd: 1 } },
     { id: 'q5', map: 'grave', type: 'zombie', n: 5, name: '荒墳坡的殭屍（要燒掉）', reward: { money: 60 } },
-    { id: 'q6', map: 'desert', type: 'scorpion', n: 4, name: '蜃氣沙漠的沙蠍', reward: { pill: 2 } },
+    { id: 'q6', map: 'desert', type: 'scorpion', n: 4, name: '蜃氣沙漠的沙蠍', reward: { gourd: 1 } },
     { id: 'q7', map: 'mountain', type: 'guard', n: 3, name: '鳴雷山的石像兵', reward: { money: 80 } },
-    { id: 'q8', map: 'swamp', type: 'mud', n: 6, name: '幽影沼澤的泥怪', reward: { pill: 3 } },
+    { id: 'q8', map: 'swamp', type: 'mud', n: 6, name: '幽影沼澤的泥怪', reward: { gourd: 1 } },
     { id: 'q9', map: 'gearcity', type: 'puppet', n: 5, name: '千機城的木人', reward: { money: 110 } },
     { id: 'q10', map: 'skyway', type: 'tsoldier', n: 4, name: '雲海天路的天兵', reward: { money: 150 } }
   ];
   const qShown = () => QUESTS.filter(q => st.flags['vis_' + q.map]);
   const qHave = q => Math.min(q.n, (st.flags.kills || {})[q.type] || 0);
-  const qReward = r => r.money ? r.money + ' 兩' : '仙丹 ×' + r.pill;
+  const qReward = r => r.money ? r.money + ' 兩' : '葫蘆瓶';
   const questReady = () => qShown().some(q => !st.flags[q.id] && qHave(q) >= q.n); G.questReady = questReady;
   function openBoard() {
     if (!qShown().length) { say(['【懸賞告示】', '目前還沒有貼出懸賞。（去過的地方，鎮上才會貼出那裡的懸賞）']); return; }
@@ -491,7 +493,8 @@
       rows: () => qShown().map(q => { const done = st.flags[q.id], have = qHave(q); return { label: `打倒${q.name} ${have}／${q.n}`, right: done ? '已領取' : have >= q.n ? '可以領賞！' : qReward(q.reward), desc: done ? '這張懸賞已經領過賞了。' : have >= q.n ? `按 Z 領取賞金：${qReward(q.reward)}` : `賞金：${qReward(q.reward)}（從現在起打倒的才算）`, dim: !!done }; }),
       pick: i => { const q = qShown()[i], p = st.p;
         if (st.flags[q.id] || qHave(q) < q.n) { sfx(120, 0.08); return; }
-        st.flags[q.id] = true; const r = q.reward; if (r.money) p.money += r.money; if (r.pill) p.pill += r.pill;
+        st.flags[q.id] = true; const r = q.reward; if (r.money) p.money += r.money;
+        if (r.gourd) { st.list = null; getGourd('懸賞的獎品是一個「葫蘆瓶」！'); return; }
         [659, 784, 1047].forEach((f, k) => setTimeout(() => sfx(f, 0.1, 'triangle', 0.045), k * 90)); toast(`領到了賞金：${qReward(r)}！`, 2);
       } };
   }
@@ -515,7 +518,7 @@
       else if (!f.boss_tomb) say(['連霜狼都打倒了！你拿到的照妖鏡，照得出妖怪設下的障眼法。', '赤沙河東邊往荒墳坡的路，被幾顆陰森森的石頭堵住了——那是荒墳坡的妖怪設下的障眼法，用照妖鏡照照看。', '荒墳坡一入夜就黑漆漆的，坡上的古墓更是伸手不見五指。用火葫蘆把燭台點亮吧。', '古墓深處的殭屍將軍會颳起陰風吹熄燭火、躲進黑暗裡，只有被光照到時才打得到牠。', '對了，寒霜嶺東南邊那圈排得太整齊的石頭、西南邊池塘的小島，也別忘了去看看。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_sandcity) say(['連殭屍將軍都打倒了！你拿到的隱身衣，披上之後妖怪就看不見你了。', '雲來鎮往西是蜃氣沙漠。進沙漠的峽谷口蹲著兩隻守門石獸，誰被牠們看見，就會被一陣狂沙吹回來……披上隱身衣，牠們就看不見你了。', '沙漠裡到處是流沙，一腳踩深了可會被吞下去。西北邊那個最大的流沙漩渦，聽說底下沉著一座古城。', '古城深處的沙蠍女王全身硬殼，又愛鑽進沙裡……要是有什麼能把沙吹開就好了。', '對了，荒墳坡東南角那團黑漆漆的陰氣，古墓裡拿到的長明燈照得散。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_tower) say(['連沙蠍女王都打倒了！你拿到的定風珠，帶在身上再大的風也吹不動你，守門石獸的狂沙也一樣。', '迷霧竹林再往北是鳴雷山。山口終年颳著狂風，一般人根本走不上去——帶著定風珠就不怕了。', '山上雷雨不停，打雷前落點的地上會先亮起一圈光，看到了就快躲開。', '山頂的雷音塔，塔門被雷門鎖住了。雷樁吸飽了雷，雷門就會開……站在雷樁旁邊，雷就會被雷樁吸過去。', '塔頂的雷鼓獸，一打背上的鼓，雷就跟著打下來。要是那些雷，打在牠自己背上的鼓……', '對了，沙漠東北邊那座被沙埋住一半的小廟，用芭蕉扇把沙堆吹開看看。', '元氣已經替你補滿了。'], healAll);
-      else if (!f.boss_bogcave) say(['連雷鼓獸都打倒了！你拿到的風火輪，踩上去就能往前猛衝，衝的時候妖怪碰不到你，熔岩、流沙也衝得過去。', '迷霧竹林再往東是幽影沼澤。那裡終年起霧、到處是毒沼——泡在毒沼裡會一直扣血，泡久了還會被毒氣嗆回岸上。', '入口那兩道毒沼又寬又長，用走的絕對過不去……踩著風火輪，一口氣衝過去吧。', '霧太濃看不清楚的話，用芭蕉扇搧一搧就散了。', '沼澤深處的毒瘴洞裡住著蟾蜍王，一身黏答答的厚皮刀槍不入。聽說牠張大嘴巴的時候，喉嚨深處就是牠的罩門。', '對了，鳴雷山西北邊的山洞被一塊裂開的大石頭堵住了，用霹靂彈炸開看看。', '元氣已經替你補滿了。'], healAll);
+      else if (!f.boss_bogcave) say(['連雷鼓獸都打倒了！你拿到的風火輪是件寶物，不用裝備，隨時按 C 就能往前猛衝，衝的時候妖怪碰不到你，熔岩、流沙也衝得過去。', '迷霧竹林再往東是幽影沼澤。那裡終年起霧、到處是毒沼——泡在毒沼裡會一直扣血，泡久了還會被毒氣嗆回岸上。', '入口那兩道毒沼又寬又長，用走的絕對過不去……踩著風火輪，一口氣衝過去吧。', '霧太濃看不清楚的話，用芭蕉扇搧一搧就散了。', '沼澤深處的毒瘴洞裡住著蟾蜍王，一身黏答答的厚皮刀槍不入。聽說牠張大嘴巴的時候，喉嚨深處就是牠的罩門。', '對了，鳴雷山西北邊的山洞被一塊裂開的大石頭堵住了，用霹靂彈炸開看看。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_gearworks) say(['連蟾蜍王都打倒了！你拿到的避毒珠，帶在身上，毒沼、毒水就再也傷不了你。', '幽影沼澤東南邊那圈毒瘴，用淨瓶的水化得掉。', '蜃氣沙漠再往西有一道毒水溝，又深又濃，一般人走進去就沒命——帶著避毒珠就走得過去。溝的對面是千機城。', '千機城到處是機關：輸送帶跑得比人還快，逆著走是走不上去的，踩著風火輪衝上去吧。鐵板上的小洞一發紅光，尖刺就要冒出來了。', '城裡的機關樓住著木甲將軍，全身木甲、刀棍不入。聽說牠胸口的大齒輪一被卡住，整具機關人就會倒下……', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_cloudpalace) say([...(shardCount() >= 9 ? ['九片碎片都回來了！你看，鎮雲珠又合成一顆了。', '珠子的光直直照向天上——黑雲的源頭就在那裡！'] : []), '連木甲將軍都打倒了！你拿到的筋斗雲，一個翻身就能駕雲飛上天。', '千機城東北角那座刀輪閘關住的小院子，用乾坤圈卡住刀輪就進得去。', '雲來鎮北邊的盡頭有一座「登雲台」。帶著筋斗雲站上去，就能飛上天外雲宮。', '奪走鎮雲珠的，就是住在雲宮裡的幻天魔君。這一帶的妖怪作亂，全是牠在暗中作祟。', '牠會變換各種結界護身，還會變出分身、聚起一團巨大的黑氣……你一路上拿到的法寶，全都會派上用場。', '雲海上到處是缺口，一腳踩空可會掉下去！', '元氣已經替你補滿了。'], healAll);
       else say(['你打倒了幻天魔君！天上的黑雲散開了，鎮雲珠又在廣場上發光，雲來鎮總算恢復太平了。', '老夫代雲來鎮的百姓謝謝你。有空常回來走走啊！', '元氣已經替你補滿了。'], healAll);
@@ -561,7 +564,7 @@
       });
     },
     owner() {
-      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 10 兩，三盞全中再加賞 10 兩。', '玩一次 30 兩，客倌要不要試試？'], yes => {
+      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 10 兩，三盞全中再加賞 10 兩。' + (st.flags.slingBit ? '' : '頭一回三盞全中的客倌，小店還送一片蟠桃碎片！'), '玩一次 30 兩，客倌要不要試試？'], yes => {
         if (!yes) return say(['歡迎下次再來。']);
         if (st.p.money < 30) return say(['客倌的銀兩不夠喔。']);
         st.p.money -= 30; startMini();
@@ -571,16 +574,40 @@
   // 拿到東西：主角把它舉過頭頂（圖是 spr[name]），對話結束後放下
   function hold(name, pages) { st.hold = name; say(pages, () => { st.hold = null; }); }
   function giveItem(id) { const p = st.p; if (!p.items.includes(id)) p.items.push(id); p.item = id; } // 新拿到的道具直接裝上
-  // 蟠桃：體力上限加一顆心（10 隻魔王各掉一顆；野外的寶箱裡也有）
-  function eatPeach() { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', ['得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。'].concat(p.maxHp === 10 ? [p.hero === 0 ? '悟空覺得棍子上多了一股力量……體力旁邊亮起了一盞紅燈籠！' : '小龍女覺得劍上多了一股力量……體力旁邊亮起了一盞紅燈籠！', p.hero === 0 ? '紅燈籠亮著的時候（血最多少 1 顆心），揮棍會往前射出一道飛行月牙。' : '紅燈籠亮著的時候（血最多少 1 顆心），揮劍會往前射出一顆光點。'] : [])); }
+  // 蟠桃：體力上限加一顆心（前 9 隻魔王各掉一顆；最終魔王不掉）
+  // 蟠桃碎片：野外 10 個寶箱、雜貨鋪 1 片、彈弓屋頭一回三盞全中 1 片，共 12 片；集滿 4 片合成一顆蟠桃
+  // 體力上限：開局 4 顆心 ＋ 魔王蟠桃 9 顆 ＋ 碎片合成 3 顆 ＝ 最多 16 顆心
+  const PEACH_CHESTS = ['c_heart', 'c_valley_heart', 'c_frost_heart', 'c_grave_heart', 'c_desert_heart', 'c_mount_heart', 'c_swamp_heart', 'c_gear_heart', 'c_sky_heart', 'c_cp_heart'];
+  const heartMax = () => 8 + 2 * (BOSSES.filter(([b]) => b !== 'boss_cloudpalace' && st.flags['pk_peach_' + b.slice(5)]).length + Math.floor((st.flags.pbits || 0) / 4));
+  function getPeachBit() {
+    const f = st.flags; f.pbits = (f.pbits || 0) + 1; const n = f.pbits % 4;
+    if (n === 0) return eatPeach('集滿四片蟠桃碎片，合成了一顆「蟠桃」！');
+    sfx(784, 0.08, 'triangle', 0.045); setTimeout(() => sfx(1047, 0.12, 'triangle', 0.045), 80);
+    hold('peachBit', ['得到了一片「蟠桃碎片」！', `再找到 ${4 - n} 片，就能合成一顆蟠桃（體力上限加一顆心）。`]);
+  }
+  // 葫蘆瓶（照原作）：最多 4 個，全部要在冒險中拿到（赤沙河西邊小島的寶箱、寒霜嶺／蜃氣沙漠／幽影沼澤的懸賞）
+  // 拿到時裝滿紅色泉水；喝完變空瓶，到雜貨鋪買紅色（體力全滿）或綠色（法力全滿）泉水裝回去
+  function getGourd(first) {
+    const p = st.p; p.gourds.push('r'); [523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80));
+    hold('gourdR', [first, '裡面已經裝滿了紅色泉水。按 V 喝下去，體力一口氣全部補滿；按 B 喝綠色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。' + (p.gourds.length > 1 ? `（現在有 ${p.gourds.length} 個葫蘆瓶）` : '')]);
+  }
+  function drinkGourd(p, c) {
+    const i = p.gourds.indexOf(c), full = c === 'r' ? p.hp >= p.maxHp : p.mp >= 100;
+    if (i < 0 || full) { sfx(120, 0.08); toast(i < 0 ? (c === 'r' ? '沒有裝著紅色泉水的葫蘆瓶。' : '沒有裝著綠色泉水的葫蘆瓶。') : c === 'r' ? '體力已經是滿的。' : '法力已經是滿的。', 1.2); return; }
+    p.gourds[i] = 'e'; if (c === 'r') p.hp = p.maxHp; else p.mp = 100;
+    sfx(c === 'r' ? 660 : 880, 0.25, 'triangle', 0.05, 440); fx_(p.x, p.y - 12, 'spark'); st.quaff = { c, until: st.t + 0.9 }; // 狀態列中間的框閃一下喝下去的葫蘆（照原作）
+  }
+  function eatPeach(first) { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', [first || '得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。'].concat(p.maxHp === 10 ? [p.hero === 0 ? '悟空覺得棍子上多了一股力量……體力旁邊亮起了一盞紅燈籠！' : '小龍女覺得劍上多了一股力量……體力旁邊亮起了一盞紅燈籠！', p.hero === 0 ? '紅燈籠亮著的時候（血最多少 1 顆心），揮棍會往前射出一道飛行月牙。' : '紅燈籠亮著的時候（血最多少 1 顆心），揮劍會往前射出一顆光點。'] : [])); }
   const peachPick = (x, y) => ({ type: 'pick', kind: 'peach', x, y, life: 99999, t: 0, pid: 'pk_peach_' + st.map });
   function openChest(e) {
     const f = st.flags, kk = 'keys_' + st.map;
     e.open = true; f[e.id] = true; sfx(523, 0.1); setTimeout(() => sfx(784, 0.2), 100);
     if (e.item === 'token') { f.token = true; hold('token', ['得到了「土地公令牌」！', '拿去給雲來鎮南邊的石獅看看吧。']); }
-    if (e.item === 'heart') eatPeach();
+    if (e.item === 'peachbit') getPeachBit();
+    if (e.item === 'gourd') getGourd('得到了一個「葫蘆瓶」！');
     if (e.item === 'windpearl') { f.windpearl = true; hold('itemPearl', ['得到了「定風珠」！', '帶在身上，再大的狂風也吹不動你。', '……守門石獸噴出來的狂沙也一樣。']); }
     if (e.item === 'poisonpearl') { f.poisonpearl = true; hold('itemPearlG', ['得到了「避毒珠」！', '帶在身上，毒沼、毒水都傷不了你，泡在毒沼裡也照樣走得動。']); }
+    if (e.item === 'wheel') { f.wheel = true; hold('itemWheel', ['得到了「風火輪」！', '這是一件寶物，不用裝備：隨時按 C 就能踩著風火輪往前猛衝。', '衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙也衝得過去。']); }
     if (e.item === 'jindou') { f.jindou = true; hold('itemJindou', ['得到了「筋斗雲」！', '一個翻身就能駕著雲飛上天。', '聽說天外雲宮就在雲來鎮的正上方……'] ); }
     if (e.item === 'money') { st.p.money += e.amount; hold('coin', [`得到了 ${e.amount} 兩銀子！`]); }
     if (e.item === 'key') { f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！', '可以打開這座迷宮裡一扇上了鎖的門。']); }
@@ -657,8 +684,9 @@
   function drop(x, y, rich) {
     const r = Math.random(); let kind = null;
     // 錢：打倒妖怪、打破陶罐都只有 5% 掉錢，免得刷錢太容易
-    if (rich) kind = r < 0.05 ? 'coin' : r < 0.15 ? 'hpick' : r < 0.21 ? 'pill' : r < 0.31 ? 'orb' : null;
-    else kind = r < 0.05 ? 'coin' : r < 0.1 ? 'hpick' : r < 0.14 ? 'pill' : r < 0.2 ? 'orb' : null;
+    // 紅心：打倒妖怪 15%、陶罐 10%（原本另外會掉仙丹，改成葫蘆瓶之後併進紅心，回血的總量差不多）
+    if (rich) kind = r < 0.05 ? 'coin' : r < 0.2 ? 'hpick' : r < 0.3 ? 'orb' : null;
+    else kind = r < 0.05 ? 'coin' : r < 0.15 ? 'hpick' : r < 0.21 ? 'orb' : null;
     if (kind) st.ents.push({ type: 'pick', kind, x, y, life: 8, t: 0 });
   }
   // src：打中的是什麼（投射物的 kind，例如 'bolt' 是水龍珠的水彈）
@@ -1004,10 +1032,6 @@
       if (st.ents.some(e => e.type === 'flag' && !e.dead)) { p.mp += 15; sfx(120, 0.08); return; } // 已經插著一支：不重複扣法力
       plantFlag(p);
     } },
-    wheel: { name: '風火輪', icon: 'itemWheel', mp: 0, desc: '按 X 踩著風火輪往前猛衝一段：衝的時候碰到妖怪不會受傷，還會把妖怪撞開；熔岩、流沙也衝得過去（衝不過牆和水）。不耗法力。', use(p) {
-      if (p.dash) return; const D = DIRS[p.dir]; stopCharge(p);
-      p.dash = { t: 0, dur: 0.32, dx: D[0], dy: D[1], hit: [] }; sfx(300, 0.3, 'sawtooth', 0.04, 600); fx_(p.x, p.y - 2, 'puff');
-    } },
     vase: { name: '淨瓶', icon: 'itemVase', mp: 10, desc: '按 X 往前灑出一道淨水：飛過的毒沼會淨化成清水，擋路的毒瘴也化得掉，毒系的妖怪被淋到特別痛。每次消耗一些法力。', use(p) {
       const D = DIRS[p.dir]; stopCharge(p);
       st.ents.push({ type: 'shot', kind: 'pureShot', friendly: true, pure: true, dmg: 1, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.75, t: 0 });
@@ -1278,6 +1302,12 @@
     st.ents.push({ type: 'flag', x: at[0], y: at[1], t: 0 }); stopCharge(p); fx_(at[0], at[1] - 2, 'puff');
     sfx(400, 0.1, 'square', 0.03, -150); setTimeout(() => sfx(1200, 0.3, 'sine', 0.025, 400), 120);
   }
+  // 風火輪（寶物，不用裝備）：按 C 往前猛衝；衝完有一小段冷卻，不能一直連衝
+  function dashGo(p) {
+    if (!st.flags.wheel) return; // 還沒拿到風火輪：按 C 沒有作用
+    if (p.dash || (p.dashCd || 0) > 0) return; const D = DIRS[p.dir]; stopCharge(p);
+    p.dash = { t: 0, dur: 0.32, dx: D[0], dy: D[1], hit: [] }; sfx(300, 0.3, 'sawtooth', 0.04, 600); fx_(p.x, p.y - 2, 'puff');
+  }
   // 風火輪：往前猛衝 0.32 秒（撞到牆就停）；衝的時候碰到妖怪不受傷，每隻妖怪撞一次（2 點傷害、撞開）；熔岩和流沙衝得過去
   function updateDash(p, dt) {
     const q = p.dash; q.t += dt;
@@ -1285,7 +1315,7 @@
     q.fx = (q.fx || 0) - dt; if (q.fx <= 0) { q.fx = 0.04; fx_(p.x - q.dx * 6, p.y - 2, 'burn'); }
     for (const e of st.ents) if (e.enemy && !e.dead && !e.under && !q.hit.includes(e) && reach(e, p.x + q.dx * 6, p.y - 7 + q.dy * 6, 11, true)) { q.hit.push(e); damage(e, 2, p.x - q.dx * 12, p.y - q.dy * 12, 'dash'); }
     hitPots(p.x + q.dx * 6, p.y - 7 + q.dy * 6, 10);
-    if (q.t >= q.dur) p.dash = null;
+    if (q.t >= q.dur) { p.dash = null; p.dashCd = 0.2; }
   }
 
   // ───────────── 毒（第 8 區：幽影沼澤、毒瘴洞） ─────────────
@@ -1299,7 +1329,7 @@
     if (p.psnT >= 1.2) {
       p.psnT = 0; p.psnTick = 0; p.x = p.safe[0]; p.y = p.safe[1]; p.kt = 0.35; p.kvx = 0; p.kvy = 0; fx_(p.x, p.y - 8, 'puff'); sfx(140, 0.3, 'sawtooth', 0.04, -60);
       st.flags.psnN = (st.flags.psnN || 0) + 1;
-      toast(st.flags.psnN < 2 ? '被毒氣嗆到，退回岸上了！' : p.items.includes('wheel') ? '毒沼太寬，用走的過不去……踩著風火輪一口氣衝過去吧！' : '毒沼太寬，用走的過不去……要是能一口氣衝過去就好了。', 2.6);
+      toast(st.flags.psnN < 2 ? '被毒氣嗆到，退回岸上了！' : st.flags.wheel ? '毒沼太寬，用走的過不去……按 C 踩著風火輪一口氣衝過去吧！' : '毒沼太寬，用走的過不去……要是能一口氣衝過去就好了。', 2.6);
     }
   }
   // 毒傷：扣半顆心，不會被擊退（毒沼、蟾蜍王的毒水窪）
@@ -2298,7 +2328,7 @@
   }
   function bossDead(e) {
     e.dead = true; st.flags['boss_' + st.map] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff');
-    st.flags['peachAt_' + st.map] = [e.x, e.y]; st.ents.push(peachPick(e.x, e.y));
+    if (e.kind !== 'demon') { st.flags['peachAt_' + st.map] = [e.x, e.y]; st.ents.push(peachPick(e.x, e.y)); } // 最終魔王不掉蟠桃（體力上限最多 16 顆心）
     if (e.kind === 'general') { const r = roomAt(e.x, e.y); for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') { st.grid[y][x] = 'V'; fx_(x * T + 8, y * T - 6, 'spark'); } } // 打倒殭屍將軍：燭台全部重新亮起來
     if (G.music) G.music.jingle('victory'); else [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
     if (e.kind === 'demon') { st.flags.cleared = true; st.endT = 3.5; } // 打倒最後的魔王：過一下進結局
@@ -2414,7 +2444,7 @@
     if (r && boss && r.map === st.map && st.room && rkey(st.room) === r.room) ask(['體力耗盡了……', '要從魔王房門口重新挑戰嗎？（選「否」回到標題畫面）'], yes => yes ? startFade(retryBoss) : toTitle());
     else say(['體力耗盡了……', '回到標題畫面重新來過吧。'], toTitle);
   }
-  function retryBoss() { // 道具、仙丹回到走進魔王房時的樣子，體力、法力補滿；魔王也從頭來過
+  function retryBoss() { // 道具、葫蘆瓶回到走進魔王房時的樣子，體力、法力補滿；魔王也從頭來過
     const r = st.retry, p = Object.assign(st.p, JSON.parse(JSON.stringify(r.p)));
     p.hp = p.maxHp; p.mp = 100; p.inv = 1.5; st.dialog = null;
     loadMap(r.map, (r.x - 8) / T, (r.y - 14) / T, r.dir); toast('重新挑戰！', 2);
@@ -2431,7 +2461,7 @@
   function updatePlay(dt) {
     const p = st.p, hs = HERO[p.hero];
     if (pressed.esc) { st.pause = { sel: 0 }; sfx(440, 0.05); return; }
-    p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
+    p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, (p.dashCd || 0) - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
     st.eclipse = Math.max(0, Math.min(1, (st.eclipse || 0) + dt * (st.ents.some(e => e.type === 'tiangou' && e.shade && !e.dead) ? 1.6 : -1.2))); // 天狗吞了光：房間慢慢暗下來；光吐出來或天狗被打倒就慢慢亮回去
     if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
@@ -2470,8 +2500,10 @@
       } else { p.walk = 0; if (onIce) slide(p, 0, 0, dt, false); else { p.ivx = 0; p.ivy = 0; } }
       if (pressed.act) { if (!tryInteract()) attack(); }
       else if (pressed.magic) useItem();
+      else if (pressed.dash) dashGo(p);
       else if (pressed.fish) startFishing();
-      else if (pressed.pill) { if (p.pill > 0 && p.hp < p.maxHp) { p.pill--; p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.15, 'triangle', 0.05, 300); } else sfx(120, 0.08); }
+      else if (pressed.red) drinkGourd(p, 'r');
+      else if (pressed.green) drinkGourd(p, 'g');
     }
     if (onIce && !steered && p.kt <= 0 && !p.leap) slide(p, 0, 0, dt, false); // 在冰面上攻擊、用道具時，身體照樣往前滑
     // 淺灘急流：站在上面會被水流往下游推
@@ -2626,10 +2658,9 @@
         e.life -= dt; if (e.life <= 0) e.dead = true;
         if (Math.abs(e.x - p.x) < 10 && Math.abs(e.y - (p.y - 4)) < 12) {
           e.dead = true; if (e.pid) st.flags[e.pid] = true;
-          if (e.kind === 'coin') { p.money += 10; sfx(988, 0.06); setTimeout(() => sfx(1319, 0.1), 60); }
+          if (e.kind === 'coin') { p.money += 5; sfx(988, 0.06); setTimeout(() => sfx(1319, 0.1), 60); } // 打怪、打罐子掉的錢：每次 5 兩
           if (e.kind === 'hpick') { p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.12, 'triangle', 0.05, 200); }
-          if (e.kind === 'pill') { p.pill++; sfx(784, 0.1); }
-          if (e.kind === 'orb') { p.mp = Math.min(100, p.mp + 25); sfx(880, 0.12, 'sine', 0.05, 300); }
+          if (e.kind === 'orb') { p.mp = Math.min(100, p.mp + 20); sfx(880, 0.12, 'sine', 0.05, 300); }
           if (e.kind === 'peach') eatPeach();
           if (e.kind === 'key') { const kk = 'keys_' + st.map; st.flags[kk] = (st.flags[kk] || 0) + 1; toast('得到了一把小鑰匙！'); [784, 988, 1319].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80)); }
         }
@@ -3049,18 +3080,22 @@
       if (s.y < 30) s.dead = true;
     }
     m.stones = m.stones.filter(s => !s.dead);
-    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits; st.mini = null; if (h === 3) p.money += 10; say([h ? (h === 3 ? '三盞全中！賞銀 30 兩，再加賞 10 兩！客倌好身手。' : `打中 ${h} 盞，賞銀 ${h * 10} 兩！`) : '可惜一盞都沒中，下次再來試試手氣。']); } }
+    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits, bit = h === 3 && !st.flags.slingBit; st.mini = null; if (h === 3) p.money += 10; if (bit) st.flags.slingBit = true; say([h ? (h === 3 ? '三盞全中！賞銀 30 兩，再加賞 10 兩！客倌好身手。' + (bit ? '頭一回全中，這片蟠桃碎片也送給客倌！' : '') : `打中 ${h} 盞，賞銀 ${h * 10} 兩！`) : '可惜一盞都沒中，下次再來試試手氣。'], bit ? getPeachBit : undefined); } }
   }
 
   // ───────────── 存檔 ─────────────
   function readSlot(i) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + i)); } catch (e) { return null; } }
   function writeSlot(i) {
     const p = st.p;
-    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, pill: p.pill, item: p.item, items: p.items, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, gourds: p.gourds, item: p.item, items: p.items, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
   }
   function loadSlot(i) {
     const s = readSlot(i); if (!s) return false;
-    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, pill: s.pill, item: s.item || null, items: s.items || (s.item ? [s.item] : []), basket: s.basket || {} });
+    st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, gourds: s.gourds || null, item: s.item || null, items: s.items || (s.item ? [s.item] : []), basket: s.basket || {} });
+    if (!st.p.gourds) { const n = ['c_river_gold', 'q4', 'q6', 'q8'].filter(k => st.flags[k]).length; st.p.gourds = Array.from({ length: n }, (_, i) => i < (s.pill || 0) ? 'r' : 'e'); } // 舊存檔：仙丹改成葫蘆瓶，依拿過的地方給瓶子，原本的仙丹換成紅色泉水
+    if (st.flags.pbits == null) st.flags.pbits = PEACH_CHESTS.filter(c => st.flags[c]).length + (st.flags.boughtPeach ? 1 : 0); // 舊存檔：野外的蟠桃改成碎片，體力上限重新算
+    st.p.maxHp = heartMax(); st.p.hp = Math.min(st.p.hp, st.p.maxHp);
+    { const q = st.p, w = q.items.indexOf('wheel'); if (w >= 0) { q.items.splice(w, 1); st.flags.wheel = true; if (q.item === 'wheel') q.item = q.items[q.items.length - 1] || null; } } // 舊存檔：風火輪從道具改成寶物
     loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
   }
   function updateSlots() {
@@ -3196,14 +3231,15 @@
   // ── 寶物畫面（原作規則：另外一個畫面列出所有寶物）──
   // 第一排是主道具（還沒拿到的顯示「？」），第二排是重要物品；右邊是蟠桃、魔王、圖鑑的統計
   const TREASURE = [
-    ['bomb', 'pole', 'whirl', 'water', 'fire', 'cloud', 'ice', 'mirror', 'lamp', 'cloak', 'fan', 'flag', 'wheel', 'vase', 'ring'],
-    ['token', 'windpearl', 'poisonpearl', 'jindou', 'rod', 'goldHook']
+    ['bomb', 'pole', 'whirl', 'water', 'fire', 'cloud', 'ice', 'mirror', 'lamp', 'cloak', 'fan', 'flag', 'vase', 'ring'],
+    ['token', 'peachbit', 'windpearl', 'wheel', 'poisonpearl', 'jindou', 'rod', 'goldHook']
   ];
   const KEYITEM = {
     token: { name: '土地公令牌', icon: 'token', has: () => st.flags.token, desc: '土地公的令牌。給雲來鎮南邊的石獅看，石獅就會讓出往赤沙河的路。' },
     rod: { name: '竹釣竿', icon: 'itemRod', has: () => st.flags.rod, desc: '老漁翁送的釣竿。面向水邊按 F 拋竿。' },
     goldHook: { name: '金魚鉤', icon: 'itemHook', has: () => st.flags.goldHook, desc: '把所有的魚都釣過一輪，老漁翁送的魚鉤。魚比較好上鉤、線也不容易斷。' },
     windpearl: { name: '定風珠', icon: 'itemPearl', has: () => st.flags.windpearl, desc: '打倒沙蠍女王得到的寶珠。帶在身上，再大的狂風也吹不動你，守門石獸的狂沙也一樣。' },
+    wheel: { name: '風火輪', icon: 'itemWheel', has: () => st.flags.wheel, desc: '打倒雷鼓獸得到的寶物，不用裝備：隨時按 C 往前猛衝一段，衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙、毒沼也衝得過去（衝不過牆和水）。' },
     poisonpearl: { name: '避毒珠', icon: 'itemPearlG', has: () => st.flags.poisonpearl, desc: '打倒蟾蜍王得到的寶珠。帶在身上，毒沼、毒水都傷不了你，泡在毒沼裡也照樣走得動。' },
     jindou: { name: '筋斗雲', icon: 'itemJindou', has: () => st.flags.jindou, desc: '打倒木甲將軍得到的一朵金邊白雲。站上雲來鎮北邊的登雲台，一個翻身就能駕雲飛上天外雲宮。' },
   };
@@ -3212,6 +3248,7 @@
     const p = st.p;
     if (id[0] === '?') return { has: false, name: '？？？', desc: '還沒有拿到的寶物。聽說打倒更遠地方的魔王就拿得到。' };
     if (ITEMS[id]) { const it = ITEMS[id], has = p.items.includes(id); return { has, icon: it.icon, name: has ? it.name : '？？？', desc: has ? it.desc : '還沒有拿到的寶物。' }; }
+    if (id === 'peachbit') { const b = st.flags.pbits || 0; return { has: b > 0, icon: 'peachBit', name: b > 0 ? `蟠桃碎片（${b % 4}／4）` : '？？？', desc: b > 0 ? `野外的寶箱、雜貨鋪、彈弓屋都找得到，全部 12 片。集滿 4 片合成一顆蟠桃，體力上限加一顆心。（已經找到 ${b}／12 片）` : '還沒有拿到的寶物。' }; }
     const k = KEYITEM[id], has = !!k.has(); return { has, icon: k.icon, name: has ? k.name : '？？？', desc: has ? k.desc : '還沒有拿到的寶物。' };
   }
   function drawTreasure() {
@@ -3232,10 +3269,11 @@
     TREASURE[1].forEach((id, i) => slot(id, TREASURE[0].length + i, 26 + i * step, 92));
     // 統計
     const peach = Math.max(0, (p.maxHp - 8) / 2), beat = BOSSES.filter(([f]) => st.flags[f]), fish = Object.keys(st.flags.book || {}).length;
-    pxImg(spr.peach, 136, 94); text(`蟠桃　${peach} 顆`, 150, 94, { size: 9 });
-    text(`魔王　${beat.length}／10`, 136, 103, { size: 9 }); for (let i = 0; i < beat.length; i += 5) text(beat.slice(i, i + 5).map(b => b[1]).join('、'), 136, 114 + i / 5 * 7, { size: 6, color: '#c9c9d8' }); // 名字排在下面，每行 5 個（10 個剛好兩行）
-    text(`魚類圖鑑　${fish}／${Object.keys(G.fish).length}`, 236, 94, { size: 9 });
-    text(`鎮雲珠　${shardCount()}／9`, 236, 103, { size: 9, color: '#ffe8a0' });
+    const sx = 26 + TREASURE[1].length * step + 6; // 統計放在重要物品那一排的右邊
+    pxImg(spr.peach, sx, 93); text(`蟠桃 ${peach}／12`, sx + 13, 94, { size: 8 });
+    text(`魔王 ${beat.length}／10`, sx, 103, { size: 8 }); for (let i = 0; i < beat.length; i += 5) text(beat.slice(i, i + 5).map(b => b[1]).join('、'), sx, 113 + i / 5 * 7, { size: 6, color: '#c9c9d8' }); // 名字排在下面，每行 5 個（10 個剛好兩行）
+    text(`魚類圖鑑 ${fish}／${Object.keys(G.fish).length}`, sx + 66, 94, { size: 8 });
+    text(`鎮雲珠 ${shardCount()}／9`, sx + 66, 103, { size: 8, color: '#ffe8a0' });
     // 說明
     const sel = tr.sel < TREASURE[0].length ? TREASURE[0][tr.sel] : TREASURE[1][tr.sel - TREASURE[0].length], info = treasureInfo(sel);
     bx.fillStyle = 'rgba(0,0,0,0.25)'; bx.fillRect(22, 126, 276, 48);
@@ -3351,7 +3389,7 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'V：仙丹（回體力）　M：音樂開關', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、地圖、圖鑑、儲存）'].forEach((s, i) => text(s, 54, 76 + i * 15, { size: 10 }));
+      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：風火輪衝刺（拿到風火輪之後）', 'V／B：喝紅／綠葫蘆（體力／法力補滿）', 'M：音樂開關', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、地圖、圖鑑、儲存）'].forEach((s, i) => text(s, 54, 74 + i * 12, { size: 10 }));
       text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 98, 112, 70);
@@ -3381,12 +3419,14 @@
   function drawHud() {
     const p = st.p;
     { const g = bx.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, 'rgba(10,8,30,0.55)'); g.addColorStop(1, 'rgba(10,8,30,0)'); bx.fillStyle = g; bx.fillRect(0, 0, W, 30); }
-    for (let h = 0; h < p.maxHp / 2; h++) heart(p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0, 6 + h * 10, 4);
-    text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
-    bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
-    for (let k = 0; k < 2; k++) if (lampHas(p, k)) icon(k ? 'lampB' : 'lampA', 93 + k * 12, 12, lampOn(p, k) ? 1 : 0); // 遠距攻擊的兩盞燈籠
+    const hn = p.maxHp / 2, rowsH = Math.ceil(hn / 8), dy = (rowsH - 1) * 9; // 心超過 8 顆就排成兩排（照原作 LIFE 兩排），法力條跟著往下移
+    for (let h = 0; h < hn; h++) heart(p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0, 6 + (h % 8) * 10, 4 + Math.floor(h / 8) * 9);
+    text('法力', 6, 14 + dy, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16 + dy, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17 + dy, 60, 5);
+    bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17 + dy, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17 + dy, Math.round(p.mp * 0.6), 1);
+    for (let k = 0; k < 2; k++) if (lampHas(p, k)) icon(k ? 'lampB' : 'lampA', 93 + k * 12, 12 + dy, lampOn(p, k) ? 1 : 0); // 遠距攻擊的兩盞燈籠
     box(134, 3, 20, 20);
-    if (ITEMS[p.item] && p.items.includes(p.item)) { const im = spr[ITEMS[p.item].icon]; pxImg(im, 144 - G.iw(im) / G.K / 2, 13 - G.ih(im) / G.K / 2); } // 裝備中的道具
+    if (st.quaff && st.t < st.quaff.until) { const im = spr[st.quaff.c === 'r' ? 'gourdR' : 'gourdG']; pxImg(im, 144 - G.iw(im) / G.K / 2, 13 - G.ih(im) / G.K / 2); } // 剛喝下的葫蘆
+    else if (ITEMS[p.item] && p.items.includes(p.item)) { const im = spr[ITEMS[p.item].icon]; pxImg(im, 144 - G.iw(im) / G.K / 2, 13 - G.ih(im) / G.K / 2); } // 裝備中的道具
     else if (st.flags.token) icon('token', 138, 6);
     if (dun()) { // 迷宮裡：小鑰匙數量、有沒有大鑰匙
       icon('key', 167, 16); text('×' + (st.flags['keys_' + st.map] || 0), 176, 16, { size: 9 });
@@ -3394,13 +3434,13 @@
       if (st.flags['dmap_' + st.map]) icon('dmap', 205, 16);
       if (st.flags['cmp_' + st.map]) icon('compass', 219, 16);
     }
-    icon('pill', 166, 5); text('×' + p.pill, 176, 5, { size: 9 });
+    p.gourds.forEach((c, i) => icon('gourdS', 162 + i * 9, 3, c === 'r' ? 1 : c === 'g' ? 2 : 0)); // 葫蘆瓶：紅、綠、空
     icon('coin', 206, 6); text('×' + p.money, 216, 5, { size: 9 });
     let fishN = 0; for (const k in p.basket) fishN += p.basket[k];
     if (fishN) { fishIcon('crucian', 254, 3, 13); text('×' + fishN, 268, 5, { size: 9 }); }
     const boss = st.ents.find(e => e.boss && !e.dead); // 魔王的血條（HUD 正下方）
-    if (boss) { text(boss.name, 104, 25, { size: 9, align: 'right', color: '#ffd0a0' }); bar(108, 27, 108, 5, boss.hp / boss.max, boss.phase >= 3 ? '#ff5a3a' : boss.phase === 2 ? '#ffa23a' : '#7cd050'); }
-    if (st.toast && !st.pause && !st.list) text(st.toast.s, 160, boss ? 38 : 32, { size: 11, align: 'center', color: '#ffe066' });
+    if (boss) { text(boss.name, 104, 25 + dy, { size: 9, align: 'right', color: '#ffd0a0' }); bar(108, 27 + dy, 108, 5, boss.hp / boss.max, boss.phase >= 3 ? '#ff5a3a' : boss.phase === 2 ? '#ffa23a' : '#7cd050'); }
+    if (st.toast && !st.pause && !st.list) text(st.toast.s, 160, (boss ? 38 : 32) + dy, { size: 11, align: 'center', color: '#ffe066' });
     if (st.banner && !st.pause) { const b = st.banner, a = Math.min(1, b.t / 0.5, (2.6 - b.t) / 0.4); bx.fillStyle = `rgba(10,6,20,${0.55 * a})`; bx.fillRect(0, 74, W, 34); text(b.s, 160, 80, { size: 20, align: 'center', color: `rgba(255,214,120,${a})` }); }
   }
   function bar(x, y, w, h, v, col) {

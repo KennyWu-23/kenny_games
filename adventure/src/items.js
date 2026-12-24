@@ -34,6 +34,24 @@
     for (let y = 2; y <= 4; y++) for (let x = 10; x <= 13; x++) set(g, x, y, M.wood[x < 12 ? 2 : 1]); set(g, 14, 2, M.wood[0]); set(g, 15, 1, M.wood[1]);
     set(g, 7, 16, M.pink[0]); set(g, 8, 7, M.pink[0]); glint(g, 7, 17, M, M.pink[0]);
   });
+  // 葫蘆瓶（照原作）：紅色泉水補滿體力、綠色泉水補滿法力、喝完變空瓶（淡灰、半透明的瓶身）
+  // gourdR／gourdG／gourdE：拿到時舉過頭頂的大圖（24x30）；gourdS[0 空,1 紅,2 綠]：狀態列上的小圖（14x18）
+  const GOURD = { r: ['#d8382c', 5, 0.44], g: ['#3aa84a', 5, 0.44], e: ['#8a92a6', 4, 0.3] };
+  const gourdBig = c => sprite(24, 30, { body: GOURD[c], gold: ['#e8b028', 4, 0.4], wood: ['#9a5a26', 3, 0.3], pink: [c === 'g' ? '#c8f0b0' : c === 'r' ? '#ffb8a8' : '#e8ecf4', 1] }, (g, M) => {
+    ell(g, 12, 20.5, 9.2, 8.6, '@'); ell(g, 12, 10, 6.2, 5.8, '@'); tone(g, '@', M.body, c === 'e' ? 2 : 3, { shine: (x, y) => Math.hypot(x - 8, y - 17) < 2.2 || Math.hypot(x - 9.5, y - 8) < 1.5 });
+    if (c === 'e') for (let y = 13; y < 30; y++) for (let x = 0; x < 24; x++) if (get(g, x, y) !== '.' && (x + y) % 2 === 0 && y > 22) set(g, x, y, M.body[0]); // 空瓶：底部只剩一點點陰影
+    for (let x = 5; x <= 18; x++) { onto(g, x, 14, M.gold[x < 11 ? 3 : 2]); onto(g, x, 15, M.gold[x < 11 ? 2 : 1]); }
+    set(g, 11, 16, M.gold[2]); set(g, 12, 16, M.gold[2]); set(g, 11, 17, M.gold[1]); set(g, 12, 18, M.gold[1]);
+    for (let y = 2; y <= 4; y++) for (let x = 10; x <= 13; x++) set(g, x, y, M.wood[x < 12 ? 2 : 1]); set(g, 14, 2, M.wood[0]); set(g, 15, 1, M.wood[1]);
+    set(g, 7, 16, M.pink[0]); set(g, 8, 7, M.pink[0]); glint(g, 7, 17, M, M.pink[0]);
+  });
+  S.gourdR = gourdBig('r'); S.gourdG = gourdBig('g'); S.gourdE = gourdBig('e');
+  S.gourdS = ['e', 'r', 'g'].map(c => sprite(14, 18, { body: GOURD[c], gold: ['#e8b028', 3, 0.4], wood: ['#9a5a26', 2, 0.3] }, (g, M) => {
+    ell(g, 7, 12.3, 5.4, 5.1, '@'); ell(g, 7, 6, 3.6, 3.4, '@'); tone(g, '@', M.body, 2, { shine: (x, y) => Math.hypot(x - 4.5, y - 10) < 1.4 });
+    for (let x = 2; x <= 11; x++) onto(g, x, 8, M.gold[1]);
+    set(g, 6, 1, M.wood[1]); set(g, 7, 1, M.wood[0]); set(g, 6, 2, M.wood[1]); set(g, 7, 2, M.wood[0]);
+    if (c !== 'e') set(g, 4, 10, M.wht[0]);
+  }));
   // 愛心 [0] 空、[1] 半顆（左半邊滿）、[2] 滿
   const heartShape = (g, c) => { ell(g, 8, 8.5, 6.5, 6.2, c); ell(g, 18, 8.5, 6.5, 6.2, c); tri(g, [2.2, 10.5], [23.8, 10.5], [13, 22.8], c); };
   S.heart = [0, 1, 2].map(mode => sprite(26, 24, { heart: ['#e8283c', 5, 0.44], empty: ['#4a2a44', 3, 0.16], pink: ['#ffc0cc', 1] }, (g, M) => {
@@ -124,6 +142,15 @@
     tone(g, '&', M.leaf, 2); line(g, 16, 7, 23, 4, M.leaf[0]);
     line(g, 14, 5, 14, 8, M.wood[1]); set(g, 15, 5, M.wood[0]);
     glint(g, 7, 12, M, M.pink[0]);
+  });
+
+  // 蟠桃碎片：切下來的四分之一塊桃子，切面露出黃色的果肉，頂上一片小葉子（集滿 4 片加一顆心）
+  S.peachBit = sprite(22, 22, { peach: ['#f28aa0', 5, 0.4], yel: ['#f6d27a', 3, 0.3], leaf: ['#5aa83a', 4, 0.4], pink: ['#ffe4ea', 1] }, (g, M) => {
+    ell(g, 5, 17, 14.5, 14.5, '@', (x, y) => x >= 5 && y <= 17);
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) if (get(g, x, y) === '@' && (x <= 6.5 || y >= 15.5)) set(g, x, y, '%');
+    tone(g, '%', M.yel, 1); tone(g, '@', M.peach, 3, { shine: (x, y) => Math.hypot(x - 11, y - 8) < 2.6 });
+    path(g, [[8, 4], [12, 1.5]], 0.6, 1.8, '&'); path(g, [[12, 1.5], [16, 1]], 1.8, 0.5, '&'); tone(g, '&', M.leaf, 2);
+    glint(g, 10, 7, M, M.pink[0]);
   });
 
   // ═════ 道具框的圖示（16x16 → 32x32）═════
