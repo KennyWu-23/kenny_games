@@ -271,7 +271,7 @@
       },
       switches: [{ x: 8, y: 14, set: [[8, 12, '='], [8, 13, '=']], msg: '河面上架起了一座橋！' }],
       ents: [
-        { type: 'turret', x: 18, y: 13 }, { type: 'turret', x: 21, y: 15 }, { type: 'turret', x: 11, y: 12 }, { type: 'turret', x: 36, y: 15 },
+        { type: 'turret', x: 18, y: 13 }, { type: 'turret', x: 21, y: 15 }, { type: 'carp', x: 12, y: 14 }, { type: 'carp', x: 27, y: 15 },
         { type: 'archer', x: 10, y: 22 }, { type: 'archer', x: 31, y: 24 }, { type: 'archer', x: 30, y: 6 },
         { type: 'kappa', x: 26, y: 8 }, { type: 'kappa', x: 8, y: 26 }, { type: 'crab', x: 13, y: 19 }, { type: 'crab', x: 33, y: 19 },
         { type: 'twister', x: 27, y: 21 }, { type: 'twister', x: 5, y: 21 },
@@ -332,20 +332,20 @@
         R(1, 2, 5, 8, { type: 'sign', text: ['【河底水府】', '有裂縫的石頭，可以用霹靂彈炸開。', '急流會把人往下游（東邊）推，逆流走會比較慢。'] }),
         R(1, 2, 3, 9, { type: 'pot' }), R(1, 2, 16, 9, { type: 'pot' }),
         // 螃蟹房：清房後出現寶箱（小鑰匙①）
-        R(2, 2, 9, 3, { type: 'crab' }), R(2, 2, 3, 6, { type: 'crab' }), R(2, 2, 16, 7, { type: 'crab' }),
+        R(2, 2, 9, 3, { type: 'crab' }), R(2, 2, 5, 8, { type: 'carp' }), R(2, 2, 16, 7, { type: 'crab' }),
         R(2, 2, 9, 6, { type: 'chest', id: 'c_pal_k1', item: 'key', clear: true }),
         R(2, 2, 2, 2, { type: 'pot' }), R(2, 2, 17, 2, { type: 'pot', grey: true }), R(2, 2, 17, 10, { type: 'pot' }),
         // 急流房：最西邊的藍罐藏著小鑰匙②
         R(0, 2, 10, 4, { type: 'jelly' }), R(0, 2, 8, 8, { type: 'jelly' }),
         R(0, 2, 2, 6, { type: 'pot', key: 'pal_k2' }), R(0, 2, 2, 7, { type: 'pot', grey: true }), R(0, 2, 3, 6, { type: 'pot', grey: true }),
         // 中央大廳
-        R(1, 1, 3, 4, { type: 'kappa' }), R(1, 1, 16, 9, { type: 'kappa' }),
+        R(1, 1, 3, 4, { type: 'kappa' }), R(1, 1, 9, 6, { type: 'carp' }),
         R(1, 1, 5, 9, { type: 'sign', text: ['北邊大門的深處住著鯰魚大王。', '聽說牠嘴巴一張，什麼東西都往肚子裡吞……'] }),
         // 河童房
         R(0, 1, 3, 9, { type: 'kappa' }), R(0, 1, 10, 4, { type: 'kappa' }), R(0, 1, 16, 3, { type: 'crab' }),
         R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 9, { type: 'pot' }),
         // 大鑰匙房：清房後出現寶箱（大鑰匙）
-        R(0, 0, 9, 5, { type: 'turret' }), R(0, 0, 3, 3, { type: 'kappa' }), R(0, 0, 16, 3, { type: 'kappa' }), R(0, 0, 16, 9, { type: 'crab' }),
+        R(0, 0, 9, 5, { type: 'carp' }), R(0, 0, 3, 3, { type: 'kappa' }), R(0, 0, 16, 3, { type: 'kappa' }), R(0, 0, 16, 9, { type: 'crab' }),
         R(0, 0, 10, 9, { type: 'chest', id: 'c_pal_bk', item: 'bigkey', clear: true }),
         // 東廂
         R(2, 1, 5, 3, { type: 'crab' }), R(2, 1, 14, 9, { type: 'crab' }), R(2, 1, 9, 8, { type: 'jelly' }),

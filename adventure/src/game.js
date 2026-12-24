@@ -163,7 +163,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, carp: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   // 迷宮難度曲線：地圖的 tier（0 教學、1 前段、2 中段、3 後段）決定小妖怪的傷害（半顆心為單位，最多 1.5 顆心）、多加的血量、出招間隔縮短多少；野外一律照 0 算
   const MOB_DMG = [1, 2, 2, 3], MOB_HP = [0, 0, 1, 1], MOB_CD = [1, 1, 1 / 0.85, 1 / 0.75];
@@ -185,6 +185,7 @@
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
     if (d.type === 'kappa') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0, cd: 1, wind: 0, dash: 0 });
     if (d.type === 'crab') Object.assign(e, { hp: 3, enemy: true, face: 1, pause: 0 });
+    if (d.type === 'carp') Object.assign(e, { hp: 3, enemy: true, under: true, fixed: true, state: 'swim', st: 0, cd: 1 + Math.random(), wx: 0, wy: 0, wt: 0, air: 0, face: -1, hx: e.x, hy: e.y, tx: e.x, ty: e.y }); // 鯉魚精：潛在水裡游，躍出水面砸向主角
     if (d.type === 'hopper') Object.assign(e, { hp: 2, enemy: true, fixed: true, cd: 0.6 + Math.random(), jump: 0, pat: 0 });
     if (d.type === 'mole') Object.assign(e, { hp: 2, enemy: true, under: true, state: 'hide', st: 0, hx: e.x, hy: e.y, cvx: 0, cvy: 0 });
     if (d.type === 'hopz') Object.assign(e, { hp: 4, enemy: true, hop: 0.5 + Math.random() * 0.5, air: 0, hvx: 0, hvy: 0 });
@@ -1118,6 +1119,17 @@
     for (const o of st.ents) if (o.type === 'pick' && !o.dead && Math.abs(o.x - tx) < 9 && Math.abs(o.y - 4 - ty) < 10) { q.grab = o; sfx(900, 0.05, 'triangle', 0.03); return stop(); }
     cutAt(tx, ty);
   }
+  // 鯉魚精落地：砸到主角會受傷；落進水裡就潛下去，落在冰上就卡住，落在岸上就躺著喘氣（這時打得到）
+  function carpLand(e, c) {
+    const p = st.p; e.air = 0;
+    if (!e.back && !p.leap && Math.abs(p.x - e.x) < 12 && Math.abs(p.y - e.y) < 9) hurt(mobHurt(1), e.x, e.y);
+    if (c === '~') { e.state = 'swim'; e.st = 0; e.under = true; e.cd = 1.6 + Math.random(); fx_(e.x, e.y - 4, 'splash'); sfx(300, 0.25, 'sine', 0.035, -150); return; }
+    if (c === 'i') { carpStuck(e); return; }
+    if (!canStand(e, e.x, e.y)) { e.x = e.hx; e.y = e.hy; e.state = 'swim'; e.st = 0; e.under = true; e.cd = 1.6; fx_(e.x, e.y - 4, 'splash'); return; } // 落點站不住（萬一）：直接回到水裡
+    e.state = 'flop'; e.st = 0; e.under = false; fx_(e.x, e.y - 4, 'puff'); sfx(140, 0.15, 'square', 0.04, -40);
+    if (!st.flags.carphint2) { st.flags.carphint2 = true; toast('鯉魚精摔在岸上喘氣——快打！', 2.4); }
+  }
+  function carpStuck(e) { e.state = 'stuck'; e.st = 0; e.under = false; e.air = 0; fx_(e.x, e.y - 6, 'frost'); sfx(1500, 0.3, 'triangle', 0.025, -600); if (!st.flags.carphint3) { st.flags.carphint3 = true; toast('鯉魚精被凍在冰裡，動不了了！', 2.4); } }
   function swReady(map, s) { return (s.need || []).every(([x, y]) => st.flags['sw_' + map + '_' + x + '_' + y]); } // 要好幾個開關都打過
   // 機關開關：打中後寶珠變金色，地圖上對應的格子改變（例如架起一座橋）
   function hitSwitch(x, y) {
@@ -2671,6 +2683,25 @@
         } else if (e.type === 'crab') { // 螃蟹：只會橫著走，追著主角的左右位置跑，偶爾停一下
           if (e.pause > 0) e.pause -= dt;
           else if (Math.abs(dx) > 4) { e.face = Math.sign(dx); if (!move(e, e.face * 58 * dt, 0)) e.pause = 0.6; if (Math.random() < dt * 0.6) e.pause = 0.5; }
+        } else if (e.type === 'carp') { // 鯉魚精：潛在水裡游（打不到）；靠近時水面一抖、地上出現影子（落點預兆），躍出水面劃一道弧線砸下來；落在岸上會躺著拍尾巴喘氣（這時打得到），再跳回水裡；牠那片水被寒冰珠凍住就卡在冰裡出不來
+          e.st += dt; e.cd -= dt; const at = (x, y) => tileAt(Math.floor(x / T), Math.floor((y - 3) / T));
+          if (e.state === 'swim') {
+            if (at(e.x, e.y) === 'i') carpStuck(e);
+            else {
+              const swim = (vx, vy) => { let m = false; const nx = e.x + vx * dt, ny = e.y + vy * dt, b = e.bounds; if (b && (nx < b[0] || nx > b[2] || ny < b[1] || ny > b[3])) return false; if (vx && at(nx + Math.sign(vx) * 5, e.y) === '~') { e.x = nx; m = true; } if (vy && at(e.x, ny + Math.sign(vy) * 3) === '~') { e.y = ny; m = true; } return m; };
+              if (dist < 150 && dist > 1) { if (Math.abs(dx) > 2) e.face = dx < 0 ? -1 : 1; const v = dist > 72 ? 34 : dist < 52 ? -24 : 0; if (v) swim(dx / dist * v, dy / dist * v); } // 保持四、五格的距離，跳起來才看得到一道弧線
+              else { e.wt -= dt; if (e.wt <= 0) { const a = Math.random() * 6.283; e.wx = Math.cos(a) * 16; e.wy = Math.sin(a) * 16; e.wt = 1.2 + Math.random() * 2; if (Math.abs(e.wx) > 2) e.face = Math.sign(e.wx); } if (!swim(e.wx, e.wy)) e.wt = 0; }
+              if (e.cd <= 0 && e.st > 0.6 && dist < 104) {
+                const k = Math.min(1, 92 / (dist || 1)); e.tx = e.x + dx * k; e.ty = e.y + dy * k; e.face = dx < 0 ? -1 : 1; e.hx = e.x; e.hy = e.y;
+                e.state = 'aim'; e.st = 0; sfx(180, 0.45, 'sine', 0.03, 120);
+                if (!st.flags.carphint) { st.flags.carphint = true; toast('水面下有東西……地上的影子，就是牠要落下來的地方！', 2.8); }
+              }
+            }
+          } else if (e.state === 'aim') { if (at(e.x, e.y) === 'i') carpStuck(e); else if (e.st >= 0.6) { e.state = 'leap'; e.st = 0; e.x0 = e.x; e.y0 = e.y; e.back = false; fx_(e.x, e.y - 4, 'splash'); sfx(420, 0.2, 'sine', 0.035, 300); } }
+          else if (e.state === 'leap') {
+            const k = Math.min(1, e.st / (e.back ? 0.55 : 0.7)); e.x = e.x0 + (e.tx - e.x0) * k; e.y = e.y0 + (e.ty - e.y0) * k; e.air = Math.sin(k * Math.PI) * (e.back ? 24 : 36);
+            if (k >= 1) carpLand(e, at(e.x, e.y));
+          } else if (e.state === 'flop') { if (e.st >= 2.2) { e.state = 'leap'; e.st = 0; e.x0 = e.x; e.y0 = e.y; e.tx = e.hx; e.ty = e.hy; e.back = true; e.under = true; e.face = e.hx < e.x ? -1 : 1; sfx(420, 0.15, 'sine', 0.03, 300); } }
         } else if (e.type === 'jelly') { // 水母：斜斜地飄，碰到邊界就反彈（可以飄過水面）
           const ny = e.y + e.vy * dt, nx = e.x + e.vx * dt;
           if (!canStand(e, nx, e.y)) e.vx = -e.vx; else e.x = nx;
@@ -2845,7 +2876,7 @@
           else if (dist < 150 && e.shots < 3 && cyc > 0.9 + e.shots * 0.45) { e.shots++; const s = 85 / (dist || 1); add.push({ type: 'shot', kind: 'fire', x: e.x, y: e.y - 8, vx: dx * s, vy: (dy - 7 + 8) * s, life: 3, t: 0 }); sfx(260, 0.1, 'sawtooth', 0.03, 200); }
         }
       }
-      if ((e.type === 'turret' && !e.up) || (e.type === 'guard' && e.state === 'statue') || e.under || e.corpse || e.dazed || e.fake || e.mist || p.cloak > 0 || p.dash) continue; // 躲在地下、倒在地上、頭昏、分身、主角穿著隱身衣：碰到不會受傷
+      if ((e.type === 'turret' && !e.up) || (e.type === 'guard' && e.state === 'statue') || e.type === 'carp' || e.under || e.corpse || e.dazed || e.fake || e.mist || p.cloak > 0 || p.dash) continue; // 躲在地下、倒在地上、頭昏、分身、主角穿著隱身衣：碰到不會受傷
       if (!e.dead && guardBody(e)) continue;
       if (!e.dead && Math.abs(e.x - p.x) < 10 && Math.abs(e.y - p.y) < 10) hurt(mobHurt(1), e.x, e.y);
     }
@@ -2924,7 +2955,7 @@
     ['ghost', '鬼魂', '迷霧竹林等', '飄來飄去追人，穿得過牆。'], ['archer', '弓箭手', '迷霧竹林等', '跟你對齊（同一行或同一列）就放箭。'], ['turret', '砲台', '竹林地窖等', '從地底升起來，朝你發射砲彈。'],
     ['hopper', '跳跳花', '迷霧竹林', '原地跳，落地時往外噴種子。'], ['mole', '地鼠', '迷霧竹林', '從洞裡探頭，再衝出來咬人。'], ['hopz', '跳屍', '迷霧竹林', '一跳一跳地追人。'], ['bee', '大黃蜂', '迷霧竹林', '繞圈飛，看準了就俯衝下來。'],
     ['mistghost', '霧鬼', '迷霧竹林等', '藏在霧裡打不到，撲完喘氣時才現形；芭蕉扇、照妖鏡逼得出來。'],
-    ['kappa', '河童', '赤沙河', '慢慢晃；跟你對齊時先蹲一下，再直直衝過來。'], ['crab', '螃蟹', '赤沙河', '只會橫著走，追著你的左右位置跑。'], ['jelly', '水母', '河底水府', '斜斜地飄，碰到牆就反彈，飄得過水面。'], ['twister', '沙塵旋風', '赤沙河等', '亂飄，碰到會受傷，打得散。'],
+    ['kappa', '河童', '赤沙河', '慢慢晃；跟你對齊時先蹲一下，再直直衝過來。'], ['crab', '螃蟹', '赤沙河', '只會橫著走，追著你的左右位置跑。'], ['carp', '鯉魚精', '赤沙河等', '潛在水裡，躍出水面往影子的位置砸下來；摔在岸上喘氣時才打得到，水面凍住就出不來。'], ['jelly', '水母', '河底水府', '斜斜地飄，碰到牆就反彈，飄得過水面。'], ['twister', '沙塵旋風', '赤沙河等', '亂飄，碰到會受傷，打得散。'],
     ['salamander', '火蜥', '赤焰谷', '在地上亂竄，對齊時衝過來。怕寒冰珠。'], ['firebat', '火蝠', '赤焰谷', '繞圈飛、會俯衝。怕寒冰珠。'], ['wisp', '炎靈', '赤焰谷', '穿過石頭飄過來追人。怕寒冰珠。'], ['magma', '熔岩怪', '赤焰谷', '一跳一跳，落地時往外噴火球。怕寒冰珠。'],
     ['snowman', '雪球兵', '寒霜嶺', '跟你對齊時丟雪球。怕火。'], ['icebat', '冰蝠', '寒霜嶺', '繞圈飛、會俯衝。怕火。'], ['snowwolf', '雪狼崽', '寒霜嶺', '對齊時衝過來。怕火。'], ['icecrystal', '冰晶怪', '寒霜嶺', '一跳一跳，落地時往外噴冰碴。怕火。'],
     ['zombie', '殭屍', '荒墳坡', '打倒後過一陣子會爬起來，要用火燒掉。'], ['lanternghost', '燈籠鬼', '荒墳坡', '吐出慢慢飄的鬼火。怕照妖鏡和長明燈。'], ['skeleton', '骷髏弓兵', '荒墳坡', '對齊時射箭。怕火。'], ['ghosthand', '鬼手', '荒墳坡', '從土裡伸出來抓人。怕火。'],
@@ -2934,7 +2965,7 @@
     ['puppet', '木人', '千機城', '直直地走，對齊你就上緊發條衝過來。'], ['xbow', '機關弩', '千機城', '一直轉向，對準你就射出弩箭。'], ['roller', '滾輪', '千機城', '沿著一條線來回滾。'],
     ['tsoldier', '天兵', '雲海天路', '金盾擋得住正面，要繞到側面或背後打。'], ['cloudbeast', '雲獸', '雲海天路', '化成雲霧時打不到，芭蕉扇一搧就散。']
   ];
-  const ICON_POSE = { mole: { under: false }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
+  const ICON_POSE = { mole: { under: false }, carp: { state: 'flop', under: false }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
   const iconCache = {};
   function enemyIcon(type) {
     if (iconCache[type]) return iconCache[type];
@@ -2946,7 +2977,7 @@
   function updateEBook() {
     const b = st.ebook, n = BESTIARY.length;
     if (pressed.left) { b.sel = (b.sel + n - 1) % n; sfx(660, 0.04); } if (pressed.right) { b.sel = (b.sel + 1) % n; sfx(660, 0.04); }
-    if (pressed.up) { b.sel = (b.sel + n - 8) % n; sfx(660, 0.04); } if (pressed.down) { b.sel = (b.sel + 8) % n; sfx(660, 0.04); }
+    if (pressed.up) { b.sel = (b.sel + n - 9) % n; sfx(660, 0.04); } if (pressed.down) { b.sel = (b.sel + 9) % n; sfx(660, 0.04); }
     if (pressed.act || pressed.esc) { st.ebook = null; sfx(440, 0.05); }
   }
   function drawEBook() {
@@ -2955,11 +2986,11 @@
     text(`妖怪圖鑑　${got}／${BESTIARY.length}`, 160, 6, { size: 12, align: 'center', color: '#ffe066' });
     text(`共打倒 ${total} 隻`, 10, 9, { size: 8, color: '#c9c9d8' }); text('Z／Esc 返回', 312, 9, { size: 8, align: 'right', color: '#c9c9d8' });
     BESTIARY.forEach(([t], i) => {
-      const x = 12 + (i % 8) * 37, y = 24 + Math.floor(i / 8) * 26, on = i === sel, seen = K[t] > 0;
-      bx.fillStyle = on ? 'rgba(255,210,58,0.22)' : seen ? 'rgba(70,80,130,0.45)' : 'rgba(40,40,70,0.45)'; bx.fillRect(x, y, 35, 24);
-      bx.strokeStyle = on ? '#ffd23a' : 'rgba(150,150,200,0.35)'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, 34, 23);
+      const x = 7 + (i % 9) * 34, y = 24 + Math.floor(i / 9) * 26, on = i === sel, seen = K[t] > 0;
+      bx.fillStyle = on ? 'rgba(255,210,58,0.22)' : seen ? 'rgba(70,80,130,0.45)' : 'rgba(40,40,70,0.45)'; bx.fillRect(x, y, 32, 24);
+      bx.strokeStyle = on ? '#ffd23a' : 'rgba(150,150,200,0.35)'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, 31, 23);
       const ic = enemyIcon(t), im = ic && (seen ? ic.im : ic.dark);
-      if (im) { const w = G.iw(im) / G.K, h = G.ih(im) / G.K, s = Math.min(31 / w, 20 / h, 1.3); bx.imageSmoothingEnabled = false; bx.drawImage(im, x + 17.5 - w * s / 2, y + 12 - h * s / 2, w * s, h * s); }
+      if (im) { const w = G.iw(im) / G.K, h = G.ih(im) / G.K, s = Math.min(28 / w, 20 / h, 1.3); bx.imageSmoothingEnabled = false; bx.drawImage(im, x + 16 - w * s / 2, y + 12 - h * s / 2, w * s, h * s); }
     });
     const [t, name, area, desc] = BESTIARY[sel], n = K[t] || 0;
     box(12, 157, 296, 38);
