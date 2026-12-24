@@ -650,11 +650,13 @@
     tomb: {
       name: '古墓', indoor: true, dungeon: true, tier: 1, bossHp: 24, theme: 'tomb', dark: 0.94,
       build() {
-        const m = Dungeon(3, 3);
-        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        const m = Dungeon(4, 3);
+        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 4; rx++) m.room(rx, ry);   // 12 個房間：東邊多一排（陪葬室、暗河墓道、屍兵墓室）
         m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right');
         m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
-        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        m.door(0, 1, 'up').door(0, 0, 'down', 'h');
+        m.door(2, 2, 'right', 'h');                                                        // 殭屍房往東：清房才打開，通往陪葬室
+        m.door(2, 1, 'right').door(3, 1, 'up', 'Z').door(3, 0, 'left').at(2, 0, 19, 6, 'h').at(2, 0, 19, 7, 'h'); // 東廂 → 暗河墓道 →（墓門石板）→ 屍兵墓室 → 寶物房
         m.at(0, 1, 9, 1, 'M').at(0, 1, 10, 1, 'M');                                       // 西廂往北的通道被陰氣擋住
         m.at(1, 2, 10, 10, 'u').at(1, 2, 7, 7, 'V').at(1, 2, 12, 7, 'V');                  // 入口：上樓的樓梯、兩座點著的燭台
         for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(0, 2, x, y, 'U');     // 燭台房：四座還沒點的燭台
@@ -665,6 +667,15 @@
         m.at(2, 0, 4, 4, 'V').at(2, 0, 15, 4, 'V').at(2, 0, 4, 8, 'w').at(2, 0, 15, 8, 'w');               // 寶物房
         m.at(0, 0, 4, 4, 'U').at(0, 0, 15, 4, 'U').at(0, 0, 4, 8, 'w').at(0, 0, 15, 8, 'w');               // 大鑰匙房
         for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(1, 0, x, y, 'V');                    // 魔王房：四座燭台
+        // 陪葬室：四座還沒點的燭台，右下那座被障眼法的假石頭圍住（照妖鏡照開，再用火點）
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8]]) m.at(3, 2, x, y, 'U');
+        m.box(3, 2, 14, 7, 3, 3, 'Q').at(3, 2, 15, 8, 'U');
+        // 暗河墓道：四格寬的暗河把房間切開（寒冰珠凍成冰路），對岸往北的墓門石板要點亮兩旁的燭台才打開（火葫蘆）
+        m.box(3, 1, 4, 2, 4, 9, '~').at(3, 1, 8, 2, 'U').at(3, 1, 11, 2, 'U').at(3, 1, 1, 3, 'V').at(3, 1, 1, 9, 'V');
+        m.at(3, 1, 14, 5, 'w').at(3, 1, 14, 8, 'w');
+        // 屍兵墓室：四座點著的燭台、中間兩排石棺
+        for (const [x, y] of [[3, 3], [16, 3], [3, 9], [16, 9]]) m.at(3, 0, x, y, 'V');
+        m.box(3, 0, 7, 4, 2, 1, 'w').box(3, 0, 11, 4, 2, 1, 'w').box(3, 0, 7, 8, 2, 1, 'w').box(3, 0, 11, 8, 2, 1, 'w');
         m.at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
         return m;
       },
@@ -678,7 +689,11 @@
         R(0, 2, 17, 10, { type: 'sign', text: ['四個角落各有一座燭台。', '全部點亮的話，說不定會發生什麼事。'] }),
         // 殭屍房：清房後出現寶箱（小鑰匙②）
         R(2, 2, 5, 8, { type: 'zombie' }), R(2, 2, 14, 8, { type: 'zombie' }), R(2, 2, 10, 6, { type: 'zombie' }),
-        R(2, 2, 10, 2, { type: 'chest', id: 'c_tomb_k2', item: 'key', clear: true }),
+        R(2, 2, 17, 3, { type: 'sign', text: ['東邊的柵門要等殭屍都燒乾淨了才會打開。'] }),
+        // 陪葬室：四座燭台全部點亮後出現寶箱（小鑰匙②）；右下那座被假石頭圍住，要先用照妖鏡照開
+        R(3, 2, 7, 6, { type: 'skeleton' }), R(3, 2, 12, 3, { type: 'lanternghost' }),
+        R(3, 2, 10, 6, { type: 'chest', id: 'c_tomb_k2', item: 'key', lamp: true }),
+        R(3, 2, 2, 10, { type: 'sign', text: ['陪葬室的四個角落各有一座燭台。', '右下角怎麼只看得到一堆石頭？'], more: ['那堆石頭看起來不太對勁……', '照妖鏡照得出障眼法。'] }),
         // 中央大廳
         R(1, 1, 4, 6, { type: 'lanternghost' }), R(1, 1, 15, 7, { type: 'lanternghost' }),
         R(1, 1, 5, 10, { type: 'sign', text: ['北邊大門的深處是殭屍將軍的墓室。', '牠會吹熄燭火、躲進黑暗裡。被光照到的時候，才打得到牠。'] }),
@@ -689,6 +704,13 @@
         // 東廂
         R(2, 1, 5, 3, { type: 'skeleton' }), R(2, 1, 15, 9, { type: 'skeleton' }), R(2, 1, 6, 6, { type: 'ghosthand' }), R(2, 1, 14, 6, { type: 'ghosthand' }),
         R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 暗河墓道：要用前面迷宮的道具：寒冰珠把暗河凍出一條冰路、火葫蘆隔著暗河點亮墓門兩旁的燭台
+        R(3, 1, 16, 3, { type: 'skeleton' }), R(3, 1, 16, 9, { type: 'skeleton' }), R(3, 1, 11, 6, { type: 'lanternghost' }),
+        R(3, 1, 2, 6, { type: 'sign', text: ['一條漆黑的暗河擋在前面，四步寬，跳不過去。', '水要是凍成冰……'], more: ['對岸往北的墓門被石板封住了，', '兩旁各有一座還沒點的燭台。'] }),
+        R(3, 1, 18, 10, { type: 'pot' }), R(3, 1, 2, 10, { type: 'pot' }),
+        // 屍兵墓室
+        R(3, 0, 5, 6, { type: 'zombie' }), R(3, 0, 14, 6, { type: 'zombie' }), R(3, 0, 10, 3, { type: 'skeleton' }), R(3, 0, 10, 9, { type: 'ghosthand' }),
+        R(3, 0, 17, 2, { type: 'pot' }), R(3, 0, 2, 10, { type: 'pot' }),
         // 寶物房：清房後出現寶箱（長明燈）
         R(2, 0, 9, 3, { type: 'skeleton' }), R(2, 0, 3, 6, { type: 'zombie' }), R(2, 0, 16, 6, { type: 'zombie' }), R(2, 0, 9, 9, { type: 'lanternghost' }),
         R(2, 0, 9, 6, { type: 'chest', id: 'c_tomb_lamp', item: 'lamp', clear: true }),
@@ -700,6 +722,7 @@
         R(1, 0, 10, 2, { type: 'chest', id: 'c_tomb_cloak', item: 'cloak', clear: true }),
         R(1, 0, 2, 2, { type: 'pot' }), R(1, 0, 17, 2, { type: 'pot' }), R(1, 0, 2, 10, { type: 'pot' }), R(1, 0, 17, 10, { type: 'pot' })
       ],
+      lamps: [{ need: [[68, 14], [71, 14]], set: [[69, 13, 'k'], [70, 13, 'k']], msg: '兩座燭台都亮了——封住墓門的石板移開了！' }],
       exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'grave', tx: 20, ty: 4, dir: 0 }]
     },
 
