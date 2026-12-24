@@ -533,11 +533,13 @@
     icepalace: {
       name: '冰晶宮', indoor: true, dungeon: true, tier: 1, bossHp: 22, theme: 'ice',
       build() {
-        const m = Dungeon(3, 3);
+        const m = Dungeon(4, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        m.room(3, 0);                                                                   // 第 10 個房間：寶物房搬到冰湖迴廊的東邊
         m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right');
         m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
-        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h');
+        m.door(2, 0, 'right', 'I').at(3, 0, 0, 6, 'h').at(3, 0, 0, 7, 'h');            // 冰湖迴廊往東：冰塊堵住（火葫蘆）；寶物房進門後柵門關上
         // 入口：上樓的樓梯、兩片冰面
         m.at(1, 2, 10, 10, 'u').box(1, 2, 3, 3, 4, 3, 'i').box(1, 2, 13, 3, 4, 3, 'i');
         // 滑冰房：整片冰面，中間幾根冰柱
@@ -550,8 +552,11 @@
         m.box(0, 1, 1, 3, 18, 2, '~');
         // 東廂：中間一條冰面
         m.box(2, 1, 2, 6, 16, 2, 'i');
+        // 冰湖迴廊：一條兩格寬的冷水溝把房間切成兩半（飛雲履跳得過），對岸是冰面，東邊出口被冰塊堵住（火葫蘆）
+        m.box(2, 0, 11, 2, 2, 9, '~').box(2, 0, 13, 4, 5, 5, 'i').box(2, 0, 2, 3, 6, 2, 'i');
+        m.at(2, 0, 3, 8, 'w').at(2, 0, 7, 8, 'w');
         // 寶物房、大鑰匙房：四根柱子、冰面
-        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) { m.at(2, 0, x, y, 'w'); m.at(0, 0, x, y, 'w'); }
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) { m.at(3, 0, x, y, 'w'); m.at(0, 0, x, y, 'w'); }
         m.box(0, 0, 6, 4, 8, 5, 'i');
         // 魔王房：中間一大片冰面、四根柱子；進門後柵門關上
         m.box(1, 0, 5, 4, 10, 5, 'i');
@@ -576,9 +581,13 @@
         // 東廂
         R(2, 1, 5, 3, { type: 'snowman' }), R(2, 1, 15, 9, { type: 'snowman' }), R(2, 1, 10, 7, { type: 'icebat' }),
         R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 冰湖迴廊：要用前面迷宮的道具：飛雲履跳過冷水溝、火葫蘆融掉東邊出口的冰塊；對岸的雪球兵隔著水溝丟雪球
+        R(2, 0, 5, 6, { type: 'icebat' }), R(2, 0, 9, 4, { type: 'icebat' }), R(2, 0, 16, 3, { type: 'snowman' }),
+        R(2, 0, 2, 10, { type: 'pot' }), R(2, 0, 18, 10, { type: 'pot' }),
+        R(2, 0, 5, 2, { type: 'sign', text: ['冷水溝只有兩步寬，', '踩著雲一躍就過得去。'], more: ['對岸東邊的出口被厚厚的冰塊堵住了。', '火的熱氣融得掉吧？'] }),
         // 寶物房：清房後出現寶箱（寒冰珠）
-        R(2, 0, 9, 3, { type: 'snowman' }), R(2, 0, 3, 6, { type: 'snowwolf' }), R(2, 0, 16, 6, { type: 'snowwolf' }), R(2, 0, 9, 9, { type: 'icecrystal' }),
-        R(2, 0, 9, 6, { type: 'chest', id: 'c_ice_orb', item: 'ice', clear: true }),
+        R(3, 0, 9, 3, { type: 'snowman' }), R(3, 0, 3, 6, { type: 'snowwolf' }), R(3, 0, 16, 6, { type: 'snowwolf' }), R(3, 0, 9, 9, { type: 'icecrystal' }),
+        R(3, 0, 9, 6, { type: 'chest', id: 'c_ice_orb', item: 'ice', clear: true }),
         // 西廂
         R(0, 1, 4, 9, { type: 'snowman' }), R(0, 1, 14, 8, { type: 'icebat' }),
         R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 9, { type: 'pot' }),
