@@ -410,11 +410,13 @@
     lavacave: {
       name: '熔岩窟', indoor: true, dungeon: true, tier: 1, bossHp: 20, theme: 'lava', lava: true,
       build() {
-        const m = Dungeon(3, 3);
+        const m = Dungeon(4, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
+        m.room(3, 0);                                                                   // 第 10 個房間：寶物房搬到熔岩迴廊的東邊
         m.door(1, 2, 'up').door(1, 2, 'left').door(1, 2, 'right');
         m.door(1, 1, 'left', 'n').door(1, 1, 'right', 'n').door(1, 1, 'up', 'N');
-        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h').door(2, 0, 'down', 'h');
+        m.door(0, 1, 'up').door(2, 1, 'up').door(0, 0, 'down', 'h');
+        m.door(2, 0, 'right', 'v').at(3, 0, 0, 6, 'h').at(3, 0, 0, 7, 'h');            // 熔岩迴廊往東：裂石擋路（霹靂彈）；寶物房進門後柵門關上
         m.at(0, 1, 9, 1, 'z').at(0, 1, 10, 1, 'z');                                   // 西廂往北的通道被木柵擋住
         // 入口：上樓的樓梯、兩個小熔岩池
         m.at(1, 2, 10, 10, 'u').box(1, 2, 2, 3, 3, 2, 'l').box(1, 2, 15, 3, 3, 2, 'l');
@@ -431,15 +433,19 @@
         m.box(0, 0, 4, 6, 12, 1, 'l');
         // 東廂：上下兩條熔岩溝
         m.box(2, 1, 2, 4, 6, 1, 'l').box(2, 1, 12, 8, 6, 1, 'l');
+        // 熔岩迴廊：一條熔岩河把房間切成兩半，對岸兩根機關柱（伸縮棍）打過才架橋，東邊出口被裂石堵住（霹靂彈）
+        m.box(2, 0, 12, 2, 4, 9, 'l').at(2, 0, 16, 3, 'j').at(2, 0, 16, 9, 'j');
+        m.box(2, 0, 3, 3, 2, 1, 'w').box(2, 0, 3, 9, 2, 1, 'w');
         // 寶物房：四根柱子
-        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(2, 0, x, y, 'w');
+        for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(3, 0, x, y, 'w');
         // 魔王房：四根柱子、角落的小熔岩池；進門後柵門關上
         for (const [x, y] of [[4, 4], [15, 4], [4, 8], [15, 8]]) m.at(1, 0, x, y, 'w');
         for (const [x, y] of [[1, 2], [17, 2]]) m.box(1, 0, x, y, 2, 1, 'l');
         m.at(1, 0, 9, 11, 'h').at(1, 0, 10, 11, 'h');
         return m;
       },
-      switches: [{ x: 50, y: 29, set: [[46, 30, '='], [47, 30, '='], [48, 30, '=']], msg: '熔岩上架起了一座橋！' }],
+      switches: [{ x: 50, y: 29, set: [[46, 30, '='], [47, 30, '='], [48, 30, '=']], msg: '熔岩上架起了一座橋！' },
+        ...[[56, 3], [56, 9]].map(([x, y]) => ({ x, y, need: [[56, 3], [56, 9]], set: [52, 53, 54, 55].map(i => [i, 6, '=']), wait: '對岸還有一根機關柱沒打……', msg: '兩根機關柱都亮了，熔岩河上架起了一座橋！' }))],
       ents: [
         // 入口
         R(1, 2, 5, 8, { type: 'sign', text: ['【熔岩窟】', '踩進熔岩會被燙傷，還會被送回原地。', '飛在空中的妖怪不怕熔岩，小心從上面來的攻擊。'] }),
@@ -457,9 +463,13 @@
         // 東廂
         R(2, 1, 5, 7, { type: 'wisp' }), R(2, 1, 14, 3, { type: 'firebat' }), R(2, 1, 9, 9, { type: 'magma' }),
         R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
+        // 熔岩迴廊：兩隻火蝠飛過熔岩河、一隻炎靈；要用前面迷宮的道具：伸縮棍隔著熔岩打機關柱、霹靂彈炸開東邊的裂石
+        R(2, 0, 7, 4, { type: 'firebat' }), R(2, 0, 9, 8, { type: 'firebat' }), R(2, 0, 17, 6, { type: 'wisp' }),
+        R(2, 0, 2, 10, { type: 'pot' }), R(2, 0, 18, 10, { type: 'pot' }),
+        R(2, 0, 7, 2, { type: 'sign', text: ['熔岩河的對岸立著兩根機關柱。', '站在岸邊，伸縮棍搆得到。'], more: ['對岸東邊的出口被裂開的大石頭堵住了。', '有裂縫的石頭，炸得開吧？'] }),
         // 寶物房：清房後出現寶箱（火葫蘆）
-        R(2, 0, 9, 3, { type: 'salamander' }), R(2, 0, 3, 6, { type: 'firebat' }), R(2, 0, 16, 6, { type: 'firebat' }), R(2, 0, 9, 8, { type: 'turret' }),
-        R(2, 0, 9, 6, { type: 'chest', id: 'c_lav_fire', item: 'fire', clear: true }),
+        R(3, 0, 9, 3, { type: 'salamander' }), R(3, 0, 3, 6, { type: 'firebat' }), R(3, 0, 16, 6, { type: 'firebat' }), R(3, 0, 9, 8, { type: 'turret' }),
+        R(3, 0, 9, 6, { type: 'chest', id: 'c_lav_fire', item: 'fire', clear: true }),
         // 西廂
         R(0, 1, 3, 9, { type: 'magma' }), R(0, 1, 10, 4, { type: 'wisp' }), R(0, 1, 16, 3, { type: 'salamander' }),
         R(0, 1, 9, 9, { type: 'pot' }), R(0, 1, 17, 9, { type: 'pot' }),

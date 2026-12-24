@@ -3093,6 +3093,7 @@
     const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = 30, ox = 160 - cols * cw / 2, oy = 104 - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
     const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
+    const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
     box(14, 10, 292, 180); text(`— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
     for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
       const x = ox + rx * cw, y = oy + ry * ch;
@@ -3101,6 +3102,7 @@
       if (ry < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
     for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
+      if (!isRoom(rx, ry)) continue;
       const x = ox + rx * cw, y = oy + ry * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
       const kn = known(rx, ry);
       bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : kn ? '#2a3552' : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
