@@ -413,6 +413,17 @@
     ell(g, 10, 9.5, 2.4, 2, M.glow[1]); set(g, 9, 8, M.wht[0]); ell(g, 18, 17, 1.6, 1.6, M.glow[0]); set(g, 15, 20, M.glow[0]);
   });
 
+  // 水蛭精：暗綠褐色、一節一節的軟蟲（側面、頭朝左），背上兩條黃綠色的線，頭前一圈紅色的吸盤口、兩顆小眼睛；兩格（身體一拱一伸）
+  S.leech = [0, 1].map(f => sprite(60, 34, { body: ['#4a5a2a', 5, 0.4], stripe: ['#c8d860', 1], belly: ['#8a7a4a', 2, 0.24], mouth: ['#c84a4a', 2, 0.3] }, (g, M) => {
+    const ys = [0, 1, 2, 3, 4, 5].map(i => 20 - Math.sin((i / 5) * Math.PI) * (f ? 6 : 2.5)), rs = [8, 8.8, 8.8, 8, 6.8, 5.2];
+    for (let i = 5; i >= 0; i--) ell(g, 11 + i * 7.8, ys[i], rs[i], rs[i] - 0.6, 'b');
+    tone(g, 'b', M.body, 3, { shine: (x, y) => Math.hypot(x - 14, y - ys[0] + 5) < 3, pat: (x, y) => [15, 23, 30, 38, 46].some(sx => Math.abs(x - sx) < 0.6) && y > 11, patK: -1 }); // 一節一節
+    for (let x = 7; x < 50; x++) { const i = Math.min(5, Math.max(0, (x - 11) / 7.8)), yy = Math.round(ys[Math.floor(i)] - rs[Math.floor(i)] * 0.45); if (get(g, x, yy) !== '.' && x % 3 !== 0) set(g, x, yy, M.stripe[0]); } // 背上的黃綠線
+    for (let y = 0; y < 34; y++) for (let x = 0; x < 60; x++) if (M.body.includes(get(g, x, y)) && get(g, x, y + 2) === '.' && get(g, x, y + 1) !== '.') set(g, x, y, M.belly[0]); // 肚子
+    ell(g, 4.5, ys[0] + 1, 3.8, 4.4, M.mouth[1]); ell(g, 4.5, ys[0] + 1, 2, 2.4, M.mouth[0]); set(g, 3, ys[0] + 1, M.ink[0]); // 吸盤口
+    for (const x of [10, 15]) { ell(g, x, ys[0] - 5, 1.8, 1.8, M.wht[0]); set(g, x, ys[0] - 5, M.ink[0]); set(g, x + 1, ys[0] - 5, M.ink[0]); }
+  }));
+
   // ═════ 千機城 ═════
 
   // 木人：上了漆的木頭人偶，圓頭頂個小髻、畫上去的臉和腮紅，紅漆背心、圓球關節，背後插一支黃銅發條；
