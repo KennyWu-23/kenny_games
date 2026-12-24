@@ -44,7 +44,7 @@
   }
   addEventListener('resize', resize); resize();
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
-  function text(s, x, y, o) { texts.push(Object.assign({ s, x, y, size: 10, color: '#fff', align: 'left', outline: true }, o)); }
+  function text(s, x, y, o) { texts.push(Object.assign({ s: keyfy(s), x, y, size: 10, color: '#fff', align: 'left', outline: true }, o)); }
   function flushText() {
     for (const t of texts) {
       sx.font = `bold ${t.size * S}px ${FONT}`; sx.textBaseline = 'top'; sx.textAlign = t.align;
@@ -81,7 +81,34 @@
 
   // ───────────── 輸入 ─────────────
   const down = {}, pressed = {};
-  const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyZ: 'act', KeyJ: 'act', Space: 'act', Enter: 'act', KeyX: 'magic', KeyK: 'magic', KeyC: 'dash', KeyV: 'red', KeyB: 'green', KeyF: 'fish', KeyL: 'fish', KeyM: 'bgm', Escape: 'esc' };
+  // ── 設定（音樂、音效音量、畫面震動、按鍵）：存在瀏覽器裡，所有存檔共用 ──
+  const ACTS = [['up', '上'], ['down', '下'], ['left', '左'], ['right', '右'], ['act', '攻擊／確定'], ['magic', '使用道具'], ['dash', '風火輪衝刺'],
+    ['red', '喝紅葫蘆'], ['green', '喝綠葫蘆'], ['fish', '釣魚'], ['esc', '暫停選單'], ['bgm', '音樂開關']];
+  const DEF_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', act: 'KeyZ', magic: 'KeyX', dash: 'KeyC', red: 'KeyV', green: 'KeyB', fish: 'KeyF', esc: 'Escape', bgm: 'KeyM' };
+  const FIXED = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'act', Escape: 'esc' }; // 固定不能改的鍵（改壞了也還有方向鍵、Enter、Esc 可以用）
+  const EXTRA = { Space: 'act', KeyJ: 'act', KeyK: 'magic', KeyL: 'fish' }; // 預設的備用鍵；被指定給別的動作就讓出來
+  const CFG = { bgm: 10, sfx: 10, shake: true, keys: Object.assign({}, DEF_KEYS) };
+  try {
+    const o = JSON.parse(localStorage.getItem('yunlai_cfg') || 'null');
+    if (o) { for (const k of ['bgm', 'sfx', 'lastBgm']) if (typeof o[k] === 'number') CFG[k] = Math.max(0, Math.min(10, Math.round(o[k]))); if (typeof o.shake === 'boolean') CFG.shake = o.shake; if (o.keys) for (const [a] of ACTS) if (a in o.keys) CFG.keys[a] = o.keys[a] || null; }
+    else if (localStorage.getItem('yunlai_bgm') === '0') CFG.bgm = 0; // 舊版只有音樂開關
+  } catch (e) { /* 不能讀設定就用預設值 */ }
+  let KEY = {};
+  function buildKeys() { KEY = Object.assign({}, EXTRA); for (const [a] of ACTS) if (CFG.keys[a]) KEY[CFG.keys[a]] = a; Object.assign(KEY, FIXED); }
+  buildKeys();
+  function saveCfg() { try { localStorage.setItem('yunlai_cfg', JSON.stringify(CFG)); } catch (e) { /* 不能存也沒關係 */ } }
+  const KNAME = { Space: '空白鍵', Escape: 'Esc', Enter: 'Enter', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: '左 Shift', ShiftRight: '右 Shift', ControlLeft: '左 Ctrl', ControlRight: '右 Ctrl',
+    AltLeft: '左 Alt', AltRight: '右 Alt', Tab: 'Tab', Backspace: '退格鍵', CapsLock: 'Caps', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`' };
+  const keyName = c => !c ? '（未設定）' : KNAME[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, '數字 ');
+  const kn = a => keyName(CFG.keys[a]); // 某個動作現在用哪個鍵（提示文字用）
+  const keyfy = s => typeof s === 'string' && s.indexOf('{') >= 0 ? s.replace(/\{(\w+)\}/g, (m, a) => a in DEF_KEYS ? kn(a) : m) : s; // 文字裡的 {act}、{magic}… 換成現在的按鍵
+  function bindKey(a, code) { // 把動作 a 改到 code；如果別的動作原本用這個鍵，兩個動作的按鍵互換
+    const old = CFG.keys[a], b = ACTS.map(x => x[0]).find(x => x !== a && CFG.keys[x] === code);
+    CFG.keys[a] = code; if (b) CFG.keys[b] = old && !FIXED[old] ? old : null;
+    for (const k in down) down[k] = false; buildKeys(); saveCfg(); return b;
+  }
+  let keyWait = null; // 改按鍵時，下一個按下的鍵交給它
+  addEventListener('keydown', e => { if (keyWait) { e.preventDefault(); e.stopImmediatePropagation(); const f = keyWait; keyWait = null; f(e.code); } }, true); // 這個鍵只拿來設定，不算按下去
   addEventListener('keydown', e => { const k = KEY[e.code]; if (!k) return; e.preventDefault(); unlockAudio(); if (!down[k]) pressed[k] = true; down[k] = true; });
   addEventListener('keyup', e => { const k = KEY[e.code]; if (k) down[k] = false; });
 
@@ -136,10 +163,29 @@
     addEventListener('contextmenu', e => e.preventDefault());
   }
 
+  // ───────────── 手把 ─────────────
+  // 一般的手把（標準配置）：左類比或十字鍵移動，A 攻擊／確定、B 道具（在選單裡是返回）、X 衝刺、Y 釣魚、LB 紅葫蘆、RB 綠葫蘆、Start 暫停
+  const PADMAP = [[0, 'act'], [1, 'magic'], [2, 'dash'], [3, 'fish'], [4, 'red'], [5, 'green'], [9, 'esc'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']];
+  const padOn = {};
+  function pollPad() {
+    const ps = navigator.getGamepads ? navigator.getGamepads() : [], now = {}; let gp = null;
+    for (const g of ps) if (g && g.connected) { gp = g; break; }
+    if (gp) {
+      for (const [i, a] of PADMAP) if (gp.buttons[i] && gp.buttons[i].pressed) now[a] = true;
+      const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      if (ax < -0.45) now.left = true; if (ax > 0.45) now.right = true; if (ay < -0.45) now.up = true; if (ay > 0.45) now.down = true;
+      if (now.magic && menuOpen()) { now.esc = true; delete now.magic; }
+    }
+    for (const a of new Set([...Object.keys(now), ...Object.keys(padOn)])) if (!!now[a] !== !!padOn[a]) { setKey(a, !!now[a]); if (now[a]) unlockAudio(); }
+    for (const k in padOn) delete padOn[k]; Object.assign(padOn, now);
+  }
+  addEventListener('gamepadconnected', () => toast('手把已連接', 1.6));
+
   // ───────────── 音效 ─────────────
   let ac = null;
   G.audio = () => ac; // 背景音樂（music.js）也用同一個 AudioContext
   function sfx(f, d = 0.08, type = 'square', v = 0.04, slide = 0) {
+    v *= CFG.sfx / 10; if (v <= 0) return; // 設定裡的音效音量
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
@@ -404,7 +450,7 @@
   // ───────────── 對話 ─────────────
   // 換行：每行 n 個字；標點符號不放在行首（多塞一個字到上一行）
   function wrap(s, n) {
-    const out = [];
+    const out = []; s = keyfy(s);
     for (const part of s.split('\n')) {
       for (let i = 0; i < part.length;) { let j = Math.min(part.length, i + n); if (j < part.length && '，。、！？）」』：；…'.includes(part[j])) j++; out.push(part.slice(i, j)); i = j; }
       if (!part.length) out.push('');
@@ -453,12 +499,12 @@
     for (let i = 0; i < n; i++) { const r = rows[top + i], y = 42 + i * 15, on = top + i === L.sel; if (on) { bx.fillStyle = 'rgba(255,210,58,0.18)'; bx.fillRect(26, y - 2, 268, 14); } text((on ? '▶ ' : '　') + r.label, 30, y, { size: 9.5, color: r.dim ? '#8f8fa8' : on ? '#ffe066' : '#ffffff' }); text(r.right, 290, y, { size: 9.5, align: 'right', color: r.dim ? '#8f8fa8' : '#ffe8a0' }); }
     const r = rows[L.sel]; if (r) text(r.desc || '', 30, 42 + n * 15 + 4, { size: 8.5, color: '#c9c9d8' });
     if (st.toast) text(st.toast.s, 160, 18 + h - 14, { size: 9.5, align: 'center', color: '#ffe066' });
-    else text('↑↓ 選擇　Z 確定　Esc 離開', 160, 18 + h - 13, { size: 8, align: 'center', color: '#a8a8c0' });
+    else text('↑↓ 選擇　{act} 確定　{esc} 離開', 160, 18 + h - 13, { size: 8, align: 'center', color: '#a8a8c0' });
   }
   // 雜貨鋪：賣紅色、綠色泉水，裝進空的葫蘆瓶（照原作；瓶子本身要在冒險中拿到，最多 4 個）；蟠桃碎片只賣一片
   const SHOP = [
-    { id: 'red', name: '紅色泉水', price: 80, desc: '裝進一個空的葫蘆瓶。按 V 喝下去，體力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'r'; } },
-    { id: 'green', name: '綠色泉水', price: 50, desc: '裝進一個空的葫蘆瓶。按 B 喝下去，法力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'g'; } },
+    { id: 'red', name: '紅色泉水', price: 80, desc: '裝進一個空的葫蘆瓶。按 {red} 喝下去，體力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'r'; } },
+    { id: 'green', name: '綠色泉水', price: 50, desc: '裝進一個空的葫蘆瓶。按 {green} 喝下去，法力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'g'; } },
     { id: 'peach', name: '蟠桃碎片（限購一片）', price: 200, desc: '從天上流落人間的一小塊仙桃。集滿 4 片蟠桃碎片，體力上限加一顆心。', ok: () => !st.flags.boughtPeach, buy: () => { st.flags.boughtPeach = true; st.list = null; getPeachBit(); } }
   ];
   function openShop() {
@@ -490,7 +536,7 @@
   function openBoard() {
     if (!qShown().length) { say(['【懸賞告示】', '目前還沒有貼出懸賞。（去過的地方，鎮上才會貼出那裡的懸賞）']); return; }
     st.list = { title: '【懸賞告示】', sel: 0,
-      rows: () => qShown().map(q => { const done = st.flags[q.id], have = qHave(q); return { label: `打倒${q.name} ${have}／${q.n}`, right: done ? '已領取' : have >= q.n ? '可以領賞！' : qReward(q.reward), desc: done ? '這張懸賞已經領過賞了。' : have >= q.n ? `按 Z 領取賞金：${qReward(q.reward)}` : `賞金：${qReward(q.reward)}（從現在起打倒的才算）`, dim: !!done }; }),
+      rows: () => qShown().map(q => { const done = st.flags[q.id], have = qHave(q); return { label: `打倒${q.name} ${have}／${q.n}`, right: done ? '已領取' : have >= q.n ? '可以領賞！' : qReward(q.reward), desc: done ? '這張懸賞已經領過賞了。' : have >= q.n ? `按 {act} 領取賞金：${qReward(q.reward)}` : `賞金：${qReward(q.reward)}（從現在起打倒的才算）`, dim: !!done }; }),
       pick: i => { const q = qShown()[i], p = st.p;
         if (st.flags[q.id] || qHave(q) < q.n) { sfx(120, 0.08); return; }
         st.flags[q.id] = true; const r = q.reward; if (r.money) p.money += r.money;
@@ -518,7 +564,7 @@
       else if (!f.boss_tomb) say(['連霜狼都打倒了！你拿到的照妖鏡，照得出妖怪設下的障眼法。', '赤沙河東邊往荒墳坡的路，被幾顆陰森森的石頭堵住了——那是荒墳坡的妖怪設下的障眼法，用照妖鏡照照看。', '荒墳坡一入夜就黑漆漆的，坡上的古墓更是伸手不見五指。用火葫蘆把燭台點亮吧。', '古墓深處的殭屍將軍會颳起陰風吹熄燭火、躲進黑暗裡，只有被光照到時才打得到牠。', '對了，寒霜嶺東南邊那圈排得太整齊的石頭、西南邊池塘的小島，也別忘了去看看。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_sandcity) say(['連殭屍將軍都打倒了！你拿到的隱身衣，披上之後妖怪就看不見你了。', '雲來鎮往西是蜃氣沙漠。進沙漠的峽谷口蹲著兩隻守門石獸，誰被牠們看見，就會被一陣狂沙吹回來……披上隱身衣，牠們就看不見你了。', '沙漠裡到處是流沙，一腳踩深了可會被吞下去。西北邊那個最大的流沙漩渦，聽說底下沉著一座古城。', '古城深處的沙蠍女王全身硬殼，又愛鑽進沙裡……要是有什麼能把沙吹開就好了。', '對了，荒墳坡東南角那團黑漆漆的陰氣，古墓裡拿到的長明燈照得散。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_tower) say(['連沙蠍女王都打倒了！你拿到的定風珠，帶在身上再大的風也吹不動你，守門石獸的狂沙也一樣。', '迷霧竹林再往北是鳴雷山。山口終年颳著狂風，一般人根本走不上去——帶著定風珠就不怕了。', '山上雷雨不停，打雷前落點的地上會先亮起一圈光，看到了就快躲開。', '山頂的雷音塔，塔門被雷門鎖住了。雷樁吸飽了雷，雷門就會開……站在雷樁旁邊，雷就會被雷樁吸過去。', '塔頂的雷鼓獸，一打背上的鼓，雷就跟著打下來。要是那些雷，打在牠自己背上的鼓……', '對了，沙漠東北邊那座被沙埋住一半的小廟，用芭蕉扇把沙堆吹開看看。', '元氣已經替你補滿了。'], healAll);
-      else if (!f.boss_bogcave) say(['連雷鼓獸都打倒了！你拿到的風火輪是件寶物，不用裝備，隨時按 C 就能往前猛衝，衝的時候妖怪碰不到你，熔岩、流沙也衝得過去。', '迷霧竹林再往東是幽影沼澤。那裡終年起霧、到處是毒沼——泡在毒沼裡會一直扣血，泡久了還會被毒氣嗆回岸上。', '入口那兩道毒沼又寬又長，用走的絕對過不去……踩著風火輪，一口氣衝過去吧。', '霧太濃看不清楚的話，用芭蕉扇搧一搧就散了。', '沼澤深處的毒瘴洞裡住著蟾蜍王，一身黏答答的厚皮刀槍不入。聽說牠張大嘴巴的時候，喉嚨深處就是牠的罩門。', '對了，鳴雷山西北邊的山洞被一塊裂開的大石頭堵住了，用霹靂彈炸開看看。', '元氣已經替你補滿了。'], healAll);
+      else if (!f.boss_bogcave) say(['連雷鼓獸都打倒了！你拿到的風火輪是件寶物，不用裝備，隨時按 {dash} 就能往前猛衝，衝的時候妖怪碰不到你，熔岩、流沙也衝得過去。', '迷霧竹林再往東是幽影沼澤。那裡終年起霧、到處是毒沼——泡在毒沼裡會一直扣血，泡久了還會被毒氣嗆回岸上。', '入口那兩道毒沼又寬又長，用走的絕對過不去……踩著風火輪，一口氣衝過去吧。', '霧太濃看不清楚的話，用芭蕉扇搧一搧就散了。', '沼澤深處的毒瘴洞裡住著蟾蜍王，一身黏答答的厚皮刀槍不入。聽說牠張大嘴巴的時候，喉嚨深處就是牠的罩門。', '對了，鳴雷山西北邊的山洞被一塊裂開的大石頭堵住了，用霹靂彈炸開看看。', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_gearworks) say(['連蟾蜍王都打倒了！你拿到的避毒珠，帶在身上，毒沼、毒水就再也傷不了你。', '幽影沼澤東南邊那圈毒瘴，用淨瓶的水化得掉。', '蜃氣沙漠再往西有一道毒水溝，又深又濃，一般人走進去就沒命——帶著避毒珠就走得過去。溝的對面是千機城。', '千機城到處是機關：輸送帶跑得比人還快，逆著走是走不上去的，踩著風火輪衝上去吧。鐵板上的小洞一發紅光，尖刺就要冒出來了。', '城裡的機關樓住著木甲將軍，全身木甲、刀棍不入。聽說牠胸口的大齒輪一被卡住，整具機關人就會倒下……', '元氣已經替你補滿了。'], healAll);
       else if (!f.boss_cloudpalace) say([...(shardCount() >= 9 ? ['九片碎片都回來了！你看，鎮雲珠又合成一顆了。', '珠子的光直直照向天上——黑雲的源頭就在那裡！'] : []), '連木甲將軍都打倒了！你拿到的筋斗雲，一個翻身就能駕雲飛上天。', '千機城東北角那座刀輪閘關住的小院子，用乾坤圈卡住刀輪就進得去。', '雲來鎮北邊的盡頭有一座「登雲台」。帶著筋斗雲站上去，就能飛上天外雲宮。', '奪走鎮雲珠的，就是住在雲宮裡的幻天魔君。這一帶的妖怪作亂，全是牠在暗中作祟。', '牠會變換各種結界護身，還會變出分身、聚起一團巨大的黑氣……你一路上拿到的法寶，全都會派上用場。', '雲海上到處是缺口，一腳踩空可會掉下去！', '元氣已經替你補滿了。'], healAll);
       else say(['你打倒了幻天魔君！天上的黑雲散開了，鎮雲珠又在廣場上發光，雲來鎮總算恢復太平了。', '老夫代雲來鎮的百姓謝謝你。有空常回來走走啊！', '元氣已經替你補滿了。'], healAll);
@@ -543,7 +589,7 @@
       const f = st.flags, p = st.p, kinds = Object.keys(G.fish), n = Object.keys(f.book || {}).length;
       if (!f.rod) {
         f.rod = true; sfx(523, 0.1); setTimeout(() => sfx(784, 0.2), 100);
-        say(['老漁翁：小兄弟，看你閒著，要不要試試釣魚？這根舊竹竿送你吧。', '得到了「竹釣竿」！', '面向水邊按 F 拋竿。浮標猛地一沉、頭上冒出「！」時，馬上按 Z 拉竿。', '接著按住 Z 收線。魚一掙扎，線就會繃緊——張力太高要先放開，不然線會斷。', '池塘和南邊的赤沙河住著不一樣的魚。釣到的魚可以拿來賣我。']);
+        say(['老漁翁：小兄弟，看你閒著，要不要試試釣魚？這根舊竹竿送你吧。', '得到了「竹釣竿」！', '面向水邊按 {fish} 拋竿。浮標猛地一沉、頭上冒出「！」時，馬上按 {act} 拉竿。', '接著按住 {act} 收線。魚一掙扎，線就會繃緊——張力太高要先放開，不然線會斷。', '池塘和南邊的赤沙河住著不一樣的魚。釣到的魚可以拿來賣我。']);
         return;
       }
       const after = () => {
@@ -552,7 +598,7 @@
           say(['這一帶的魚你全都釣過一輪了！老夫佩服。', '這只「金魚鉤」送你。魚比較好上鉤，稀有的魚也更常出現，線也沒那麼容易斷。']);
         } else {
           const tips = ['赤沙河的赤鱗鯉力氣奇大，收線要有耐心，牠一掙扎就先放手。', '錦鯉很少見，常常要等上好一陣子才肯咬鉤。', '浮標輕輕抖一下只是魚在試探，別急著拉。', '聽說有人從池塘裡釣起過草鞋，哈哈。'];
-          say([`魚類圖鑑：${n}／${kinds.length} 種。按 Esc 打開選單可以看圖鑑。`, tips[Math.floor(Math.random() * tips.length)]]);
+          say([`魚類圖鑑：${n}／${kinds.length} 種。按 {esc} 打開選單可以看圖鑑。`, tips[Math.floor(Math.random() * tips.length)]]);
         }
       };
       let cnt = 0, val = 0; for (const k in p.basket) { cnt += p.basket[k]; val += p.basket[k] * G.fish[k].val; }
@@ -589,7 +635,7 @@
   // 拿到時裝滿紅色泉水；喝完變空瓶，到雜貨鋪買紅色（體力全滿）或綠色（法力全滿）泉水裝回去
   function getGourd(first) {
     const p = st.p; p.gourds.push('r'); [523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80));
-    hold('gourdR', [first, '裡面已經裝滿了紅色泉水。按 V 喝下去，體力一口氣全部補滿；按 B 喝綠色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。' + (p.gourds.length > 1 ? `（現在有 ${p.gourds.length} 個葫蘆瓶）` : '')]);
+    hold('gourdR', [first, '裡面已經裝滿了紅色泉水。按 {red} 喝下去，體力一口氣全部補滿；按 {green} 喝綠色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。' + (p.gourds.length > 1 ? `（現在有 ${p.gourds.length} 個葫蘆瓶）` : '')]);
   }
   function drinkGourd(p, c) {
     const i = p.gourds.indexOf(c), full = c === 'r' ? p.hp >= p.maxHp : p.mp >= 100;
@@ -607,14 +653,14 @@
     if (e.item === 'gourd') getGourd('得到了一個「葫蘆瓶」！');
     if (e.item === 'windpearl') { f.windpearl = true; hold('itemPearl', ['得到了「定風珠」！', '帶在身上，再大的狂風也吹不動你。', '……守門石獸噴出來的狂沙也一樣。']); }
     if (e.item === 'poisonpearl') { f.poisonpearl = true; hold('itemPearlG', ['得到了「避毒珠」！', '帶在身上，毒沼、毒水都傷不了你，泡在毒沼裡也照樣走得動。']); }
-    if (e.item === 'wheel') { f.wheel = true; hold('itemWheel', ['得到了「風火輪」！', '這是一件寶物，不用裝備：隨時按 C 就能踩著風火輪往前猛衝。', '衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙也衝得過去。']); }
+    if (e.item === 'wheel') { f.wheel = true; hold('itemWheel', ['得到了「風火輪」！', '這是一件寶物，不用裝備：隨時按 {dash} 就能踩著風火輪往前猛衝。', '衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙也衝得過去。']); }
     if (e.item === 'jindou') { f.jindou = true; hold('itemJindou', ['得到了「筋斗雲」！', '一個翻身就能駕著雲飛上天。', '聽說天外雲宮就在雲來鎮的正上方……'] ); }
     if (e.item === 'money') { st.p.money += e.amount; hold('coin', [`得到了 ${e.amount} 兩銀子！`]); }
     if (e.item === 'key') { f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！', '可以打開這座迷宮裡一扇上了鎖的門。']); }
-    if (e.item === 'dmap') { f['dmap_' + st.map] = true; hold('dmap', ['得到了這座迷宮的「地圖」！', '按 Esc 打開選單，在「地圖」裡可以看到整座迷宮的房間，還沒去過的房間也會畫出來。']); }
+    if (e.item === 'dmap') { f['dmap_' + st.map] = true; hold('dmap', ['得到了這座迷宮的「地圖」！', '按 {esc} 打開選單，在「地圖」裡可以看到整座迷宮的房間，還沒去過的房間也會畫出來。']); }
     if (e.item === 'compass') { f['cmp_' + st.map] = true; hold('compass', ['得到了這座迷宮的「羅盤」！', '地圖上會標出魔王房，還有還沒打開的寶箱藏在哪個房間（◆）。']); }
     if (e.item === 'bigkey') { f['bk_' + st.map] = true; hold('bigkey', ['得到了「大鑰匙」！', '可以打開這座迷宮深處的大門。']); }
-    if (ITEMS[e.item]) { const it = ITEMS[e.item]; giveItem(e.item); hold(it.icon, [`得到了「${it.name}」！`, it.desc, '按 Esc 打開選單，在「道具」裡可以切換要裝備的道具。']); }
+    if (ITEMS[e.item]) { const it = ITEMS[e.item]; giveItem(e.item); hold(it.icon, [`得到了「${it.name}」！`, it.desc, '按 {esc} 打開選單，在「道具」裡可以切換要裝備的道具。']); }
   }
   // ── 迷宮的門 ──
   // 面前是上鎖的門：有鑰匙就打開（小鑰匙用掉一把；大鑰匙不會用掉）。quiet：走路撞到門時，提示訊息不要一直重複
@@ -1006,39 +1052,39 @@
   // 身上沒有裝備道具時，X 完全沒有作用，也不扣法力；只有會消耗法力的道具才會扣
   // 旋風棍在竹林地窖的寶物房，霹靂彈是打倒青竹妖的獎勵；水龍珠在河底水府的寶物房，伸縮棍是打倒鯰魚大王的獎勵
   const ITEMS = {
-    bomb: { name: '霹靂彈', icon: 'itemBomb', mp: 0, desc: '按 X 把霹靂彈放在腳邊，大約 3 秒後爆炸。炸得開有裂縫的大石頭，連灰色的罐子也炸得破。小心別被自己炸到！不耗法力，畫面上一次只能放一顆。', use(p) {
+    bomb: { name: '霹靂彈', icon: 'itemBomb', mp: 0, desc: '按 {magic} 把霹靂彈放在腳邊，大約 3 秒後爆炸。炸得開有裂縫的大石頭，連灰色的罐子也炸得破。小心別被自己炸到！不耗法力，畫面上一次只能放一顆。', use(p) {
       if (st.ents.some(e => e.type === 'bomb' && !e.dead)) { sfx(120, 0.08); return; }
       const D = DIRS[p.dir]; st.ents.push({ type: 'bomb', x: p.x + D[0] * 7, y: p.y + D[1] * 5 + 1, t: 0, fuse: 2.8, flash: 0 }); sfx(300, 0.05, 'square', 0.03, -100);
     } },
-    pole: { name: '伸縮棍', icon: 'itemPole', mp: 0, desc: '按 X 把棍子往前伸長，打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。不耗法力。', use(p) { if (p.pole) return; p.pole = { dir: p.dir, len: 0, out: true, grab: null }; stopCharge(p); sfx(700, 0.1, 'square', 0.03, 500); } },
-    whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 X 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, 32, true)) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
-    water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 X 使用：往前射出一顆水彈，澆得熄火。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } },
-    fire: { name: '火葫蘆', icon: 'itemFire', mp: 20, desc: '按 X 使用：往前噴出一團火球，燒得掉擋路的木柵和草叢，也燒得到妖怪。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'flame', friendly: true, burn: true, dmg: 2, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.9, t: 0 }); sfx(240, 0.25, 'sawtooth', 0.045, -120); } },
-    cloud: { name: '飛雲履', icon: 'itemCloud', mp: 0, desc: '按 X 往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。不耗法力。', use(p) { leap(p); } },
-    ice: { name: '寒冰珠', icon: 'itemIce', mp: 15, desc: '按 X 往前射出一道寒氣，飛過的水面會凍成冰（走得過去，但會滑），打中的妖怪會被凍住一下。怕熱的火系妖怪一打就傷。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'iceShot', friendly: true, freeze: true, dmg: 1, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 160, vy: D[1] * 160, life: 0.85, t: 0 }); sfx(1200, 0.25, 'sine', 0.035, -700); } },
-    mirror: { name: '照妖鏡', icon: 'itemMirror', mp: 10, desc: '按 X 舉起照妖鏡，照出附近妖怪設下的障眼法（假的石頭會消失），也照得遊魂、炎靈、燈籠鬼這類鬼魂現出原形、受到重傷。每次消耗一些法力。', use(p) { mirror(p); } },
-    lamp: { name: '長明燈', icon: 'itemLamp', mp: 15, desc: '帶在身上，黑暗的地方看得比較遠。按 X 高舉長明燈放出強光：照亮四周一陣子、驅散擋路的陰氣、點亮附近的燭台，鬼魂類的妖怪被照到會受傷。每次消耗一些法力。', use(p) { flare(p); } },
-    cloak: { name: '隱身衣', icon: 'itemCloak', mp: 30, desc: '按 X 披上隱身衣，一段時間內妖怪看不見你，從妖怪身邊穿過也不會受傷（飛過來的東西還是會打中，魔王也看得見你）。每次消耗一些法力。', use(p) {
+    pole: { name: '伸縮棍', icon: 'itemPole', mp: 0, desc: '按 {magic} 把棍子往前伸長，打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。不耗法力。', use(p) { if (p.pole) return; p.pole = { dir: p.dir, len: 0, out: true, grab: null }; stopCharge(p); sfx(700, 0.1, 'square', 0.03, 500); } },
+    whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 {magic} 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, 32, true)) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
+    water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 {magic} 使用：往前射出一顆水彈，澆得熄火。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } },
+    fire: { name: '火葫蘆', icon: 'itemFire', mp: 20, desc: '按 {magic} 使用：往前噴出一團火球，燒得掉擋路的木柵和草叢，也燒得到妖怪。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'flame', friendly: true, burn: true, dmg: 2, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.9, t: 0 }); sfx(240, 0.25, 'sawtooth', 0.045, -120); } },
+    cloud: { name: '飛雲履', icon: 'itemCloud', mp: 0, desc: '按 {magic} 往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。不耗法力。', use(p) { leap(p); } },
+    ice: { name: '寒冰珠', icon: 'itemIce', mp: 15, desc: '按 {magic} 往前射出一道寒氣，飛過的水面會凍成冰（走得過去，但會滑），打中的妖怪會被凍住一下。怕熱的火系妖怪一打就傷。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'iceShot', friendly: true, freeze: true, dmg: 1, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 160, vy: D[1] * 160, life: 0.85, t: 0 }); sfx(1200, 0.25, 'sine', 0.035, -700); } },
+    mirror: { name: '照妖鏡', icon: 'itemMirror', mp: 10, desc: '按 {magic} 舉起照妖鏡，照出附近妖怪設下的障眼法（假的石頭會消失），也照得遊魂、炎靈、燈籠鬼這類鬼魂現出原形、受到重傷。每次消耗一些法力。', use(p) { mirror(p); } },
+    lamp: { name: '長明燈', icon: 'itemLamp', mp: 15, desc: '帶在身上，黑暗的地方看得比較遠。按 {magic} 高舉長明燈放出強光：照亮四周一陣子、驅散擋路的陰氣、點亮附近的燭台，鬼魂類的妖怪被照到會受傷。每次消耗一些法力。', use(p) { flare(p); } },
+    cloak: { name: '隱身衣', icon: 'itemCloak', mp: 30, desc: '按 {magic} 披上隱身衣，一段時間內妖怪看不見你，從妖怪身邊穿過也不會受傷（飛過來的東西還是會打中，魔王也看得見你）。每次消耗一些法力。', use(p) {
       if (p.cloak > 0) { p.mp += 30; sfx(120, 0.08); return; } // 已經穿著：不重複扣法力
       p.cloak = 6; stopCharge(p); fx_(p.x, p.y - 8, 'puff'); sfx(700, 0.4, 'sine', 0.035, -500); toast('披上了隱身衣，妖怪看不見你了！', 1.6);
     } },
-    fan: { name: '芭蕉扇', icon: 'itemFan', mp: 10, desc: '按 X 搧出一陣大風：吹得開擋路的沙堆，把妖怪吹退，也吹得散飛過來的東西；鑽在沙裡的妖怪會被吹出來。每次消耗一些法力。', use(p) {
+    fan: { name: '芭蕉扇', icon: 'itemFan', mp: 10, desc: '按 {magic} 搧出一陣大風：吹得開擋路的沙堆，把妖怪吹退，也吹得散飛過來的東西；鑽在沙裡的妖怪會被吹出來。每次消耗一些法力。', use(p) {
       const D = DIRS[p.dir]; stopCharge(p);
       st.ents.push({ type: 'shot', kind: 'gust', friendly: true, gust: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.65, t: 0, hit: [] });
       sfx(500, 0.35, 'sawtooth', 0.02, -380); sfx(180, 0.3, 'triangle', 0.03, 120);
       if (G.maps[st.map].fog) { if (!(st.fogClear > 0)) toast('一陣大風把濃霧吹散了！', 1.8); st.fogClear = 12; } // 起霧的地方：把霧吹散一陣子
     } },
-    flag: { name: '雷令旗', icon: 'itemFlag', mp: 15, desc: '按 X 在面前插下一支令旗，過一下天上就會打下一道雷劈在旗子上：打傷旁邊的妖怪，也能讓雷樁充電。附近的雷也會被旗子引過去。每次消耗一些法力，一次只能插一支。', use(p) {
+    flag: { name: '雷令旗', icon: 'itemFlag', mp: 15, desc: '按 {magic} 在面前插下一支令旗，過一下天上就會打下一道雷劈在旗子上：打傷旁邊的妖怪，也能讓雷樁充電。附近的雷也會被旗子引過去。每次消耗一些法力，一次只能插一支。', use(p) {
       if (st.ents.some(e => e.type === 'flag' && !e.dead)) { p.mp += 15; sfx(120, 0.08); return; } // 已經插著一支：不重複扣法力
       plantFlag(p);
     } },
-    vase: { name: '淨瓶', icon: 'itemVase', mp: 10, desc: '按 X 往前灑出一道淨水：飛過的毒沼會淨化成清水，擋路的毒瘴也化得掉，毒系的妖怪被淋到特別痛。每次消耗一些法力。', use(p) {
+    vase: { name: '淨瓶', icon: 'itemVase', mp: 10, desc: '按 {magic} 往前灑出一道淨水：飛過的毒沼會淨化成清水，擋路的毒瘴也化得掉，毒系的妖怪被淋到特別痛。每次消耗一些法力。', use(p) {
       const D = DIRS[p.dir]; stopCharge(p);
       st.ents.push({ type: 'shot', kind: 'pureShot', friendly: true, pure: true, dmg: 1, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.75, t: 0 });
       sfx(900, 0.25, 'sine', 0.035, -300); sfx(1400, 0.15, 'triangle', 0.02, 200);
       for (const e of st.ents) if (e.type === 'leech' && e.state === 'latched') { leechOff(e, p); fx_(e.x, e.y - 8, 'purify'); damage(e, 3, p.x, p.y, 'pureShot'); } // 淨水淋到黏在身上的水蛭精：甩下來，而且特別痛
     } },
-    ring: { name: '乾坤圈', icon: 'itemRing', mp: 0, desc: '按 X 把乾坤圈往前丟出去，飛一段路就會自己飛回來：打得到遠處的妖怪和機關開關，能卡住刀輪閘和機關做的妖怪，回來時還會把東西勾回來。不耗法力。', use(p) {
+    ring: { name: '乾坤圈', icon: 'itemRing', mp: 0, desc: '按 {magic} 把乾坤圈往前丟出去，飛一段路就會自己飛回來：打得到遠處的妖怪和機關開關，能卡住刀輪閘和機關做的妖怪，回來時還會把東西勾回來。不耗法力。', use(p) {
       if (st.ents.some(o => o.type === 'ring' && !o.dead)) return; const D = DIRS[p.dir]; stopCharge(p); // 一次只能丟一個
       st.ents.push({ type: 'ring', x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 230, vy: D[1] * 230, out: 0.42, t: 0, hits: [], grab: null });
       sfx(1100, 0.12, 'triangle', 0.03, -500);
@@ -1302,9 +1348,9 @@
     st.ents.push({ type: 'flag', x: at[0], y: at[1], t: 0 }); stopCharge(p); fx_(at[0], at[1] - 2, 'puff');
     sfx(400, 0.1, 'square', 0.03, -150); setTimeout(() => sfx(1200, 0.3, 'sine', 0.025, 400), 120);
   }
-  // 風火輪（寶物，不用裝備）：按 C 往前猛衝；衝完有一小段冷卻，不能一直連衝
+  // 風火輪（寶物，不用裝備）：按 {dash} 往前猛衝；衝完有一小段冷卻，不能一直連衝
   function dashGo(p) {
-    if (!st.flags.wheel) return; // 還沒拿到風火輪：按 C 沒有作用
+    if (!st.flags.wheel) return; // 還沒拿到風火輪：按 {dash} 沒有作用
     if (p.dash || (p.dashCd || 0) > 0) return; const D = DIRS[p.dir]; stopCharge(p);
     p.dash = { t: 0, dur: 0.32, dx: D[0], dy: D[1], hit: [] }; sfx(300, 0.3, 'sawtooth', 0.04, 600); fx_(p.x, p.y - 2, 'puff');
   }
@@ -1329,7 +1375,7 @@
     if (p.psnT >= 1.2) {
       p.psnT = 0; p.psnTick = 0; p.x = p.safe[0]; p.y = p.safe[1]; p.kt = 0.35; p.kvx = 0; p.kvy = 0; fx_(p.x, p.y - 8, 'puff'); sfx(140, 0.3, 'sawtooth', 0.04, -60);
       st.flags.psnN = (st.flags.psnN || 0) + 1;
-      toast(st.flags.psnN < 2 ? '被毒氣嗆到，退回岸上了！' : st.flags.wheel ? '毒沼太寬，用走的過不去……按 C 踩著風火輪一口氣衝過去吧！' : '毒沼太寬，用走的過不去……要是能一口氣衝過去就好了。', 2.6);
+      toast(st.flags.psnN < 2 ? '被毒氣嗆到，退回岸上了！' : st.flags.wheel ? '毒沼太寬，用走的過不去……按 {dash} 踩著風火輪一口氣衝過去吧！' : '毒沼太寬，用走的過不去……要是能一口氣衝過去就好了。', 2.6);
     }
   }
   // 毒傷：扣半顆心，不會被擊退（毒沼、蟾蜍王的毒水窪）
@@ -2409,7 +2455,7 @@
       const lines = cap[2] || [`就在這時，${HERO[st.p.hero].name}來到了雲來鎮……`];
       box(16, 156, 288, 18 + lines.length * 13); lines.forEach((s, i) => text(s, 160, 162 + i * 13, { size: 10.5, align: 'center' }));
     }
-    text('Z 下一段　Esc 跳過', 312, 6, { size: 8, align: 'right', color: '#a8a8c0' });
+    text('{act} 下一段　{esc} 跳過', 312, 6, { size: 8, align: 'right', color: '#a8a8c0' });
   }
   // ───────────── 結局 ─────────────
   function startEnding() {
@@ -2424,7 +2470,7 @@
     const E = st.end; E.t += dt;
     const done = E.t * END_SPEED > H - 60 + endLines().length * 14 - 110;
     if (done && pressed.act) { sfx(784, 0.1); startFade(() => { st.mode = 'title'; st.menu = 0; st.end = null; }); }
-    else if (pressed.act) E.t += 1.5; // 按 Z 捲快一點
+    else if (pressed.act) E.t += 1.5; // 按 {act} 捲快一點
   }
   function drawEnding() {
     present(G.world.draw(sceneState(150 + Math.sin(st.t * 0.1) * 40, 60)));
@@ -2434,7 +2480,7 @@
     const f = Math.floor(st.t * 4) % 4, p = st.p; bigHero(p.hero, 0, f, 46, 186, 2.2);
     const lines = endLines(), top = H - 60 - Math.min(st.end.t * END_SPEED, H - 60 + lines.length * 14 - 110);
     lines.forEach((s, i) => { const y = top + i * 14; if (y < 4 || y > H - 12) return; const big = i === 0 || s === '全劇終'; text(s, 172, y, { size: big ? 14 : 9.5, align: 'center', color: big ? '#ffe066' : s.startsWith('──') ? '#ffd0dc' : '#ffffff' }); });
-    if (st.end.t * END_SPEED > H - 60 + lines.length * 14 - 110 && Math.floor(st.t * 2) % 2) text('按 Z 回到標題畫面', 172, 184, { size: 9, align: 'center', color: '#c9c9d8' });
+    if (st.end.t * END_SPEED > H - 60 + lines.length * 14 - 110 && Math.floor(st.t * 2) % 2) text('按 {act} 回到標題畫面', 172, 184, { size: 9, align: 'center', color: '#c9c9d8' });
   }
   // 輸給魔王可以從魔王房門口重打：走進魔王房那一刻記下門口的位置和主角的狀態
   function bossCheckpoint() { const p = st.p; st.retry = { map: st.map, room: rkey(st.room), x: p.x, y: p.y, dir: p.dir, p: JSON.parse(JSON.stringify(p)) }; }
@@ -2553,9 +2599,9 @@
   }
 
   // ───────────── 釣魚 ─────────────
-  // 流程：cast（拋竿）→ wait（等浮標下沉，偶爾輕抖是假動作）→ bite（上鉤，限時按 Z）→ reel（按住 Z 收線、看張力）→ caught（展示漁獲）
+  // 流程：cast（拋竿）→ wait（等浮標下沉，偶爾輕抖是假動作）→ bite（上鉤，限時按 {act}）→ reel（按住 {act} 收線、看張力）→ caught（展示漁獲）
   // f.vx / f.vy：浮標所在的地面位置（像素）；f.vh：浮標離水面的高度（像素，負的代表沉下去）。2D、3D 畫面都讀這三個值。
-  function toast(s, t) { st.toast = { s, t: t || 1.8 }; }
+  function toast(s, t) { st.toast = { s: keyfy(s), t: t || 1.8 }; }
   function startFishing() {
     const p = st.p, spot = G.maps[st.map].fishSpot, D = DIRS[p.dir];
     if (!st.flags.rod) { toast('還沒有釣竿。雲來鎮池塘邊的老漁翁好像有多的。', 2.4); sfx(120, 0.08); return; }
@@ -3132,7 +3178,7 @@
         icon('coin', 226, y + 32); text('×' + s.money, 236, y + 31, { size: 8 });
       } else text('（空）', 74, y + 18, { size: 10, color: '#8f8fa8' });
     }
-    text(sl.msg || '↑↓ 選擇　Z 確定　Esc 返回', 160, 186, { size: 9, align: 'center', color: sl.msg ? '#8dff9a' : '#c9c9d8' });
+    text(sl.msg || '↑↓ 選擇　{act} 確定　{esc} 返回', 160, 186, { size: 9, align: 'center', color: sl.msg ? '#8dff9a' : '#c9c9d8' });
   }
 
   // ───────────── 妖怪圖鑑 ─────────────
@@ -3170,7 +3216,7 @@
     const K = st.flags.kills || {}, got = BESTIARY.filter(([t]) => K[t]).length, total = BESTIARY.reduce((s, [t]) => s + (K[t] || 0), 0), sel = st.ebook.sel;
     bx.fillStyle = 'rgba(8,6,20,0.88)'; bx.fillRect(0, 0, W, H);
     text(`妖怪圖鑑　${got}／${BESTIARY.length}`, 160, 6, { size: 12, align: 'center', color: '#ffe066' });
-    text(`共打倒 ${total} 隻`, 10, 9, { size: 8, color: '#c9c9d8' }); text('Z／Esc 返回', 312, 9, { size: 8, align: 'right', color: '#c9c9d8' });
+    text(`共打倒 ${total} 隻`, 10, 9, { size: 8, color: '#c9c9d8' }); text('{act}／{esc} 返回', 312, 9, { size: 8, align: 'right', color: '#c9c9d8' });
     BESTIARY.forEach(([t], i) => {
       const x = 7 + (i % 9) * 34, y = 24 + Math.floor(i / 9) * 26, on = i === sel, seen = K[t] > 0;
       bx.fillStyle = on ? 'rgba(255,210,58,0.22)' : seen ? 'rgba(70,80,130,0.45)' : 'rgba(40,40,70,0.45)'; bx.fillRect(x, y, 32, 24);
@@ -3188,7 +3234,7 @@
   }
 
   // ───────────── 暫停選單 ─────────────
-  const PAUSE = ['繼續遊戲', '道具', '寶物', '地圖', '妖怪圖鑑', '釣魚圖鑑', '儲存進度', '回到標題'];
+  const PAUSE = ['繼續遊戲', '道具', '寶物', '地圖', '妖怪圖鑑', '釣魚圖鑑', '設定', '儲存進度', '回到標題'];
   function updatePause() {
     const pz = st.pause, p = st.p;
     if (pz.items) { // 道具清單：選一個裝到 X 鍵
@@ -3223,6 +3269,7 @@
       else if (s === '地圖') { pz.map = { world: !dun() }; sfx(660, 0.04); }
       else if (s === '妖怪圖鑑') { st.ebook = { sel: 0 }; sfx(660, 0.04); }
       else if (s === '釣魚圖鑑') st.book = true;
+      else if (s === '設定') { st.cfgUI = { sel: 0 }; sfx(660, 0.04); }
       else if (s === '儲存進度') { if (dun()) { pz.msg = '在此無法存檔！'; sfx(120, 0.1); } else st.slots = { mode: 'save', sel: 0 }; } // 迷宮裡不能存檔（原作規則）
       else { st.pause = null; startFade(() => { st.mode = 'title'; st.menu = 0; }); }
     }
@@ -3236,10 +3283,10 @@
   ];
   const KEYITEM = {
     token: { name: '土地公令牌', icon: 'token', has: () => st.flags.token, desc: '土地公的令牌。給雲來鎮南邊的石獅看，石獅就會讓出往赤沙河的路。' },
-    rod: { name: '竹釣竿', icon: 'itemRod', has: () => st.flags.rod, desc: '老漁翁送的釣竿。面向水邊按 F 拋竿。' },
+    rod: { name: '竹釣竿', icon: 'itemRod', has: () => st.flags.rod, desc: '老漁翁送的釣竿。面向水邊按 {fish} 拋竿。' },
     goldHook: { name: '金魚鉤', icon: 'itemHook', has: () => st.flags.goldHook, desc: '把所有的魚都釣過一輪，老漁翁送的魚鉤。魚比較好上鉤、線也不容易斷。' },
     windpearl: { name: '定風珠', icon: 'itemPearl', has: () => st.flags.windpearl, desc: '打倒沙蠍女王得到的寶珠。帶在身上，再大的狂風也吹不動你，守門石獸的狂沙也一樣。' },
-    wheel: { name: '風火輪', icon: 'itemWheel', has: () => st.flags.wheel, desc: '打倒雷鼓獸得到的寶物，不用裝備：隨時按 C 往前猛衝一段，衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙、毒沼也衝得過去（衝不過牆和水）。' },
+    wheel: { name: '風火輪', icon: 'itemWheel', has: () => st.flags.wheel, desc: '打倒雷鼓獸得到的寶物，不用裝備：隨時按 {dash} 往前猛衝一段，衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙、毒沼也衝得過去（衝不過牆和水）。' },
     poisonpearl: { name: '避毒珠', icon: 'itemPearlG', has: () => st.flags.poisonpearl, desc: '打倒蟾蜍王得到的寶珠。帶在身上，毒沼、毒水都傷不了你，泡在毒沼裡也照樣走得動。' },
     jindou: { name: '筋斗雲', icon: 'itemJindou', has: () => st.flags.jindou, desc: '打倒木甲將軍得到的一朵金邊白雲。站上雲來鎮北邊的登雲台，一個翻身就能駕雲飛上天外雲宮。' },
   };
@@ -3279,7 +3326,7 @@
     bx.fillStyle = 'rgba(0,0,0,0.25)'; bx.fillRect(22, 126, 276, 48);
     text(info.name, 30, 130, { size: 10, color: info.has ? '#ffe066' : '#8f8fa8' });
     wrap(info.desc, 30).slice(0, 3).forEach((s, i) => text(s, 30, 142 + i * 10.5, { size: 8.5, color: '#e6e6f0' }));
-    text('方向鍵選擇　Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
+    text('方向鍵選擇　{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
 
   // ── 地圖畫面（原作規則：去過的地方會亮起來）──
@@ -3308,7 +3355,7 @@
     });
     if (here >= 0) { const r = WORLD[here]; bx.fillStyle = blink ? '#ff5a3a' : '#ffe066'; bx.beginPath(); bx.arc(r.x + 22, r.y - 9, 3, 0, Math.PI * 2); bx.fill(); }
     text('★ 已打倒魔王　● 目前位置', 160, 166, { size: 8, align: 'center', color: '#c9c9d8' });
-    text(dun() ? '← → 切換迷宮地圖　Z／Esc 返回' : 'Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
+    text(dun() ? '← → 切換迷宮地圖　{act}／{esc} 返回' : '{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawDungeonMap() {
     const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = rows > 3 ? 24 : 30, ox = 160 - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
@@ -3337,7 +3384,7 @@
     }
     if (hasCmp) text('◆ 還沒打開的寶箱', 160, 152, { size: 7, align: 'center', color: '#e8b830' });
     text(`小鑰匙 ×${st.flags['keys_' + st.map] || 0}　大鑰匙 ${st.flags['bk_' + st.map] ? '✔' : '—'}　地圖 ${hasMap ? '✔' : '—'}　羅盤 ${hasCmp ? '✔' : '—'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
-    text('← → 切換世界地圖　Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
+    text('← → 切換世界地圖　{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawPause() {
     const pz = st.pause, p = st.p;
@@ -3356,21 +3403,94 @@
         text(it.name + (p.item === id ? '（裝備中）' : ''), x0 + 18, y - 1, { size: 9, color: on ? '#ffe066' : '#fff' });
         text(it.mp ? `每次消耗法力 ${it.mp}` : '不消耗法力', x0 + 18, y + 9, { size: 7, color: '#c9c9d8' });
       });
-      text(p.items.length ? 'Z 裝備到 X 鍵　Esc 返回' : 'Z／Esc 返回', 160, 162, { size: 8, align: 'center', color: '#c9c9d8' });
+      text(p.items.length ? '{act} 裝備到 {magic} 鍵　{esc} 返回' : '{act}／{esc} 返回', 160, 162, { size: 8, align: 'center', color: '#c9c9d8' });
       return;
     }
-    box(100, 26, 120, 150);
-    text('— 暫停 —', 160, 33, { size: 10, align: 'center', color: '#ffe066' });
-    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 50 + i * 15, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
+    box(100, 22, 120, 158);
+    text('— 暫停 —', 160, 29, { size: 10, align: 'center', color: '#ffe066' });
+    PAUSE.forEach((s, i) => text((pz.sel === i ? '▶ ' : '　') + s, 122, 45 + i * 14.5, { size: 10, color: pz.sel === i ? '#ffe066' : '#fff' }));
     if (pz.msg) text(pz.msg, 160, 182, { size: 10, align: 'center', color: '#ff9a8a' });
   }
 
+  // ───────────── 設定畫面（暫停選單和標題畫面都進得來） ─────────────
+  // 第一頁：音樂音量、音效音量（0～10 格，0 就是關）、畫面震動、改按鍵；第二頁：改按鍵（兩欄，選一個動作後按想要的新鍵）
+  const menuOpen = () => st.mode === 'title' || st.mode === 'select' || !!(st.pause || st.slots || st.book || st.ebook || st.cfgUI || st.list);
+  const CFG_ROWS = ['音樂音量', '音效音量', '畫面震動', '改按鍵', '返回'];
+  function updateCfg() {
+    const c = st.cfgUI;
+    if (c.keys) return updateKeyCfg(c.keys);
+    const n = CFG_ROWS.length;
+    if (pressed.up) { c.sel = (c.sel + n - 1) % n; sfx(660, 0.04); } if (pressed.down) { c.sel = (c.sel + 1) % n; sfx(660, 0.04); }
+    const d = pressed.left ? -1 : pressed.right ? 1 : 0, row = CFG_ROWS[c.sel];
+    if (d && row === '音樂音量') { CFG.bgm = Math.max(0, Math.min(10, CFG.bgm + d)); saveCfg(); }
+    if (d && row === '音效音量') { CFG.sfx = Math.max(0, Math.min(10, CFG.sfx + d)); saveCfg(); sfx(784, 0.08); } // 調的時候發一聲，聽聽看多大聲
+    if ((d || pressed.act) && row === '畫面震動') { CFG.shake = !CFG.shake; saveCfg(); sfx(660, 0.04); if (CFG.shake) st.quake = 0.25; } // 打開時震一下給你看
+    if (pressed.act && row === '改按鍵') { c.keys = { sel: 0 }; sfx(660, 0.04); }
+    if (pressed.esc || (pressed.act && row === '返回')) { st.cfgUI = null; sfx(440, 0.05); }
+  }
+  function updateKeyCfg(k) {
+    if (k.wait) return; // 等玩家按新的鍵（keydown 會直接交給 keyWait）
+    const n = ACTS.length + 2, col = k.sel < 7 ? 0 : 1;
+    if (pressed.up) { k.sel = col * 7 + (k.sel - col * 7 + 6) % 7; k.msg = null; sfx(660, 0.04); }
+    if (pressed.down) { k.sel = col * 7 + (k.sel - col * 7 + 1) % 7; k.msg = null; sfx(660, 0.04); }
+    if (pressed.left || pressed.right) { k.sel = (k.sel + 7) % n; k.msg = null; sfx(660, 0.04); }
+    if (pressed.esc) { st.cfgUI.keys = null; sfx(440, 0.05); return; }
+    if (!pressed.act) return;
+    if (k.sel === n - 1) { st.cfgUI.keys = null; sfx(440, 0.05); return; }
+    if (k.sel === n - 2) { CFG.keys = Object.assign({}, DEF_KEYS); buildKeys(); saveCfg(); k.msg = '已經恢復成預設的按鍵。'; sfx(784, 0.08); return; }
+    const [a, label] = ACTS[k.sel]; k.wait = true; k.msg = null; sfx(660, 0.04);
+    keyWait = code => {
+      k.wait = false;
+      if (code === 'Escape') { k.msg = '取消了，按鍵沒有改。'; sfx(440, 0.05); return; }
+      if (FIXED[code]) { k.msg = '方向鍵、Enter、Esc 是固定的，不能指定。'; sfx(120, 0.1); return; }
+      const b = bindKey(a, code), bl = b && ACTS.find(x => x[0] === b)[1];
+      k.msg = b ? `「${label}」改成 ${keyName(code)}，「${bl}」換成 ${keyName(CFG.keys[b])}。` : `「${label}」改成 ${keyName(code)}。`; sfx(784, 0.08);
+    };
+  }
+  function drawCfg() {
+    const c = st.cfgUI;
+    bx.fillStyle = 'rgba(8,6,20,0.78)'; bx.fillRect(0, 0, W, H);
+    if (c.keys) return drawKeyCfg(c.keys);
+    box(64, 34, 192, 132);
+    text('— 設定 —', 160, 41, { size: 10, align: 'center', color: '#ffe066' });
+    CFG_ROWS.forEach((r, i) => {
+      const y = 62 + i * 19, on = c.sel === i;
+      if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(74, y - 3, 172, 16); }
+      text((on ? '▶ ' : '　') + r, 78, y, { size: 10, color: on ? '#ffe066' : '#fff' });
+      if (i < 2) { // 音量條：10 格
+        const v = i ? CFG.sfx : CFG.bgm;
+        for (let j = 0; j < 10; j++) { bx.fillStyle = j < v ? (on ? '#ffd23a' : '#e8e8f0') : 'rgba(255,255,255,0.18)'; bx.fillRect(148 + j * 7, y + 2, 5, 7); }
+        text(v ? String(v) : '關', 240, y, { size: 9, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
+      }
+      if (i === 2) text(CFG.shake ? '◀ 開 ▶' : '◀ 關 ▶', 238, y, { size: 10, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
+      if (i === 3) text('▶', 238, y, { size: 10, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
+    });
+    text('↑↓ 選擇　←→ 調整　{act} 確定　{esc} 返回', 160, 174, { size: 8, align: 'center', color: '#c9c9d8' });
+  }
+  function drawKeyCfg(k) {
+    box(12, 10, 296, 182);
+    text('— 改按鍵 —', 160, 16, { size: 10, align: 'center', color: '#ffe066' });
+    const rows = ACTS.map(([a, l]) => [l, a]).concat([['恢復預設', null], ['返回', null]]);
+    rows.forEach(([l, a], i) => {
+      const x0 = i < 7 ? 22 : 166, y = 34 + (i % 7) * 16, on = k.sel === i;
+      if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(x0 - 4, y - 3, 136, 15); }
+      text((on ? '▶ ' : '　') + l, x0, y, { size: 9, color: on ? '#ffe066' : '#fff' });
+      if (!a) return;
+      const fx = Object.keys(FIXED).find(c => FIXED[c] === a), cur = CFG.keys[a];
+      const v = on && k.wait ? (Math.floor(st.t * 3) % 2 ? '請按新的鍵…' : '') : keyName(cur) + (fx && fx !== cur ? '／' + keyName(fx) : '');
+      text(v, x0 + 128, y, { size: 9, align: 'right', color: on && k.wait ? '#8dff9a' : cur ? '#c9e8ff' : '#ff9a8a' });
+    });
+    text('手把：A 攻擊　B 道具（選單裡是返回）　X 衝刺　Y 釣魚　LB／RB 紅／綠葫蘆　Start 暫停', 160, 152, { size: 7, align: 'center', color: '#a8a8c0' });
+    text(k.wait ? '按下要用的鍵（Esc 取消）' : k.msg || '方向鍵選擇　{act} 修改　{esc} 返回', 160, 166, { size: 8, align: 'center', color: k.wait ? '#8dff9a' : k.msg ? '#ffe066' : '#c9c9d8' });
+    text('方向鍵、Enter、Esc 是固定的，改了別的鍵也一直能用', 160, 178, { size: 7, align: 'center', color: '#8f8fa8' });
+  }
+
   // ───────────── 標題與選角 ─────────────
-  const MENU = ['開始新遊戲', '取回舊進度', '操作說明'];
+  const MENU = ['開始新遊戲', '取回舊進度', '設定', '操作說明'];
   function updateTitle() {
     if (st.help) { if (pressed.act || pressed.esc) st.help = false; return; }
-    if (pressed.up) { st.menu = (st.menu + 2) % 3; sfx(660, 0.04); } if (pressed.down) { st.menu = (st.menu + 1) % 3; sfx(660, 0.04); }
-    if (pressed.act) { sfx(784, 0.08); if (st.menu === 0) st.mode = 'select'; else if (st.menu === 1) st.slots = { mode: 'load', sel: 0 }; else st.help = true; }
+    const n = MENU.length; if (pressed.up) { st.menu = (st.menu + n - 1) % n; sfx(660, 0.04); } if (pressed.down) { st.menu = (st.menu + 1) % n; sfx(660, 0.04); }
+    if (pressed.act) { sfx(784, 0.08); if (st.menu === 0) st.mode = 'select'; else if (st.menu === 1) st.slots = { mode: 'load', sel: 0 }; else if (st.menu === 2) st.cfgUI = { sel: 0 }; else st.help = true; }
   }
   // 標題和選角畫面的背景：雲來鎮廣場一帶，鏡頭緩緩平移
   function sceneState(cx, cy) {
@@ -3389,12 +3509,12 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      ['方向鍵／WASD：移動（可斜走）', 'Z：攻擊、對話（按住集氣、放開旋轉斬）', 'X：使用上方中間框裡的道具（有的會耗法力）', 'C：風火輪衝刺（拿到風火輪之後）', 'V／B：喝紅／綠葫蘆（體力／法力補滿）', 'M：音樂開關', 'F：釣魚（要先拿到釣竿，面向水邊）', 'Esc：暫停選單（道具、地圖、圖鑑、儲存）'].forEach((s, i) => text(s, 54, 74 + i * 12, { size: 10 }));
-      text('按 Z 返回', 160, 170, { size: 9, align: 'center', color: '#c9c9d8' });
+      [`方向鍵／${['up', 'left', 'down', 'right'].map(kn).join('')}：移動（可斜走）`, '{act}：攻擊、對話（按住集氣、放開旋轉斬）', '{magic}：使用上方中間框裡的道具（有的會耗法力）', '{dash}：風火輪衝刺（拿到風火輪之後）', '{red}／{green}：喝紅／綠葫蘆（體力／法力補滿）', '{bgm}：音樂開關　{fish}：釣魚（面向水邊）', '{esc}：暫停選單（道具、地圖、圖鑑、設定、儲存）', '手把：A 攻擊　B 道具　X 衝刺　Y 釣魚　LB／RB 紅／綠葫蘆'].forEach((s, i) => text(s, 50, 72 + i * 12, { size: i === 7 ? 8 : 10 }));
+      text('按 {act} 返回　按鍵可以在「設定」裡改', 160, 172, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
-      box(104, 98, 112, 70);
-      MENU.forEach((s, i) => text((st.menu === i ? '▶ ' : '　') + s, 116, 108 + i * 18, { size: 11, color: st.menu === i ? '#ffe066' : '#fff' }));
-      text('方向鍵選擇　Z 確定', 160, 182, { size: 9, align: 'center', color: '#c9c9d8' });
+      box(104, 90, 112, 84);
+      MENU.forEach((s, i) => text((st.menu === i ? '▶ ' : '　') + s, 116, 99 + i * 18, { size: 11, color: st.menu === i ? '#ffe066' : '#fff' }));
+      text('方向鍵選擇　{act} 確定', 160, 182, { size: 9, align: 'center', color: '#c9c9d8' });
     }
   }
   function updateSelect() {
@@ -3414,7 +3534,7 @@
       text((on ? '▶ ' : '') + HERO[i].name + (on ? ' ◀' : ''), x + 48, 126, { size: 12, align: 'center', color: on ? '#ffe066' : '#9a9ab8' });
     }
     box(36, 160, 248, 18); text(HERO[st.heroSel].desc, 160, 164, { size: 9, align: 'center' });
-    text('← → 選擇　Z 確定　Esc 返回', 160, 184, { size: 9, align: 'center', color: '#c9c9d8' });
+    text('← → 選擇　{act} 確定　{esc} 返回', 160, 184, { size: 9, align: 'center', color: '#c9c9d8' });
   }
   function drawHud() {
     const p = st.p;
@@ -3449,17 +3569,17 @@
   }
   function drawFishUI() {
     const f = st.fishing, p = st.p;
-    if (f.phase === 'cast' || f.phase === 'wait') text('靜待浮標下沉……（按 Z 收竿）', 160, 184, { size: 9, align: 'center', color: '#c9e8ff' });
+    if (f.phase === 'cast' || f.phase === 'wait') text('靜待浮標下沉……（按 {act} 收竿）', 160, 184, { size: 9, align: 'center', color: '#c9e8ff' });
     else if (f.phase === 'bite') {
       const s = toScreen(p.x, p.y, 30), big = 16 + Math.abs(Math.sin(st.t * 20)) * 4;
       text('！', s.x, s.y - big, { size: big, align: 'center', color: '#ff5a3a' });
-      text('上鉤了！快按 Z 拉竿！', 160, 176, { size: 12, align: 'center', color: '#ffe066' });
+      text('上鉤了！快按 {act} 拉竿！', 160, 176, { size: 12, align: 'center', color: '#ffe066' });
     } else if (f.phase === 'reel') {
       box(70, 150, 180, 44);
       const tc = f.ten < 0.6 ? '#6ad86a' : f.ten < 0.85 ? '#ffd23a' : (Math.floor(st.t * 12) % 2 ? '#ff4a3a' : '#ff9a8a');
       text('張力', 80, 156, { size: 9 }); bar(106, 159, 132, 6, f.ten, tc);
       text('收線', 80, 172, { size: 9 }); bar(106, 175, 132, 6, f.prog, '#5ad0ff');
-      text(f.strug ? '魚在掙扎！先放開 Z！' : '按住 Z 收線', 160, 132, { size: 11, align: 'center', color: f.strug ? '#ff6a5a' : '#ffffff' });
+      text(f.strug ? '魚在掙扎！先放開 {act}！' : '按住 {act} 收線', 160, 132, { size: 11, align: 'center', color: f.strug ? '#ff6a5a' : '#ffffff' });
     } else if (f.phase === 'caught') {
       const F = G.fish[f.fish];
       box(56, 130, 208, 62);
@@ -3467,14 +3587,14 @@
       text(`釣到了「${F.name}」！`, 118, 137, { size: 11, color: '#ffe066' });
       text(`長 ${f.size} 公分　` + (F.val ? `可賣 ${F.val} 兩` : '賣不了錢……'), 118, 153, { size: 9 });
       if (f.first || f.newRec) text(f.first ? '★ 新種類！已記入圖鑑' : '★ 刷新最大紀錄！', 118, 167, { size: 9, color: '#8dff9a' });
-      if (f.t > 0.4) text('Z 繼續', 254, 179, { size: 8, align: 'right', color: '#c9c9d8' });
+      if (f.t > 0.4) text('{act} 繼續', 254, 179, { size: 8, align: 'right', color: '#c9c9d8' });
     }
   }
   function drawBook() {
     const book = st.flags.book || {}, kinds = Object.keys(G.fish), n = kinds.filter(k => book[k]).length;
     bx.fillStyle = 'rgba(8,6,20,0.85)'; bx.fillRect(0, 0, W, H);
     text(`釣魚圖鑑　${n}／${kinds.length}`, 160, 8, { size: 12, align: 'center', color: '#ffe066' });
-    text('Z／Esc 返回', 312, 10, { size: 8, align: 'right', color: '#c9c9d8' });
+    text('{act}／{esc} 返回', 312, 10, { size: 8, align: 'right', color: '#c9c9d8' });
     kinds.forEach((k, i) => {
       const F = G.fish[k], x = 10 + (i % 4) * 76, y = 28 + Math.floor(i / 4) * 76, cx = x + 36, got = !!book[k];
       box(x, y, 72, 72);
@@ -3489,7 +3609,7 @@
     const m = st.mini, cy = Math.round(st.cam.y);
     for (const t of m.targets) pxImg(t.hit > 0 ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
     bx.fillStyle = '#d0d4dc'; for (const s of m.stones) bx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - cy, 3, 3);
-    text('彈丸 ×' + m.shots + '　看準時機按 Z 發射', 160, 122, { size: 10, align: 'center', color: '#ffe066' });
+    text('彈丸 ×' + m.shots + '　看準時機按 {act} 發射', 160, 122, { size: 10, align: 'center', color: '#ffe066' });
   }
 
   // ───────────── 主迴圈 ─────────────
@@ -3504,10 +3624,15 @@
   }
   function update(dt) {
     if (st.mode === 'play') st.flags.playT = (st.flags.playT || 0) + dt; // 遊玩時間（存在進度裡）
-    if (G.music) { G.music.want(bgmName()); if (pressed.bgm) toast(G.music.toggle() ? '音樂：開' : '音樂：關', 1.2); }
+    if (G.music) {
+      if (G.music.vol() !== CFG.bgm / 10) G.music.setVol(CFG.bgm / 10);
+      G.music.want(bgmName());
+      if (pressed.bgm && !keyWait) { if (CFG.bgm > 0) { CFG.lastBgm = CFG.bgm; CFG.bgm = 0; } else CFG.bgm = CFG.lastBgm || 10; saveCfg(); toast(CFG.bgm ? '音樂：開' : '音樂：關', 1.2); }
+    }
     st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; }
     if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt); st.hurtFx = Math.max(0, (st.hurtFx || 0) - dt);
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
+    if (st.cfgUI) return updateCfg();
     if (st.slots) return updateSlots();
     if (st.book) { if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
     if (st.ebook) return updateEBook();
@@ -3531,10 +3656,11 @@
     else if (st.mode === 'ending') drawEnding();
     else if (st.mode === 'intro') drawIntro();
     else {
-      { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0) { const a = Math.min(3, 1 + st.quake * 8); c.x += Math.round((Math.random() - 0.5) * 2 * a); c.y += Math.round((Math.random() - 0.5) * 2 * a); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
+      { const c = st.cam, ox = c.x, oy = c.y; if (st.quake > 0 && CFG.shake) { const a = Math.min(3, 1 + st.quake * 8); c.x += Math.round((Math.random() - 0.5) * 2 * a); c.y += Math.round((Math.random() - 0.5) * 2 * a); } present(G.world.draw(st)); c.x = ox; c.y = oy; } // 爆炸時畫面震動
       if (st.mini) drawMini(); drawHud(); if (st.fishing) drawFishUI(); if (st.dialog) drawDialog(); else if (st.list) drawList(); if (st.pause) drawPause(); if (st.book) { texts.length = 0; drawBook(); } if (st.ebook) { texts.length = 0; drawEBook(); }
     }
     if (st.slots) { texts.length = 0; drawSlots(); }
+    if (st.cfgUI) { texts.length = 0; drawCfg(); }
     sx.setTransform(1, 0, 0, 1, 0, 0);
     flushText();
     if (st.fade) { const f = st.fade, a = f.phase === 0 ? f.t / 0.3 : 1 - f.t / 0.3; sx.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; sx.fillRect(0, 0, cv.width, cv.height); }
@@ -3542,7 +3668,7 @@
   let last = 0;
   function frame(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
-    update(dt); draw(); for (const k in pressed) pressed[k] = false;
+    pollPad(); update(dt); draw(); for (const k in pressed) pressed[k] = false;
     requestAnimationFrame(frame);
   }
 

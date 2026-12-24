@@ -80,13 +80,13 @@
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const VOL = 0.55; // 音樂整體音量（比音效小聲，打擊聲才聽得清楚）
   let ac = null, master = null, noise = null, cur = null, want = null, jingle = null, step = 0, nextT = 0;
-  let on = true; try { on = localStorage.getItem('yunlai_bgm') !== '0'; } catch (e) { /* 不能存設定也沒關係 */ }
+  let vol = 1; // 設定裡的音樂音量（0～1，0 就是關），由 game.js 依設定告訴這裡
 
   function setup() {
     ac = G.audio && G.audio(); if (!ac || ac.state !== 'running') return false;
     if (!master) {
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.connect(ac.destination);
-      master = ac.createGain(); master.gain.value = on ? VOL : 0; master.connect(lp);
+      master = ac.createGain(); master.gain.value = VOL * vol; master.connect(lp);
       noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     return true;
@@ -138,8 +138,9 @@
     jingle(name) {                                             // 放一段不循環的小曲（例如打倒魔王），放完再回到該放的曲子
       if (!setup()) return; fadeOut(cur); cur = null; jingle = start(name); step = 0; nextT = ac.currentTime + 0.05;
     },
-    toggle() { on = !on; try { localStorage.setItem('yunlai_bgm', on ? '1' : '0'); } catch (e) { /* 不能存也沒關係 */ } if (master) master.gain.setTargetAtTime(on ? VOL : 0, ac.currentTime, 0.05); return on; },
-    isOn: () => on,
+    setVol(v) { vol = v; if (master) master.gain.setTargetAtTime(VOL * vol, ac.currentTime, 0.05); },
+    vol: () => vol,
+    isOn: () => vol > 0,
     playing: () => (jingle || cur || {}).name || null,           // 現在正在放的曲子（測試用）
     songs: SONGS
   };
