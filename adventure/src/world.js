@@ -2135,6 +2135,21 @@
         if (e.state === 'dizzy') stars(x, y - 26, e.t);
         break;
       }
+      case 'marionette': { // 提線木偶：頭頂飄著十字提線板，三條絲線拉著頭和兩手；被拉開時往上一提；絲線斷了癱成一堆、線頭在空中晃
+        const down = e.state === 'slump' || (e.state === 'rise' && e.st < 0.35), f = e.state === 'wind' || e.state === 'kick' ? 2 : (e.state === 'stalk' || e.mv > 0) ? Math.floor(e.t * 6) % 2 : 0;
+        const j = e.state === 'wind' ? Math.round(Math.sin(e.t * 50)) : 0;
+        const lift = e.state === 'yank' ? Math.round(Math.sin(Math.min(1, e.st / 0.2) * Math.PI) * 6) : e.state === 'rise' ? Math.round(Math.max(0, 0.7 - e.st) * 8) : e.state === 'stalk' ? Math.round(Math.abs(Math.sin(e.st * 7)) * 3) : 0;
+        const bx = Math.round(x + Math.sin(e.t * 1.7) * 2), by = Math.round(y - 46 - Math.sin(e.t * 2.3) - (e.state === 'yank' ? 4 : 0));
+        if (down) put(S.marionetteSlump, 12, 15); else put(S.marionette[f], 9 - j, 26 + lift);
+        ctx.strokeStyle = 'rgba(240,236,220,0.8)'; ctx.lineWidth = 0.5; ctx.beginPath();
+        if (e.state === 'slump') for (const ox of [-8, 0, 8]) { const w = Math.sin(e.t * 2.4 + ox) * 2; ctx.moveTo(bx + ox, by); ctx.quadraticCurveTo(bx + ox + w, by + 5, bx + ox - w, by + 9); } // 斷掉的線頭
+        else if (down) { const k = e.st / 0.35; for (const [ox, tx, ty] of [[-8, -7, -2], [0, -6, -8], [8, 14, -10]]) { ctx.moveTo(bx + ox, by); ctx.lineTo(bx + ox + (x + tx - bx - ox) * k, by + (y + ty - by) * k); } } // 新的絲線垂下來
+        else { const hd = [[[-5.5, -8.5], [5.5, -8.5]], [[-6.5, -17.5], [5.5, -8.5]], [[-6.5, -18], [6.5, -18]]][f]; ctx.moveTo(bx, by); ctx.lineTo(x - j, y - 24.5 - lift); for (const [i, [hx, hy]] of hd.entries()) { ctx.moveTo(bx + (i ? 8 : -8), by); ctx.lineTo(x - j + hx, y - lift + hy); } }
+        ctx.stroke();
+        ctx.fillStyle = '#5a3418'; ctx.fillRect(bx - 9, by - 1, 18, 2.5); ctx.fillRect(bx - 1, by - 6, 2.5, 11); ctx.fillStyle = '#cc9056'; ctx.fillRect(bx - 9, by - 1, 18, 1); ctx.fillRect(bx - 1, by - 6, 1, 11); // 十字提線板
+        if (e.state === 'slump') stars(x - 4, y - 16, e.t);
+        break;
+      }
       case 'xbow': { // 機關弩：底座 ＋ 會轉向的弩（瞄準時弓弦拉滿、往前一條紅線）
         put(S.xbowBase, 10, 12); const a = [Math.PI / 2, -Math.PI / 2, Math.PI, 0][e.face];
         if (e.aim > 0) { ctx.strokeStyle = Math.floor(st.t * 14) % 2 ? 'rgba(255,60,40,0.8)' : 'rgba(255,60,40,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + Math.cos(a) * 80, y - 9 + Math.sin(a) * 80); ctx.stroke(); }

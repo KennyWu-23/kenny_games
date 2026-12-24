@@ -51,8 +51,8 @@
   // 幽影沼澤的妖怪（一樣在建地圖時把格子清空；遊魂飄在毒沼上也沒關係）
   const SWAMP_FOES = [['frog', 5, 9], ['leech', 20, 8], ['frog', 27, 11], ['frog', 35, 16], ['mud', 6, 20], ['leech', 19, 22], ['mud', 36, 12], ['mud', 33, 27], ['shroom', 3, 5], ['shroom', 25, 9], ['shroom', 16, 4], ['shroom', 37, 17], ['ghost', 30, 17], ['leech', 11, 20]];
   // 千機城的妖怪（一樣在建地圖時把格子清空）：木人、機關弩、滾輪（第 4 個值是滾的方向：h 左右、v 上下）
-  const MECH_FOES = [['puppet', 27, 11], ['puppet', 16, 17], ['puppet', 6, 17], ['puppet', 33, 20], ['puppet', 30, 25], ['xbow', 14, 7], ['xbow', 27, 22], ['xbow', 4, 10], ['xbow', 36, 17],
-    ['roller', 18, 11, 'h'], ['roller', 31, 13, 'v'], ['roller', 11, 22, 'v'], ['roller', 34, 27, 'h']];
+  const MECH_FOES = [['puppet', 27, 11], ['puppet', 16, 17], ['puppet', 6, 17], ['puppet', 33, 20], ['puppet', 30, 25], ['xbow', 14, 7], ['xbow', 27, 22], ['marionette', 4, 10], ['marionette', 36, 17],
+    ['roller', 18, 11, 'h'], ['roller', 31, 13, 'v'], ['marionette', 11, 22], ['roller', 34, 27, 'h']];
 
   // ── 魚種（釣魚系統）──
   // spot：在哪種水域出現（地圖的 fishSpot）；w：出現權重；val：賣價（0 = 賣不掉）；size：長度範圍（公分）
@@ -1241,15 +1241,15 @@
         R(2, 3, 4, 7, { type: 'puppet' }), R(2, 3, 15, 4, { type: 'roller', axis: 'v' }), R(2, 3, 3, 10, { type: 'xbow' }),
         R(2, 3, 13, 2, { type: 'sign', text: ['通道裡的輸送帶一直往上送，走是走不下去的。', '通道盡頭被裂開的大石頭堵住了。'] }),
         // 中央大廳
-        R(1, 1, 2, 3, { type: 'xbow' }), R(1, 1, 17, 9, { type: 'xbow' }), R(1, 1, 10, 6, { type: 'puppet' }),
+        R(1, 1, 2, 3, { type: 'xbow' }), R(1, 1, 17, 9, { type: 'xbow' }), R(1, 1, 10, 6, { type: 'marionette' }),
         R(1, 1, 3, 9, { type: 'sign', text: ['北邊大門裡守著木甲將軍。牠全身木甲、刀棍打上去只會鏗一聲。', '聽說牠背上藏著一顆動力核心……'] }),
         // 東廂
-        R(2, 1, 9, 6, { type: 'roller', axis: 'v' }), R(2, 1, 12, 4, { type: 'puppet' }), R(2, 1, 6, 9, { type: 'xbow' }),
+        R(2, 1, 9, 6, { type: 'roller', axis: 'v' }), R(2, 1, 12, 4, { type: 'puppet' }), R(2, 1, 6, 9, { type: 'marionette' }),
         R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
         // 機關靈泉：機關樓半路的第二座靈泉
         R(3, 1, 10, 5, { type: 'spring' }), R(3, 1, 2, 2, { type: 'pot' }), R(3, 1, 17, 10, { type: 'pot' }),
         // 木人工坊（選走）：清房後出現寶箱（100 兩）
-        R(3, 2, 5, 6, { type: 'puppet' }), R(3, 2, 14, 6, { type: 'puppet' }), R(3, 2, 10, 10, { type: 'puppet' }), R(3, 2, 2, 3, { type: 'xbow' }), R(3, 2, 17, 3, { type: 'xbow' }),
+        R(3, 2, 5, 6, { type: 'puppet' }), R(3, 2, 14, 6, { type: 'puppet' }), R(3, 2, 10, 10, { type: 'marionette' }), R(3, 2, 2, 3, { type: 'xbow' }), R(3, 2, 17, 3, { type: 'xbow' }),
         R(3, 2, 10, 6, { type: 'chest', id: 'c_gw_shop', item: 'money', amount: 100, clear: true }),
         // 鏡雷廳：要用前面迷宮的道具：照妖鏡照開假石頭、雷令旗把雷叫下來替兩根雷樁充電，往北的雷門才打開
         R(4, 1, 10, 6, { type: 'puppet' }), R(4, 1, 17, 3, { type: 'xbow' }), R(4, 1, 3, 9, { type: 'roller', axis: 'h' }),
@@ -1258,16 +1258,16 @@
         R(4, 0, 14, 6, { type: 'puppet' }), R(4, 0, 10, 3, { type: 'xbow' }), R(4, 0, 10, 9, { type: 'roller', axis: 'h' }),
         R(4, 0, 17, 10, { type: 'sign', text: ['熔岩溝有四步寬，跳是跳不過去的。', '往西的出口被一排木柵堵住了。'] }),
         // 齒輪大廳：清房後往西的柵門才打開
-        R(3, 0, 8, 4, { type: 'puppet' }), R(3, 0, 12, 8, { type: 'puppet' }), R(3, 0, 10, 6, { type: 'roller', axis: 'v' }), R(3, 0, 2, 2, { type: 'xbow' }), R(3, 0, 17, 10, { type: 'xbow' }),
+        R(3, 0, 8, 4, { type: 'puppet' }), R(3, 0, 12, 8, { type: 'marionette' }), R(3, 0, 10, 6, { type: 'roller', axis: 'v' }), R(3, 0, 2, 2, { type: 'xbow' }), R(3, 0, 17, 10, { type: 'xbow' }),
         // 寶物房：清房後出現寶箱（乾坤圈）
-        R(2, 0, 6, 3, { type: 'puppet' }), R(2, 0, 13, 9, { type: 'puppet' }), R(2, 0, 10, 4, { type: 'roller', axis: 'h' }), R(2, 0, 17, 6, { type: 'xbow' }),
+        R(2, 0, 6, 3, { type: 'puppet' }), R(2, 0, 13, 9, { type: 'puppet' }), R(2, 0, 10, 4, { type: 'roller', axis: 'h' }), R(2, 0, 17, 6, { type: 'marionette' }),
         R(2, 0, 9, 6, { type: 'chest', id: 'c_gw_ring', item: 'ring', clear: true }),
         // 西廂
-        R(0, 1, 15, 6, { type: 'puppet' }), R(0, 1, 3, 3, { type: 'xbow' }), R(0, 1, 10, 6, { type: 'roller', axis: 'v' }),
+        R(0, 1, 15, 6, { type: 'puppet' }), R(0, 1, 3, 3, { type: 'marionette' }), R(0, 1, 10, 6, { type: 'roller', axis: 'v' }),
         R(0, 1, 2, 9, { type: 'pot' }), R(0, 1, 17, 10, { type: 'pot' }),
         R(0, 1, 7, 2, { type: 'sign', text: ['刀輪閘堵住了往北的路，刀棍伸進去只會被彈開。', '要是有什麼東西卡得住刀輪就好了。'] }),
         // 大鑰匙房：通道盡頭的台子上放著大鑰匙
-        R(0, 0, 4, 5, { type: 'puppet' }), R(0, 0, 15, 8, { type: 'puppet' }), R(0, 0, 3, 9, { type: 'xbow' }), R(0, 0, 16, 3, { type: 'xbow' }),
+        R(0, 0, 4, 5, { type: 'puppet' }), R(0, 0, 15, 8, { type: 'marionette' }), R(0, 0, 3, 9, { type: 'xbow' }), R(0, 0, 16, 3, { type: 'xbow' }),
         ...[[5, 7], [14, 5], [6, 10], [13, 10]].map(([x, y], i) => R(0, 0, x, y, { type: 'trap', per: 2.4, off: i * 0.6 })),
         R(0, 0, 9, 3, { type: 'chest', id: 'c_gw_bk', item: 'bigkey' }),
         R(0, 0, 2, 2, { type: 'pot' }), R(0, 0, 17, 2, { type: 'pot' }),

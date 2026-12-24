@@ -163,7 +163,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, carp: 1, stormlet: 1, leech: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, carp: 1, stormlet: 1, leech: 1, marionette: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   // 迷宮難度曲線：地圖的 tier（0 教學、1 前段、2 中段、3 後段）決定小妖怪的傷害（半顆心為單位，最多 1.5 顆心）、多加的血量、出招間隔縮短多少；野外一律照 0 算
   const MOB_DMG = [1, 2, 2, 3], MOB_HP = [0, 0, 1, 1], MOB_CD = [1, 1, 1 / 0.85, 1 / 0.75];
@@ -185,6 +185,7 @@
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
     if (d.type === 'kappa') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0, cd: 1, wind: 0, dash: 0 });
     if (d.type === 'crab') Object.assign(e, { hp: 3, enemy: true, face: 1, pause: 0 });
+    if (d.type === 'marionette') Object.assign(e, { hp: 3, enemy: true, fixed: true, state: 'idle', st: 0, cd: 0, still: 0, mv: 0, lpx: null, lpy: null }); // 提線木偶：像照鏡子一樣跟主角反著走，被打時絲線一拉就躲開
     if (d.type === 'leech') Object.assign(e, { hp: 2, enemy: true, poison: true, under: true, fixed: true, state: 'lurk', st: 0, cd: 1 + Math.random(), hx: e.x, hy: e.y, air: 0, lt: 0, face: -1 }); // 水蛭精：躲在毒沼裡，彈出來黏在主角身上吸法力
     if (d.type === 'stormlet') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'drift', st: 0, charge: 0, wx: 0, wy: 0, wt: 0 }); // 雷雲崽：飄到主角頭頂跟著走，越來越黑，最後劈一道雷
     if (d.type === 'carp') Object.assign(e, { hp: 3, enemy: true, under: true, fixed: true, state: 'swim', st: 0, cd: 1 + Math.random(), wx: 0, wy: 0, wt: 0, air: 0, face: -1, hx: e.x, hy: e.y, tx: e.x, ty: e.y }); // 鯉魚精：潛在水裡游，躍出水面砸向主角
@@ -659,6 +660,23 @@
     if (kind) st.ents.push({ type: 'pick', kind, x, y, life: 8, t: 0 });
   }
   // src：打中的是什麼（投射物的 kind，例如 'bolt' 是水龍珠的水彈）
+  // 提線木偶：往遠離攻擊的方向（正後方或斜後方）被絲線拉開 22 點；後面是牆、房間邊或別的東西擋著就躲不開
+  function marDodge(e, fx, fy) {
+    const a0 = Math.atan2(e.y - fy, e.x - fx), b = e.bounds, free = (x, y) => !(b && (x < b[0] || x > b[2] || y < b[1] || y > b[3])) && canStand(e, x, y);
+    for (const da of [0, 0.7, -0.7]) {
+      const c = Math.cos(a0 + da), s = Math.sin(a0 + da);
+      if (![8, 15, 22].every(r => free(e.x + c * r, e.y + s * r))) continue;
+      e.state = 'yank'; e.st = 0; e.x0 = e.x; e.y0 = e.y; e.tx = e.x + c * 22; e.ty = e.y + s * 22; sfx(900, 0.08, 'triangle', 0.03, 600);
+      if (!st.flags.mrhint) { st.flags.mrhint = true; toast('絲線一拉，提線木偶就躲開了……把它逼到牆邊、牆角再打！', 2.8); }
+      else if (st.p.items.includes('ring') && !st.flags.mrhint2) { st.flags.mrhint2 = true; toast('用乾坤圈打斷它頭上的絲線！', 2.4); }
+      return true;
+    }
+    return false;
+  }
+  function marSlump(e) { // 絲線被乾坤圈打斷：癱在地上（碰到不會受傷、打得到），過一陣子絲線又垂下來把它拉起來
+    e.state = 'slump'; e.st = 0; e.dazed = true; fx_(e.x, e.y - 24, 'spark'); sfx(320, 0.3, 'sawtooth', 0.03, -220);
+    if (!st.flags.mrhint3) { st.flags.mrhint3 = true; toast('絲線斷了！提線木偶癱在地上，快打！', 2.4); }
+  }
   function damage(e, n, fromX, fromY, src) {
     if (e.corpse) { if (src === 'flame' || src === 'bomb' || src === 'flare') zombieBurn(e); return; } // 倒在地上的殭屍：只有火（或爆炸、強光）燒得掉
     if (e.type === 'turret' && !e.up) return;
@@ -667,6 +685,10 @@
     if (e.type === 'stormlet' && src === 'thunder') return; // 雷雲崽不怕雷（自己劈的雷打不到自己）
     if (e.flash > 0 || e.under || e.dying || e.mist) return; // mist：雲獸化成雲霧的時候打不到
     if (e.fake) { mirageVanish(e); return; } // 蜃影的分身（還有幻天魔君的分身）：一打就散掉
+    if (e.type === 'marionette' && e.state !== 'slump' && e.state !== 'rise') { // 提線木偶：乾坤圈打斷絲線就癱下來；其他攻擊都會被絲線一拉躲開，除非背後是牆（或被凍住）
+      if (src === 'ring') { marSlump(e); return; }
+      if (e.state === 'yank' || (!(e.ice > 0) && marDodge(e, fromX == null ? st.p.x : fromX, fromY == null ? st.p.y : fromY))) return;
+    }
     if (e.type === 'tsoldier' && src !== 'bomb' && src !== 'thunder' && (fromX - e.x) * e.face > 2 && Math.abs(fromY - e.y) < 16) { // 天兵：金盾擋得住正面的攻擊（炸彈、雷擋不住）
       if (!e.tink || st.t - e.tink > 0.25) { e.tink = st.t; fx_(e.x + e.face * 8, e.y - 10, 'spark'); sfx(1500, 0.05, 'square', 0.03, -400); }
       if (!st.flags.tshint) { st.flags.tshint = true; toast('天兵的金盾擋住了攻擊！繞到旁邊或背後打！', 2.6); }
@@ -2694,6 +2716,31 @@
         } else if (e.type === 'crab') { // 螃蟹：只會橫著走，追著主角的左右位置跑，偶爾停一下
           if (e.pause > 0) e.pause -= dt;
           else if (Math.abs(dx) > 4) { e.face = Math.sign(dx); if (!move(e, e.face * 58 * dt, 0)) e.pause = 0.6; if (Math.random() < dt * 0.6) e.pause = 0.5; }
+        } else if (e.type === 'marionette') { // 提線木偶：主角一動它就跟著反著走（往它那邊走它就退、往旁邊走它就往另一邊）；主角站著不動，它才自己一跳一跳走過來踢人
+          e.st += dt; e.cd -= dt; e.mv = Math.max(0, e.mv - dt);
+          let pdx = e.lpx == null ? 0 : p.x - e.lpx, pdy = e.lpy == null ? 0 : p.y - e.lpy; e.lpx = p.x; e.lpy = p.y;
+          if (Math.hypot(pdx, pdy) > 20) pdx = pdy = 0; // 換房間、被傳送：不算
+          if (Math.hypot(pdx, pdy) > 0.05) e.still = 0; else e.still += dt;
+          if (e.state === 'slump') { if (e.st >= 4.5) { e.state = 'rise'; e.st = 0; sfx(700, 0.3, 'triangle', 0.025, 500); } }
+          else if (e.state === 'rise') { if (e.st >= 0.7) { e.state = 'mirror'; e.st = 0; e.dazed = false; e.still = 0; } }
+          else if (e.state === 'yank') { const k = Math.min(1, e.st / 0.2); e.x = e.x0 + (e.tx - e.x0) * k; e.y = e.y0 + (e.ty - e.y0) * k; if (k >= 1) { e.state = 'mirror'; e.st = 0; } }
+          else if (e.state === 'idle') { if (dist < 100) { e.state = 'mirror'; e.st = 0; } }
+          else if (e.state === 'mirror') {
+            if (dist > 150) e.state = 'idle';
+            else if (pdx || pdy) { // 以「主角→木偶」這條線當鏡子：沿著線的分量照抄（你靠近它就退），垂直的分量反過來（你往左它往右）
+              const ux = -dx / (dist || 1), uy = -dy / (dist || 1), al = pdx * ux + pdy * uy, qx = pdx - al * ux, qy = pdy - al * uy;
+              if (moveB(e, (al * ux - qx) * 0.8, (al * uy - qy) * 0.8)) e.mv = 0.15;
+              if (!st.flags.mrhint0 && dist < 80) { st.flags.mrhint0 = true; toast('提線木偶像照鏡子一樣，跟著你反著走！', 2.4); }
+            } else if (e.still > 0.9 && dist < 110 && e.cd <= 0) { e.state = 'stalk'; e.st = 0; }
+          } else if (e.state === 'stalk') {
+            if (e.still === 0) { e.state = 'mirror'; e.st = 0; }
+            else { const sp = 40 * (0.3 + Math.abs(Math.sin(e.st * 7))); moveB(e, dx / (dist || 1) * sp * dt, dy / (dist || 1) * sp * dt); e.mv = 0.15; if (dist < 22) { e.state = 'wind'; e.st = 0; sfx(260, 0.3, 'square', 0.02, 300); } }
+          } else if (e.state === 'wind') { if (e.st >= 0.35) { e.state = 'kick'; e.st = 0; e.kx = dx / (dist || 1); e.ky = dy / (dist || 1); e.hit = false; sfx(520, 0.08, 'square', 0.03, -300); } }
+          else if (e.state === 'kick') {
+            moveB(e, e.kx * 110 * dt, e.ky * 110 * dt);
+            if (!e.hit && !p.dash && Math.hypot(p.x - e.x, p.y - e.y) < 13) { e.hit = true; hurt(mobHurt(1), e.x, e.y); }
+            if (e.st >= 0.22) { e.state = 'mirror'; e.st = 0; e.cd = 1.2; }
+          }
         } else if (e.type === 'leech') { // 水蛭精：躲在毒沼裡（打不到）；主角靠近時探出頭扭一扭（預兆），彈出來黏到主角身上吸法力、讓他走得慢；沒黏到就攤在岸上，慢慢爬回毒沼（這時打得到）
           e.st += dt; e.cd -= dt; const bog = (x, y) => 'p&'.includes(tileAt(Math.floor(x / T), Math.floor((y - 3) / T)) || '.');
           if (e.state === 'lurk') {
@@ -3008,10 +3055,10 @@
     ['sandworm', '沙蟲', '蜃氣沙漠', '在沙底下鑽過來，到了腳下才竄出來咬人。'], ['scorpion', '沙蠍', '蜃氣沙漠', '大螯擋住正面，要繞到側面或背後打。'], ['vulture', '禿鷲', '蜃氣沙漠', '繞圈飛、會俯衝。'], ['mirage', '蜃影', '蜃氣沙漠', '分出分身繞著你轉；照妖鏡一照，分身全散。'],
     ['tbird', '雷雀', '鳴雷山等', '繞圈飛，帶著電俯衝下來。'], ['guard', '石像兵', '鳴雷山', '石殼打不動，被雷劈或炸一下才裂開。'], ['ballspark', '雷球', '鳴雷山', '彈來彈去，不時往四周放出電花。'], ['stormlet', '雷雲崽', '鳴雷山等', '飄到你頭頂跟著走，越來越黑就劈一道雷；甩開它、站到雷樁旁，或用芭蕉扇吹散。'],
     ['frog', '毒蛙', '幽影沼澤', '一跳一跳，鼓起肚子就吐毒液。怕淨水。'], ['mud', '泥怪', '幽影沼澤', '被打散會分成兩團小泥怪。怕淨水。'], ['shroom', '毒菇', '幽影沼澤', '菌傘一鼓起來就噴出一圈毒孢子。'], ['leech', '水蛭精', '幽影沼澤等', '躲在毒沼裡，彈出來黏在你身上吸法力、讓你走得慢；旋轉斬或淨瓶甩得掉，沒黏到時攤在岸上最好打。'],
-    ['puppet', '木人', '千機城', '直直地走，對齊你就上緊發條衝過來。'], ['xbow', '機關弩', '千機城', '一直轉向，對準你就射出弩箭。'], ['roller', '滾輪', '千機城', '沿著一條線來回滾。'],
+    ['puppet', '木人', '千機城', '直直地走，對齊你就上緊發條衝過來。'], ['xbow', '機關弩', '千機城', '一直轉向，對準你就射出弩箭。'], ['roller', '滾輪', '千機城', '沿著一條線來回滾。'], ['marionette', '提線木偶', '千機城等', '跟你反著走：你靠近它就退。被打時絲線一拉就躲開，逼到牆邊才打得到；乾坤圈打斷絲線就癱在地上。'],
     ['tsoldier', '天兵', '雲海天路', '金盾擋得住正面，要繞到側面或背後打。'], ['cloudbeast', '雲獸', '雲海天路', '化成雲霧時打不到，芭蕉扇一搧就散。']
   ];
-  const ICON_POSE = { mole: { under: false }, carp: { state: 'flop', under: false }, leech: { state: 'crawl', under: false }, stormlet: { state: 'drift' }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
+  const ICON_POSE = { mole: { under: false }, carp: { state: 'flop', under: false }, leech: { state: 'crawl', under: false }, marionette: { state: 'idle' }, stormlet: { state: 'drift' }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
   const iconCache = {};
   function enemyIcon(type) {
     if (iconCache[type]) return iconCache[type];

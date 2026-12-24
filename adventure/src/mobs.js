@@ -425,6 +425,50 @@
   }));
 
   // ═════ 千機城 ═════
+  // 提線木偶：戲台上的懸絲傀儡。白臉畫戲妝、頭戴小花冠、穿翠綠戲袍、兩條白水袖；正面朝前（像照鏡子）
+  // 0 站著（手垂著）、1 走／被拉著跳（一隻手被絲線提起、一腳抬起）、2 踢人（兩手提高、一腳往旁邊踢出去）
+  const MARI = { robe: ['#2f9a86', 5, 0.42], trim: ['#e86a9a', 3, 0.34], gold: ['#eab838', 3, 0.34], skin: ['#f6eee2', 3, 0.16], rouge: ['#e0405a', 2, 0.3], wood: ['#a8703c', 4, 0.38], sleeve: ['#f4f2ea', 3, 0.14] };
+  S.marionette = [0, 1, 2].map(f => sprite(36, 54, MARI, (g, M) => {
+    const H = [[[7, 35], [29, 35]], [[5, 17], [29, 35]], [[5, 16], [31, 16]]][f];
+    const legs = f === 0 ? [[[14, 42], [14, 50]], [[22, 42], [22, 50]]] : f === 1 ? [[[14, 42], [12, 45], [14, 48]], [[22, 42], [22, 50]]] : [[[14, 42], [14, 50]], [[22, 42], [28, 45], [33, 46]]];
+    for (const L of legs) path(g, L, 2.6, 2.2, 'l'); tone(g, 'l', M.wood, 2);
+    for (const L of legs) { const [fx, fy] = L[L.length - 1]; ell(g, fx, fy + 1, 2.8, 1.8, M.ink[0]); set(g, fx - 1, fy + 1, M.rouge[0]); } // 布鞋
+    const rw = y => 5 + (y - 22) * 0.38;
+    spans(g, 22, 42, y => [18 - rw(y), 18 + rw(y)], 'r'); tone(g, 'r', M.robe, 3, { shine: (x, y) => x < 14 && y > 25 && y < 31, strand: (x, y) => (x * 3 + y) % 13 === 0 && y > 33 });
+    spans(g, 39, 42, y => [18 - rw(y), 18 + rw(y)], M.trim[1]); for (let x = 9; x < 28; x += 3) set(g, x, 40, M.gold[0]); // 下襬的花邊
+    spans(g, 31, 32, y => [18 - rw(y), 18 + rw(y)], M.gold[1]); set(g, 18, 31, M.trim[0]); set(g, 18, 32, M.trim[0]); // 腰帶
+    line(g, 13, 22, 18, 29, M.trim[1], 2); line(g, 23, 22, 18, 29, M.trim[1], 2); // 交領
+    for (const [i, [hx, hy]] of H.entries()) { // 手臂和白水袖（手被提起時袖子往下垂）
+      const sx = i ? 24 : 12, s = i ? 1 : -1;
+      path(g, [[sx, 25], [hx, hy]], 2.8, 2.4, 's');
+      path(g, [[hx, hy], [hx + s * 1.5, hy + 5], [hx - s * 0.5, hy + (hy < 25 ? 11 : 9)]], 2.8, 1.8, 's');
+    }
+    tone(g, 's', M.sleeve, 2, { strand: (x, y) => (x + y) % 6 === 0 });
+    for (const [hx, hy] of H) { ell(g, hx, hy, 1.8, 1.8, 'k'); } tone(g, 'k', M.skin, 1); // 手腕的球關節
+    spans(g, 20, 22, () => [16.5, 19.5], M.wood[1]); // 木頭脖子
+    ell(g, 18, 14, 7, 7.5, 'h'); tone(g, 'h', M.skin, 2, { shine: (x, y) => Math.hypot(x - 15, y - 10) < 2.2 });
+    for (const y of [9, 10, 11, 12]) { set(g, 11 + (y > 10 ? 0 : 1), y, M.ink[0]); set(g, 25 - (y > 10 ? 0 : 1), y, M.ink[0]); } // 兩鬢的黑髮
+    for (const s of [-1, 1]) { // 戲妝：眼睛四周一圈胭脂、往上挑的黑眉
+      ell(g, 18 + s * 3.6, 14.6, 2.4, 2.3, M.rouge[1]); set(g, 18 + s * 3.6, 14, M.ink[0]); set(g, 18 + s * 3.6, 15, M.ink[0]); set(g, 18 + s * 3.6 - 1, 14, M.wht[0]);
+      line(g, 18 + s * 1.6, 11, 18 + s * 6, 9.6, M.ink[0]);
+    }
+    set(g, 18, 9, M.rouge[0]); set(g, 18, 10, M.rouge[0]); // 眉心一點紅
+    if (f === 2) ell(g, 18, 19, 1.4, 1.2, M.rouge[0]); else spans(g, 18.5, 19.5, () => [17, 19], M.rouge[0]); // 嘴
+    spans(g, 6, 8, () => [11, 25], 'c'); tone(g, 'c', M.gold, 2); for (const x of [13, 18, 23]) set(g, x, 7, M.trim[0]); // 小花冠
+    for (const [px, py, r] of [[11, 5, 2.4], [18, 3, 2.8], [25, 5, 2.4]]) ell(g, px, py, r, r, 'p');
+    tone(g, 'p', M.trim, 2, { shine: (x, y) => [[10, 4], [17, 2], [24, 4]].some(([a, b]) => Math.hypot(x - a, y - b) < 1) });
+  }));
+  // 絲線被打斷：整個癱成一堆（頭歪在左邊、眼睛閉著、腿伸到右邊）
+  S.marionetteSlump = sprite(48, 30, MARI, (g, M) => {
+    path(g, [[30, 22], [39, 24], [44, 22]], 2.6, 2.2, 'l'); path(g, [[30, 25], [38, 28], [44, 28]], 2.6, 2.2, 'l'); tone(g, 'l', M.wood, 2);
+    ell(g, 45, 22.5, 2.2, 1.6, M.ink[0]); ell(g, 45, 28.5, 2.2, 1.6, M.ink[0]);
+    ell(g, 26, 22, 12, 6.5, 'r'); tone(g, 'r', M.robe, 3, { shine: (x, y) => y < 18 && x < 26 });
+    for (let x = 16; x < 37; x++) if (get(g, x, 27) !== '.') set(g, x, 27, M.trim[1]);
+    path(g, [[20, 21], [12, 26], [5, 27]], 3.4, 2.4, 's'); path(g, [[30, 18], [34, 13], [40, 12]], 3.4, 2.4, 's'); tone(g, 's', M.sleeve, 2);
+    ell(g, 12, 15, 6.5, 6, 'h'); tone(g, 'h', M.skin, 2);
+    for (const [ex, ey] of [[10, 15], [15, 13]]) { ell(g, ex, ey, 2, 1.6, M.rouge[1]); line(g, ex - 1, ey, ex + 1, ey, M.ink[0]); } // 閉著眼
+    for (const [px, py, r] of [[5, 11, 2], [8, 7, 2.4], [13, 6, 2]]) ell(g, px, py, r, r, 'p'); tone(g, 'p', M.trim, 2);
+  });
 
   // 木人：上了漆的木頭人偶，圓頭頂個小髻、畫上去的臉和腮紅，紅漆背心、圓球關節，背後插一支黃銅發條；
   // 畫面向右（向左時 world.js 會翻）；三格：走路兩格、上發條／衝刺時身子往前傾
