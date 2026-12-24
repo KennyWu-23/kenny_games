@@ -377,7 +377,7 @@
   }
   // 守門石獸：主角走進峽谷、又沒披隱身衣（也沒有定風珠）時，石獸盯一下（眼睛發光），然後噴出狂沙把人吹回峽谷口
   function sentryBlow(p, sg) {
-    st.sentryT = 0; p.blow = Math.max(0.2, (sg.back * T - p.x) / 240); stopCharge(p); p.leap = null; p.air = 0; p.pole = null; p.atk = 0;
+    st.sentryT = 0; p.blowV = sg.back * T < p.x ? -240 : 240; p.blow = Math.max(0.2, Math.abs(sg.back * T - p.x) / 240); // 往 back 那一邊吹 stopCharge(p); p.leap = null; p.air = 0; p.pole = null; p.atk = 0;
     sfx(200, 0.6, 'sawtooth', 0.04, -120); sfx(520, 0.5, 'triangle', 0.02, -300);
     st.flags.sentryN = (st.flags.sentryN || 0) + 1;
     toast(st.flags.sentryN >= 2 ? '石獸一看見人就噴沙……要是牠們看不見你就好了。' : '守門石獸噴出一陣狂沙，把你吹回去了！', 2.6);
@@ -2372,7 +2372,7 @@
     const inQuick = !p.leap && !p.dash && quickAt(p.x, p.y - 3) > 0; // 流沙：走得很慢
     const inPoison = !p.leap && !p.dash && !st.flags.poisonpearl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'p'; // 毒沼：也走得很慢（有避毒珠就不怕）
     if (p.blow > 0) { // 被守門石獸的狂沙吹回峽谷口：這段時間不能動
-      p.blow -= dt; p.walk = 0; move(p, 240 * dt, 0);
+      p.blow -= dt; p.walk = 0; move(p, (p.blowV || 240) * dt, 0);
       if (Math.random() < dt * 24) fx_(p.x - 10 + Math.random() * 20, p.y - 2 - Math.random() * 14, 'sand');
     }
     else if (p.dash) { updateDash(p, dt); p.walk += dt * 14; } // 風火輪：往前猛衝
