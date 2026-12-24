@@ -856,7 +856,7 @@
   // 揮擊的弧形刀光：從身體一側掃到正前方的半月形光弧，前緣亮、尾端漸淡成點點；悟空金色、小龍女青色
   // SWING[主角][方向][格]：6 格（攻擊開始後每 0.03 秒一格），圖 64x64 美術單位、2 倍密度，圓心在圖中央（對準主角手的高度）
   const SWING = [['#fffbe0', '#ffe066', '#ffb020', '#b8600c'], ['#f4ffff', '#a8f4ff', '#4ac4f0', '#1e6cb4']].map(hex => {
-    const C = hex.map(rgb), V = [[0, 1], [0, -1], [-1, 0], [1, 0]], SIGN = [-1, -1, -1, 1], SWEEP = 150, TAIL = 105, RO = 27;
+    const C = hex.map(rgb), V = [[0, 1], [0, -1], [-1, 0], [1, 0]], SIGN = [1, 1, -1, 1], SWEEP = 150, TAIL = 105, RO = 27;
     return [0, 1, 2, 3].map(dir => {
       const th = Math.atan2(V[dir][1], V[dir][0]) * 180 / Math.PI, sg = SIGN[dir], start = th - sg * 100;
       return [0, 1, 2, 3, 4, 5].map(k => {
@@ -2543,7 +2543,11 @@
   }
   function drawPlayer0(st, x, y, camX, camY) {
     const p = st.p; if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;
-    const D = DIRS[p.dir], atk = p.atk > 0 || !!p.pole, f = atk ? 4 : (p.walk ? Math.floor(p.walk) % 4 : 0), im = G.spr.hero[p.hero][p.dir][f], [ax, ay] = G.spr.heroAnchor;
+    const D = DIRS[p.dir], atk = p.atk > 0 || !!p.pole, [ax, ay] = G.spr.heroAnchor;
+    // 揮棍／揮劍：身體分三格跟著武器動（起手 → 打出去、往前踏 → 收勢），武器跟著刀光一起掃過去，最後回到正前方
+    const sw = p.atk > 0 && !p.pole ? 0.3 - p.atk : -1;
+    const f = sw >= 0 ? (sw < 0.045 ? 5 : sw < 0.12 ? 4 : sw < 0.2 ? 6 : 4) : atk ? 4 : (p.walk ? Math.floor(p.walk) % 4 : 0);
+    const lg = sw < 0.045 ? 0 : sw < 0.2 ? 2 : 1; if (sw >= 0) { x += D[0] * lg; y += D[1] * lg; } // 打出去時整個人往前踏一小步
     // 集氣：小龍女的光點拿在手前方；悟空把棍子往面向的方向伸出去拿著，光點在棍尖。面向上時都畫在身體後面
     const charging = p.chg && p.atk <= 0;
     const hx = x + D[0] * 4 + (D[1] ? (p.dir === 0 ? -8 : 8) : 0), hy = y - (p.dir === 1 ? 13 : 11), // 武器從攻擊影格的手的位置伸出去（面向上時手舉到右上）
@@ -2560,6 +2564,19 @@
         return;
       }
       if (!atk && !(charging && p.hero === 0)) return;
+      if (sw >= 0) { // 棍子從手中間穿過去（劍是劍柄握在手裡），角度跟著刀光的前緣
+        const th = Math.atan2(D[1], D[0]), sg = [1, 1, -1, 1][p.dir], u = Math.min(1, (sw + 0.03) / 0.12), r = Math.min(1, Math.max(0, (sw - 0.18) / 0.08));
+        const a = th + sg * (-100 + 150 * (1 - (1 - u) * (1 - u)) - 50 * (1 - (1 - r) * (1 - r))) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+        const hd = G.spr.heroHand[p.dir][f], gx = x + hd[0], gy = y + hd[1];
+        const i0 = p.hero === 0 ? -5 : -3, col = p.hero === 0 ? i => i < -2 || i > len - 9 ? '#ffd23a' : '#c8302a' : i => i < 2 ? '#ffd23a' : i >= len + i0 - 1 ? '#ffffff' : '#d8e4f0';
+        for (let i = i0; i < len + i0; i++) {
+          const px = Math.round(gx + c * i - 0.5), py = Math.round(gy + s * i - 0.5);
+          ctx.fillStyle = 'rgba(20,10,30,0.5)'; ctx.fillRect(px + 1, py + 2, 1, 1);
+          ctx.fillStyle = col(i); ctx.fillRect(px, py, 2, 2);
+        }
+        const hx0 = Math.round(hd[0] + ax) - 2, hy0 = Math.round(hd[1] + ay) - 2; ctx.drawImage(im2, hx0, hy0, 4, 4, x - ax + hx0, y - ay + hy0, 4, 4); // 把人物圖上的手再蓋一次，看起來是握著武器
+        return;
+      }
       for (let i = 0; i < len; i++) {
         const px = hx + D[0] * i, py = hy + D[1] * i;
         ctx.fillStyle = p.hero === 0 ? (i > len - 4 || i < 3 ? '#ffd23a' : '#c8302a') : (i < 5 ? '#ffd23a' : i === len - 1 ? '#ffffff' : '#d8e4f0');
@@ -2569,7 +2586,7 @@
     // 旋轉斬：月牙繞身一圈（逆時針），角色跟著轉向
     let wA = null, show = st.hold ? 0 : p.dir; // 舉起寶物時面向畫面
     if (p.whirl > 0) { wA = p.whirlA - (1 - p.whirl / p.whirlMax) * Math.PI * 2; const q = ((Math.round(wA / (Math.PI / 2)) % 4) + 4) % 4; show = [3, 0, 2, 1][q]; }
-    const im2 = G.spr.hero[p.hero][show][wA === null ? f : 4];
+    const im2 = G.spr.hero[p.hero][show][wA === null ? f : 4]; // 旋轉斬用攻擊格
     const glow = () => {
       if (!charging || p.chargeK <= 0.15) return;
       const g = GLOW[p.hero][p.chargeK >= 1 ? 1 : 0][Math.floor(st.t * 20) % 2];
