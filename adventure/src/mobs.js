@@ -886,6 +886,15 @@
       if (f) stamp(g, 15, 19, ['.mm.', 'mmmm', '.mm.'], { m: M.ink[0] }); else stamp(g, 15, 19, ['m..m', '.mm.'], { m: M.ink[0] });
       for (const x of [9, 22]) { set(g, x, 19, M.blush[0]); set(g, x + 1, 19, M.blush[0]); }
     }));
+    // 雷雲崽：一朵圓滾滾的小烏雲，皺著眉頭、嘴角往下，底下掛著一小截閃電尾巴；0、1 平常（灰藍色）、2、3 蓄滿電（變黑、眼睛發黃光）
+    S.stormlet = [0, 1, 2, 3].map(i => { const f = i % 2, dk = i >= 2; return sprite(48, 40, { cl: dk ? ['#545c80', 5, 0.34] : ['#b4c0da', 5, 0.3], eye: [dk ? '#fff27a' : '#2a2440', 1], bolt: ['#ffe24a', 2, 0.3], blush: ['#c8a8e0', 1] }, (g, M) => {
+      ell(g, 13, 21 - f, 10, 8.5, 'c'); ell(g, 25, 14 + f, 12.5, 11, 'c'); ell(g, 36, 21 - f, 10, 8.5, 'c'); ell(g, 24, 24, 20, 7, 'c');
+      tone(g, 'c', M.cl, 3, { shine: (x, y) => Math.hypot(x - 19, y - 8) < 4 });
+      for (const s of [-1, 1]) { const x = 24 + s * 6; ell(g, x, 20, 2.2, dk ? 1.4 : 2.4, M.eye[0]); line(g, x - 3, 15 - (s < 0 ? 0 : 1) - (dk ? 0 : 0), x + 2, 16 + (s < 0 ? 1 : 0) - 1, M.ink[0]); if (!dk) set(g, x - 1, 19, M.wht[0]); } // 皺起來的眉毛
+      stamp(g, 21, 25, ['.mmmm.', 'm....m'], { m: M.ink[0] });                                               // 嘴角往下
+      for (const x of [13, 33]) { set(g, x, 24, M.blush[0]); set(g, x + 1, 24, M.blush[0]); }
+      const B = [[24, 30], [21, 34], [25, 34], [22, 39]]; for (let k = 0; k < 3; k++) line(g, B[k][0] + (f ? 1 : 0), B[k][1], B[k + 1][0] + (f ? 1 : 0), B[k + 1][1], 'z', 2); tone(g, 'z', M.bolt, 1); // 閃電尾巴
+    }); });
     // 雷球的電彈：白藍色的發光電球
     S.sparkShot = glow(sprite(28, 28, { halo: ['#a8dcff', 1], ball: ['#7ac0ff', 5, 0.45], spark: ['#fff27a', 1] }, (g, M) => {
       ell(g, 14, 14, 13.4, 13.4, M.halo[0]); ell(g, 14, 14, 9, 9, 'o'); tone(g, 'o', M.ball, 3, { shine: (x, y) => Math.hypot(x - 12, y - 12) < 4.5 });

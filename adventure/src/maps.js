@@ -47,7 +47,7 @@
   const DESERT_FOES = [['sandworm', 16, 7], ['sandworm', 22, 17], ['sandworm', 12, 23], ['scorpion', 19, 13], ['scorpion', 11, 26], ['scorpion', 25, 11],
     ['vulture', 15, 4], ['vulture', 19, 26], ['vulture', 26, 21], ['mirage', 17, 12], ['mirage', 25, 27], ['twister', 18, 16], ['twister', 24, 13]];
   // 鳴雷山的妖怪（一樣在建地圖時把格子清空）
-  const MOUNT_FOES = [['tbird', 10, 8], ['tbird', 30, 19], ['tbird', 25, 4], ['guard', 9, 18], ['guard', 26, 11], ['guard', 13, 5], ['ballspark', 33, 15], ['ballspark', 13, 19], ['ballspark', 4, 14], ['twister', 6, 18], ['twister', 35, 19]];
+  const MOUNT_FOES = [['tbird', 10, 8], ['tbird', 30, 19], ['tbird', 25, 4], ['guard', 9, 18], ['guard', 26, 11], ['guard', 13, 5], ['ballspark', 33, 15], ['ballspark', 13, 19], ['stormlet', 4, 14], ['twister', 6, 18], ['stormlet', 35, 19]];
   // 幽影沼澤的妖怪（一樣在建地圖時把格子清空；遊魂飄在毒沼上也沒關係）
   const SWAMP_FOES = [['frog', 5, 9], ['frog', 16, 8], ['frog', 27, 11], ['frog', 35, 16], ['mud', 6, 20], ['mud', 16, 22], ['mud', 36, 12], ['mud', 33, 27], ['shroom', 3, 5], ['shroom', 25, 9], ['shroom', 16, 4], ['shroom', 37, 17], ['ghost', 30, 17], ['ghost', 12, 20]];
   // 千機城的妖怪（一樣在建地圖時把格子清空）：木人、機關弩、滾輪（第 4 個值是滾的方向：h 左右、v 上下）
@@ -961,14 +961,14 @@
         R(0, 2, 10, 5, { type: 'chest', id: 'c_tower_k1', item: 'key', charge: true }),
         R(0, 2, 17, 10, { type: 'sign', text: ['屋頂破了一個大洞，雷從洞口打下來。', '三根雷樁全部充飽電的話，說不定會發生什麼事。'] }),
         // 石像房：清房後出現寶箱（小鑰匙②）
-        R(2, 2, 6, 6, { type: 'guard' }), R(2, 2, 13, 6, { type: 'guard' }), R(2, 2, 10, 9, { type: 'guard' }),
+        R(2, 2, 6, 6, { type: 'guard' }), R(2, 2, 13, 6, { type: 'guard' }), R(2, 2, 10, 9, { type: 'stormlet' }),
         R(2, 2, 10, 2, { type: 'chest', id: 'c_tower_k2', item: 'key', clear: true }),
         R(2, 2, 2, 9, { type: 'sign', text: ['石像兵是石頭做的，刀棍打不動。', '被雷劈中、或被霹靂彈炸過，身上就會裂開。'] }),
         // 中央大廳
-        R(1, 1, 3, 6, { type: 'tbird' }), R(1, 1, 16, 6, { type: 'tbird' }), R(1, 1, 10, 9, { type: 'ballspark' }),
+        R(1, 1, 3, 6, { type: 'tbird' }), R(1, 1, 16, 6, { type: 'tbird' }), R(1, 1, 10, 9, { type: 'stormlet' }),
         R(1, 1, 3, 9, { type: 'sign', text: ['北邊大門的頂樓住著雷鼓獸。牠一打背上的鼓，雷就跟著打下來。', '要是那些雷，打在牠自己背上的鼓……'] }),
         // 東廂
-        R(2, 1, 3, 3, { type: 'guard' }), R(2, 1, 16, 9, { type: 'guard' }), R(2, 1, 10, 6, { type: 'tbird' }),
+        R(2, 1, 3, 3, { type: 'guard' }), R(2, 1, 16, 9, { type: 'stormlet' }), R(2, 1, 10, 6, { type: 'tbird' }),
         R(2, 1, 2, 9, { type: 'pot' }), R(2, 1, 17, 2, { type: 'pot' }),
         // 靈泉室：塔的半路多一座靈泉
         R(3, 1, 10, 5, { type: 'spring' }), R(3, 1, 2, 2, { type: 'pot' }), R(3, 1, 17, 10, { type: 'pot' }),
@@ -984,13 +984,13 @@
         R(4, 0, 9, 6, { type: 'tbird' }), R(4, 0, 4, 9, { type: 'ballspark' }),
         R(4, 0, 9, 9, { type: 'sign', text: ['兩根雷樁被風吹來的沙子埋住了，雷打不到它們。', '往西的雷門，要兩根雷樁都充飽電才會打開。'] }),
         // 銅門廳
-        R(3, 0, 3, 6, { type: 'guard' }), R(3, 0, 16, 3, { type: 'tbird' }), R(3, 0, 16, 9, { type: 'ballspark' }), R(3, 0, 12, 6, { type: 'tbird' }),
+        R(3, 0, 3, 6, { type: 'guard' }), R(3, 0, 16, 3, { type: 'tbird' }), R(3, 0, 16, 9, { type: 'stormlet' }), R(3, 0, 12, 6, { type: 'tbird' }),
         R(3, 0, 2, 2, { type: 'pot' }), R(3, 0, 17, 10, { type: 'pot' }),
         // 寶物房：清房後出現寶箱（雷令旗）
-        R(2, 0, 9, 3, { type: 'tbird' }), R(2, 0, 3, 6, { type: 'guard' }), R(2, 0, 16, 6, { type: 'ballspark' }), R(2, 0, 9, 9, { type: 'tbird' }),
+        R(2, 0, 9, 3, { type: 'tbird' }), R(2, 0, 3, 6, { type: 'guard' }), R(2, 0, 16, 6, { type: 'stormlet' }), R(2, 0, 9, 9, { type: 'tbird' }),
         R(2, 0, 9, 6, { type: 'chest', id: 'c_tower_flag', item: 'flag', clear: true }),
         // 西廂
-        R(0, 1, 4, 9, { type: 'ballspark' }), R(0, 1, 15, 9, { type: 'tbird' }), R(0, 1, 10, 4, { type: 'guard' }),
+        R(0, 1, 4, 9, { type: 'stormlet' }), R(0, 1, 15, 9, { type: 'tbird' }), R(0, 1, 10, 4, { type: 'guard' }),
         R(0, 1, 2, 2, { type: 'pot' }), R(0, 1, 17, 10, { type: 'pot' }),
         R(0, 1, 12, 3, { type: 'sign', text: ['雷門被鎖住了，旁邊的兩根雷樁沒有電。', '這裡看不到天空……要是能把雷叫下來就好了。'] }),
         // 大鑰匙房：四根雷樁全部充電後出現寶箱（大鑰匙）
