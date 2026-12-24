@@ -2035,7 +2035,12 @@
       case 'ghost': { const im = S.ghost[Math.floor(e.t * 4) % 2]; ctx.globalAlpha = 0.9; put(im, G.iw(im) >> 1, G.ih(im) + 2 - Math.round(Math.sin(e.t * 4) * 2)); ctx.globalAlpha = 1; break; }
       case 'archer': { const im = S.archer[e.face < 0 ? 0 : 1]; put(im, G.iw(im) >> 1, G.ih(im) - 2); break; }
       case 'turret': { const row = st.grid[Math.floor(e.y / G.T)], wet = row && '~='.includes(row[Math.floor(e.x / G.T)]), im = (wet ? S.turretW : S.turret)[e.up ? 0 : 1]; put(im, G.iw(im) >> 1, G.ih(im) - 2); break; }
-      case 'shot': if (e.kind === 'crescent' && e.hero === 1) { // 小龍女的光點：外面一圈青色光暈，後面拖兩顆漸淡的殘影
+      case 'shot': if (e.kind === 'ray') { // 捧鏡仙童射出的光：一道金白色的短光束
+        const n = Math.hypot(e.vx, e.vy) || 1, ux = e.vx / n, uy = e.vy / n; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255,210,90,0.55)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - ux * 14, y - uy * 14); ctx.lineTo(x + ux * 4, y + uy * 4); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,230,0.95)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); break;
+      }
+      if (e.kind === 'crescent' && e.hero === 1) { // 小龍女的光點：外面一圈青色光暈，後面拖兩顆漸淡的殘影
         const im = LIGHT_SHOT[Math.floor(e.t * 14) % 2], tx = e.vx * K * 0.022, ty = e.vy * K * 0.022;
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, 14); g.addColorStop(0, 'rgba(120,230,255,0.55)'); g.addColorStop(1, 'rgba(60,160,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 14, y - 14, 28, 28); ctx.restore();
         ctx.globalAlpha = 0.22; put(im, 11 + Math.round(tx * 2), 11 + Math.round(ty * 2)); ctx.globalAlpha = 0.45; put(im, 11 + Math.round(tx), 11 + Math.round(ty)); ctx.globalAlpha = 1; put(im, 11, 11); break;
@@ -2135,6 +2140,18 @@
         if (e.state === 'wind') { const D = [[0, 1], [0, -1], [-1, 0], [1, 0]][e.face]; ctx.fillStyle = Math.floor(st.t * 12) % 2 ? 'rgba(255,70,50,0.85)' : 'rgba(255,70,50,0.4)'; for (let i = 1; i <= 3; i++) ctx.fillRect(x + D[0] * i * 12 - 2, y - 6 + D[1] * i * 12 - 2, 4, 4); }
         if (e.face === 2) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -8 + j, y - 23); ctx.restore(); } else put(im, 8 + j, 23);
         if (e.state === 'dizzy') stars(x, y - 26, e.t);
+        break;
+      }
+      case 'mirrorboy': { // 捧鏡仙童：依面向換圖（朝左＝側面翻過來）；鏡面一閃是要射光的預兆；擋下攻擊時鏡子一亮
+        const v = e.dir === 0 ? 0 : e.dir === 1 ? 1 : 2, im = S.mirrorboy[v], w = G.iw(im), h = G.ih(im), bob = Math.round(Math.sin(e.t * 3) * 1);
+        ctx.save(); ctx.translate(x, y - bob); if (e.dir === 2) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h + 1); ctx.restore();
+        const D = [[0, 1], [0, -1], [-1, 0], [1, 0]][e.dir], mx = x + D[0] * 11, my = y - 10 - bob + (e.dir === 1 ? -2 : 0);
+        if (e.dir !== 1 && (e.state === 'glint' || e.rf > 0)) {
+          const k = e.state === 'glint' ? Math.min(1, e.st / 0.6) : e.rf / 0.25, r = e.state === 'glint' ? 4 + k * 8 : 9;
+          ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(mx, my, 0, mx, my, r * 1.6); gr.addColorStop(0, `rgba(255,250,210,${0.4 + k * 0.5})`); gr.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = gr; ctx.fillRect(mx - r * 1.6, my - r * 1.6, r * 3.2, r * 3.2);
+          if (e.state === 'glint') { ctx.fillStyle = `rgba(255,255,235,${0.6 + k * 0.4})`; ctx.fillRect(Math.round(mx - r), Math.round(my), Math.round(r * 2), 1); ctx.fillRect(Math.round(mx), Math.round(my - r), 1, Math.round(r * 2)); } // 十字閃光
+          ctx.globalCompositeOperation = 'source-over';
+        }
         break;
       }
       case 'tiangou': { // 天狗：吞了光時是一團黑影（身上閃著星點）；撲咬前壓低身子發抖；長嚎時嘴邊的光被吸進去；吐出來的光是一顆飄在半空的小太陽

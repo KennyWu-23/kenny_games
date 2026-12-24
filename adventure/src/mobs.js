@@ -576,6 +576,35 @@
       ell(g, mx + 1, my, 3.4, 1.8, M.mouth[0]); set(g, mx - 1, my - 1, M.wht[0]); set(g, mx + 3, my - 1, M.wht[0]); set(g, mx + 1, my + 1, M.wht[0]);
     } else { line(g, hx + 5, hy + 5, hx + 10, hy + 5, M.ink[0]); set(g, hx + 11, hy + 2, M.ink[0]); } // 閉著嘴、黑鼻頭
   }));
+  // 捧鏡仙童：梳雙髻（紅頭繩）、圓臉紅臉頰、白衣配桃紅披帛，兩手捧著一面銅鏡。0 正面（鏡子擋在胸前）、1 背面、2 側面（朝右，鏡子側著像一片細長的橢圓）
+  const XT = { robe: ['#f2eee6', 4, 0.2], peach: ['#f08a9a', 3, 0.34], skin: ['#f8dcc4', 3, 0.2], hair: ['#2a2030', 3, 0.3], bronze: ['#c08a3a', 4, 0.4], glass: ['#bfe8e8', 3, 0.3], ribbon: ['#d83a3a', 2, 0.3] };
+  S.mirrorboy = [0, 1, 2].map(v => sprite(40, 52, XT, (g, M) => {
+    // 飄起來的披帛（身後）
+    path(g, [[9, 26], [4, 33], [6, 40], [3, 46]], 2.4, 1.4, 'p'); path(g, [[31, 26], [36, 33], [34, 40], [37, 46]], 2.4, 1.4, 'p');
+    // 衣服（下襬寬）、小鞋
+    spans(g, 23, 45, y => [20 - (6 + (y - 23) * 0.3), 20 + (6 + (y - 23) * 0.3)], 'r'); tone(g, 'r', M.robe, 2, { strand: (x, y) => (x * 2 + y) % 11 === 0 && y > 30 });
+    spans(g, 43, 45, y => [20 - (6 + (y - 23) * 0.3), 20 + (6 + (y - 23) * 0.3)], M.peach[1]);
+    for (const x of v === 2 ? [18, 23] : [16, 24]) ell(g, x, 47, 2.6, 1.6, M.ribbon[1]);
+    spans(g, 28, 29, y => [20 - (6 + (y - 23) * 0.3), 20 + (6 + (y - 23) * 0.3)], M.peach[0]); // 腰帶
+    tone(g, 'p', M.peach, 2);
+    // 頭
+    const hx = v === 2 ? 21 : 20;
+    ell(g, hx, 14, 8, 7.5, 'k'); tone(g, 'k', M.skin, 2, { shine: (x, y) => Math.hypot(x - hx + 3, y - 11) < 2 });
+    if (v === 1) { ell(g, 20, 14, 8.2, 7.8, 'h'); } // 背面：整個後腦勺都是頭髮
+    else if (v === 0) { spans(g, 6, 10, y => [12.5 + (10 - y) * 0.4, 27.5 - (10 - y) * 0.4], 'h'); for (const y of [11, 12, 13]) { set(g, 12, y, 'h'); set(g, 28, y, 'h'); } } // 瀏海
+    else { spans(g, 6, 10, y => [14 + (10 - y) * 0.4, 27 - (10 - y) * 0.6], 'h'); spans(g, 10, 19, y => [13, 17 - (y > 15 ? 1 : 0)], 'h'); }
+    const buns = v === 2 ? [[15, 6]] : [[12, 6], [28, 6]];
+    for (const [bx, by] of buns) ell(g, bx, by, 3.6, 3.6, 'h');
+    tone(g, 'h', M.hair, 2, { shine: (x, y) => buns.some(([bx, by]) => Math.hypot(x - bx + 1, y - by + 1) < 1.2) });
+    for (const [bx, by] of buns) { set(g, bx, by + 3, M.ribbon[0]); set(g, bx + 1, by + 3, M.ribbon[0]); set(g, bx - 1, by + 3, M.ribbon[1]); } // 紅頭繩
+    if (v === 0) { for (const x of [17, 23]) { set(g, x, 15, M.ink[0]); set(g, x, 16, M.ink[0]); } ell(g, 14.5, 18, 1.6, 0.9, M.peach[0]); ell(g, 25.5, 18, 1.6, 0.9, M.peach[0]); set(g, 20, 19, M.ribbon[0]); set(g, 19, 19, M.ribbon[1]); }
+    if (v === 2) { set(g, 25, 15, M.ink[0]); set(g, 25, 16, M.ink[0]); ell(g, 25, 18, 1.4, 0.8, M.peach[0]); set(g, 28, 19, M.ribbon[0]); }
+    // 銅鏡
+    if (v === 0) { ell(g, 20, 32, 8.5, 8.5, 'm'); ell(g, 20, 32, 6.2, 6.2, 'g'); tone(g, 'm', M.bronze, 2, { pat: (x, y) => (x + y) % 4 === 0, patK: 1 }); tone(g, 'g', M.glass, 1, { shine: (x, y) => Math.abs((x - 20) + (y - 32) + 2) < 1.4 && Math.hypot(x - 20, y - 32) < 5 });
+      for (const x of [10.5, 29.5]) ell(g, x, 33, 2, 2, M.skin[1]); }
+    else if (v === 1) { for (const x of [10.5, 29.5]) { ell(g, x, 31, 1.6, 6, M.bronze[1]); } ell(g, 20, 34, 3, 2, M.bronze[2]); } // 背後只看得到鏡框的邊和背面的鈕
+    else { path(g, [[20, 25], [27, 31]], 2.6, 2.4, 'a'); tone(g, 'a', M.robe, 1); ell(g, 27, 31, 1.8, 1.8, M.skin[1]); ell(g, 32, 30, 3.4, 9.5, 'm'); tone(g, 'm', M.bronze, 2); for (let y = 22; y <= 38; y++) { set(g, 34, y, M.glass[0]); set(g, 35, y, M.glass[1]); } } // 鏡面朝右，側邊亮一條
+  }));
   // 吞了光的天狗：整隻變成一團黑影（打不到）
   S.tiangouShade = S.tiangou.map(c => { const o = G.mk(c.width, c.height), x = o.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(22,14,44,0.92)'; x.fillRect(0, 0, o.width, o.height); o.hd = c.hd; return o; });
 

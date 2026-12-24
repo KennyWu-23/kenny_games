@@ -1311,7 +1311,7 @@
         { type: 'sign', x: 25, y: 12, text: ['往東的雲斷了一大截。', '……用跳的跳得過去嗎？'] },
         { type: 'tsoldier', x: 16, y: 12 }, { type: 'tsoldier', x: 24, y: 16 }, { type: 'tsoldier', x: 5, y: 11 }, { type: 'tsoldier', x: 34, y: 12 },
         { type: 'cloudbeast', x: 10, y: 8 }, { type: 'cloudbeast', x: 28, y: 21 }, { type: 'cloudbeast', x: 22, y: 9 },
-        { type: 'tiangou', x: 8, y: 20 }, { type: 'tbird', x: 31, y: 5 },
+        { type: 'tiangou', x: 8, y: 20 }, { type: 'mirrorboy', x: 31, y: 5 },
         { type: 'chest', id: 'c_sky_heart', item: 'heart', x: 4, y: 24 },
         { type: 'chest', id: 'c_sky_gold', item: 'money', amount: 150, x: 34, y: 3 }
       ],
@@ -1395,11 +1395,11 @@
         R(0, 2, 10, 6, { type: 'pot' }),
         R(0, 2, 17, 10, { type: 'sign', text: ['四個角落各有一盞天燈。', '往南的路被一塊石板封住了，全部點亮的話……'] }),
         // 雲海斷橋：跳過缺口，凍住天河走到小島（小鑰匙①）
-        R(0, 3, 4, 3, { type: 'cloudbeast' }), R(0, 3, 15, 3, { type: 'tbird' }), R(0, 3, 3, 9, { type: 'tsoldier' }),
+        R(0, 3, 4, 3, { type: 'cloudbeast' }), R(0, 3, 15, 3, { type: 'mirrorboy' }), R(0, 3, 3, 9, { type: 'tsoldier' }),
         R(0, 3, 15, 9, { type: 'chest', id: 'c_cp_k1', item: 'key' }),
         R(0, 3, 13, 3, { type: 'sign', text: ['地板斷了兩大列，底下就是雲海。', '對面河中的小島上放著一個寶箱，可是天河又深又急，游不過去。'] }),
         // 雷樁房：三根雷樁全部充飽電，往南的石板移開
-        R(2, 2, 6, 7, { type: 'tsoldier' }), R(2, 2, 14, 7, { type: 'tbird' }), R(2, 2, 10, 3, { type: 'tbird' }),
+        R(2, 2, 6, 7, { type: 'tsoldier' }), R(2, 2, 14, 7, { type: 'mirrorboy' }), R(2, 2, 10, 3, { type: 'mirrorboy' }),
         R(2, 2, 2, 10, { type: 'sign', text: ['屋頂破了個大洞，雷一直打下來。', '站在雷樁旁邊，雷就會被雷樁吸過去。'] }),
         // 雲獸巢：清房後往東的柵門打開
         R(2, 3, 7, 6, { type: 'cloudbeast' }), R(2, 3, 13, 6, { type: 'cloudbeast' }), R(2, 3, 10, 4, { type: 'cloudbeast' }), R(2, 3, 4, 9, { type: 'tsoldier' }), R(2, 3, 16, 9, { type: 'tiangou' }),
@@ -1421,10 +1421,10 @@
         // 天河靈泉：半路的第二座靈泉
         R(3, 2, 10, 6, { type: 'spring' }), R(3, 2, 7, 3, { type: 'pot' }), R(3, 2, 12, 3, { type: 'pot' }),
         // 仙鶴庭：選走的房間，清房後出現寶箱（銀子）
-        R(4, 2, 4, 3, { type: 'tiangou' }), R(4, 2, 15, 3, { type: 'tbird' }), R(4, 2, 4, 9, { type: 'tbird' }), R(4, 2, 15, 9, { type: 'cloudbeast' }), R(4, 2, 10, 9, { type: 'tsoldier' }),
+        R(4, 2, 4, 3, { type: 'tiangou' }), R(4, 2, 15, 3, { type: 'mirrorboy' }), R(4, 2, 4, 9, { type: 'mirrorboy' }), R(4, 2, 15, 9, { type: 'cloudbeast' }), R(4, 2, 10, 9, { type: 'tsoldier' }),
         R(4, 2, 16, 6, { type: 'chest', id: 'c_cp_gold', item: 'money', amount: 100, clear: true }),
         // 風雷閣：芭蕉扇吹開沙堆，插雷令旗充雷樁 → 往北的雷門打開
-        R(4, 1, 10, 4, { type: 'tbird' }), R(4, 1, 9, 9, { type: 'cloudbeast' }),
+        R(4, 1, 10, 4, { type: 'mirrorboy' }), R(4, 1, 9, 9, { type: 'cloudbeast' }),
         R(4, 1, 10, 7, { type: 'sign', text: ['往北的雷門，要兩根雷樁都充飽電才會打開。', '這裡沒有打雷，雷樁又被厚厚的沙堆埋住了……'] }),
         // 八卦爐房：火葫蘆融掉冰塊，乾坤圈卡住刀輪閘
         R(4, 0, 15, 4, { type: 'tsoldier' }), R(4, 0, 7, 3, { type: 'cloudbeast' }),
