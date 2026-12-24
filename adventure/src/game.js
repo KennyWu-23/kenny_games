@@ -3090,7 +3090,7 @@
     text(dun() ? '← → 切換迷宮地圖　Z／Esc 返回' : 'Z／Esc 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawDungeonMap() {
-    const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = 30, ox = 160 - cols * cw / 2, oy = 104 - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = rows > 3 ? 24 : 30, ox = 160 - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
     const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
