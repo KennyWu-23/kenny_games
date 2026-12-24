@@ -163,7 +163,7 @@
   // ───────────── 迷宮的房間 ─────────────
   // 迷宮地圖（dungeon: true）由 20x12 格的房間拼成；鏡頭固定在主角所在的房間，走出房門時畫面滑到隔壁房間
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
-  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, carp: 1, stormlet: 1, leech: 1, marionette: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
+  const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, carp: 1, stormlet: 1, leech: 1, marionette: 1, tiangou: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
   // 迷宮難度曲線：地圖的 tier（0 教學、1 前段、2 中段、3 後段）決定小妖怪的傷害（半顆心為單位，最多 1.5 顆心）、多加的血量、出招間隔縮短多少；野外一律照 0 算
   const MOB_DMG = [1, 2, 2, 3], MOB_HP = [0, 0, 1, 1], MOB_CD = [1, 1, 1 / 0.85, 1 / 0.75];
@@ -185,6 +185,7 @@
     if (d.type === 'turret') Object.assign(e, { hp: 3, enemy: true, fixed: true, shots: 0, st: 0 });
     if (d.type === 'kappa') Object.assign(e, { hp: 3, enemy: true, wx: 0, wy: 0, wt: 0, cd: 1, wind: 0, dash: 0 });
     if (d.type === 'crab') Object.assign(e, { hp: 3, enemy: true, face: 1, pause: 0 });
+    if (d.type === 'tiangou') Object.assign(e, { hp: 3, enemy: true, ghost: true, state: 'idle', st: 0, cd: 0, a: 0, spin: Math.random() < 0.5 ? -1 : 1, face: -1, shade: false, orb: null }); // 天狗：把房間的光吞掉，躲在暗處偷咬人；長明燈照到就把光吐出來
     if (d.type === 'marionette') Object.assign(e, { hp: 3, enemy: true, fixed: true, state: 'idle', st: 0, cd: 0, still: 0, mv: 0, lpx: null, lpy: null }); // 提線木偶：像照鏡子一樣跟主角反著走，被打時絲線一拉就躲開
     if (d.type === 'leech') Object.assign(e, { hp: 2, enemy: true, poison: true, under: true, fixed: true, state: 'lurk', st: 0, cd: 1 + Math.random(), hx: e.x, hy: e.y, air: 0, lt: 0, face: -1 }); // 水蛭精：躲在毒沼裡，彈出來黏在主角身上吸法力
     if (d.type === 'stormlet') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'drift', st: 0, charge: 0, wx: 0, wy: 0, wt: 0 }); // 雷雲崽：飄到主角頭頂跟著走，越來越黑，最後劈一道雷
@@ -254,7 +255,7 @@
 
   function loadMap(name, tx, ty, dir) {
     const d = G.maps[name];
-    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0;
+    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0; st.eclipse = 0;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
@@ -673,6 +674,12 @@
     }
     return false;
   }
+  // 天狗被長明燈照到：把吞下去的光吐出來（一顆小太陽飄在半空，房間亮回來），頭昏一下就逃開；這時打得到。過一陣子會跑回去把光吞回去
+  function tgSpit(e) {
+    e.shade = false; e.state = 'spit'; e.st = 0; e.dazed = true; e.orb = { x: e.x + e.face * 10, y: e.y + 2, t: 0 };
+    fx_(e.orb.x, e.orb.y - 16, 'flare'); sfx(1200, 0.4, 'triangle', 0.04, -500);
+    if (!st.flags.tghint3) { st.flags.tghint3 = true; toast('天狗把光吐出來了！趁現在打牠！', 2.6); }
+  }
   function marSlump(e) { // 絲線被乾坤圈打斷：癱在地上（碰到不會受傷、打得到），過一陣子絲線又垂下來把它拉起來
     e.state = 'slump'; e.st = 0; e.dazed = true; fx_(e.x, e.y - 24, 'spark'); sfx(320, 0.3, 'sawtooth', 0.03, -220);
     if (!st.flags.mrhint3) { st.flags.mrhint3 = true; toast('絲線斷了！提線木偶癱在地上，快打！', 2.4); }
@@ -685,6 +692,11 @@
     if (e.type === 'stormlet' && src === 'thunder') return; // 雷雲崽不怕雷（自己劈的雷打不到自己）
     if (e.flash > 0 || e.under || e.dying || e.mist) return; // mist：雲獸化成雲霧的時候打不到
     if (e.fake) { mirageVanish(e); return; } // 蜃影的分身（還有幻天魔君的分身）：一打就散掉
+    if (e.type === 'tiangou' && e.shade) { // 吞了光的天狗是一團黑影：刀棍穿過去
+      if (!e.tink || st.t - e.tink > 0.3) { e.tink = st.t; fx_(e.x, e.y - 10, 'smoke', 0.35); sfx(160, 0.12, 'sine', 0.03, -60); }
+      if (!st.flags.tghint2) { st.flags.tghint2 = true; toast(st.p.items.includes('lamp') ? '天狗躲在黑暗裡，打不到……用長明燈照牠！' : '天狗躲在黑暗裡，打不到……', 2.8); }
+      return;
+    }
     if (e.type === 'marionette' && e.state !== 'slump' && e.state !== 'rise') { // 提線木偶：乾坤圈打斷絲線就癱下來；其他攻擊都會被絲線一拉躲開，除非背後是牆（或被凍住）
       if (src === 'ring') { marSlump(e); return; }
       if (e.state === 'yank' || (!(e.ice > 0) && marDodge(e, fromX == null ? st.p.x : fromX, fromY == null ? st.p.y : fromY))) return;
@@ -1069,7 +1081,8 @@
       if (c === 'U' && d < 60) lightBrazier(tx, ty);
     }
     for (const e of st.ents) if (e.enemy && !e.dead && SPIRIT[e.type] && Math.hypot(e.x - p.x, e.y - p.y) < 100) damage(e, 2, p.x, p.y, 'flare');
-    for (const e of st.ents) if (e.boss && e.kind === 'demon' && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 140) demonGuard(e, 'flare'); // 幻天魔君的暗之結界：長明燈的強光照得散
+    for (const e of st.ents) if (e.boss && e.kind === 'demon' && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 140) demonGuard(e, 'flare');
+    for (const e of st.ents) if (e.type === 'tiangou' && !e.dead && e.shade && Math.hypot(e.x - p.x, e.y - p.y) < 140) tgSpit(e); // 長明燈照到吞了光的天狗 // 幻天魔君的暗之結界：長明燈的強光照得散
     if (n) { [659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => sfx(f, 0.12, 'triangle', 0.045), 250 + i * 100)); toast('強光驅散了陰氣！', 2.2); }
   }
   // ── 點亮燭台（U → V）：記在 flags（魔王房的燭台不記，每次進來都重新開始）；燭台組全部點亮時觸發機關；房間裡的燭台全部點亮時燭台寶箱出現 ──
@@ -2407,6 +2420,7 @@
     const p = st.p, hs = HERO[p.hero];
     if (pressed.esc) { st.pause = { sel: 0 }; sfx(440, 0.05); return; }
     p.inv = Math.max(0, p.inv - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
+    st.eclipse = Math.max(0, Math.min(1, (st.eclipse || 0) + dt * (st.ents.some(e => e.type === 'tiangou' && e.shade && !e.dead) ? 1.6 : -1.2))); // 天狗吞了光：房間慢慢暗下來；光吐出來或天狗被打倒就慢慢亮回去
     if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
     if (st.shardT > 0 && !st.dialog) { st.shardT -= dt; if (st.shardT <= 0) shardMsg(); }
@@ -2716,6 +2730,24 @@
         } else if (e.type === 'crab') { // 螃蟹：只會橫著走，追著主角的左右位置跑，偶爾停一下
           if (e.pause > 0) e.pause -= dt;
           else if (Math.abs(dx) > 4) { e.face = Math.sign(dx); if (!move(e, e.face * 58 * dt, 0)) e.pause = 0.6; if (Math.random() < dt * 0.6) e.pause = 0.5; }
+        } else if (e.type === 'tiangou') { // 天狗：發現主角就仰頭長嚎把光吞掉（房間變暗，只剩主角身邊一小圈）；變成黑影在暗處繞圈，眼睛發紅、壓低身子（預兆）就撲過來咬一口再退回暗處
+          e.st += dt; e.cd -= dt; if (e.orb) e.orb.t += dt;
+          const sp = (s, tx, ty) => { const ex = tx - e.x, ey = ty - e.y, d = Math.hypot(ex, ey); if (d > 1) { const k = Math.min(d, s * dt) / d; moveB(e, ex * k, ey * k); if (Math.abs(ex) > 2) e.face = ex < 0 ? -1 : 1; } return d; };
+          if (e.state === 'idle') { if (dist < 120) { e.state = 'howl'; e.st = 0; e.face = dx < 0 ? -1 : 1; sfx(300, 0.9, 'sine', 0.04, 420); } }
+          else if (e.state === 'howl') { e.face = dx < 0 ? -1 : 1; if (e.st >= 0.9) { e.shade = true; e.orb = null; e.state = 'prowl'; e.st = 0; e.cd = 1.4 + Math.random(); e.a = Math.atan2(-dy, -dx); fx_(e.x, e.y - 14, 'smoke', 0.5); if (!st.flags.tghint) { st.flags.tghint = true; toast('天狗把光吞掉了！小心暗處！', 2.4); } } }
+          else if (e.state === 'prowl') { // 在主角光圈外繞圈
+            e.a += e.spin * 0.9 * dt; if (Math.random() < dt * 0.3) e.spin = -e.spin;
+            sp(90, p.x + Math.cos(e.a) * 74, p.y + Math.sin(e.a) * 50);
+            if (e.cd <= 0 && dist < 130) { e.state = 'crouch'; e.st = 0; sfx(110, 0.5, 'sawtooth', 0.03, -30); }
+          } else if (e.state === 'crouch') { e.face = dx < 0 ? -1 : 1; if (e.st >= 0.55) { e.state = 'lunge'; e.st = 0; e.lx = dx / (dist || 1); e.ly = dy / (dist || 1); e.hit = false; sfx(600, 0.1, 'square', 0.03, -400); } }
+          else if (e.state === 'lunge') {
+            moveB(e, e.lx * 210 * dt, e.ly * 210 * dt);
+            if (!e.hit && !p.dash && Math.hypot(p.x - e.x, p.y - e.y) < 12) { e.hit = true; hurt(mobHurt(1), e.x, e.y); }
+            if (e.st >= 0.34) { e.state = 'retreat'; e.st = 0; }
+          } else if (e.state === 'retreat') { if (dist > 1) moveB(e, -dx / dist * 120 * dt, -dy / dist * 120 * dt); if (dist > 72 || e.st > 0.8) { e.state = 'prowl'; e.st = 0; e.cd = 1.8 + Math.random() * 1.2; e.a = Math.atan2(-dy, -dx); } }
+          else if (e.state === 'spit') { if (e.st >= 0.8) { e.state = 'flee'; e.st = 0; e.dazed = false; } }
+          else if (e.state === 'flee') { if (dist > 1 && dist < 140) moveB(e, -dx / dist * 62 * dt, -dy / dist * 62 * dt); e.face = dx < 0 ? -1 : 1; if (e.st >= 5) { e.state = 'regulp'; e.st = 0; if (!st.flags.tghint4) { st.flags.tghint4 = true; toast('天狗要去把光吞回去了！', 2.2); } } }
+          else if (e.state === 'regulp') { if (sp(100, e.orb.x, e.orb.y) < 6) { e.state = 'howl'; e.st = 0.3; fx_(e.orb.x, e.orb.y - 16, 'smoke', 0.5); } }
         } else if (e.type === 'marionette') { // 提線木偶：主角一動它就跟著反著走（往它那邊走它就退、往旁邊走它就往另一邊）；主角站著不動，它才自己一跳一跳走過來踢人
           e.st += dt; e.cd -= dt; e.mv = Math.max(0, e.mv - dt);
           let pdx = e.lpx == null ? 0 : p.x - e.lpx, pdy = e.lpy == null ? 0 : p.y - e.lpy; e.lpx = p.x; e.lpy = p.y;
@@ -2969,7 +3001,7 @@
           else if (dist < 150 && e.shots < 3 && cyc > 0.9 + e.shots * 0.45) { e.shots++; const s = 85 / (dist || 1); add.push({ type: 'shot', kind: 'fire', x: e.x, y: e.y - 8, vx: dx * s, vy: (dy - 7 + 8) * s, life: 3, t: 0 }); sfx(260, 0.1, 'sawtooth', 0.03, 200); }
         }
       }
-      if ((e.type === 'turret' && !e.up) || (e.type === 'guard' && e.state === 'statue') || e.type === 'carp' || e.type === 'stormlet' || e.type === 'leech' || e.under || e.corpse || e.dazed || e.fake || e.mist || p.cloak > 0 || p.dash) continue; // 躲在地下、倒在地上、頭昏、分身、主角穿著隱身衣：碰到不會受傷
+      if ((e.type === 'turret' && !e.up) || (e.type === 'guard' && e.state === 'statue') || e.type === 'carp' || e.type === 'stormlet' || e.type === 'leech' || (e.type === 'tiangou' && e.shade) || e.under || e.corpse || e.dazed || e.fake || e.mist || p.cloak > 0 || p.dash) continue; // 躲在地下、倒在地上、頭昏、分身、主角穿著隱身衣：碰到不會受傷
       if (!e.dead && guardBody(e)) continue;
       if (!e.dead && Math.abs(e.x - p.x) < 10 && Math.abs(e.y - p.y) < 10) hurt(mobHurt(1), e.x, e.y);
     }
@@ -3056,9 +3088,9 @@
     ['tbird', '雷雀', '鳴雷山等', '繞圈飛，帶著電俯衝下來。'], ['guard', '石像兵', '鳴雷山', '石殼打不動，被雷劈或炸一下才裂開。'], ['ballspark', '雷球', '鳴雷山', '彈來彈去，不時往四周放出電花。'], ['stormlet', '雷雲崽', '鳴雷山等', '飄到你頭頂跟著走，越來越黑就劈一道雷；甩開它、站到雷樁旁，或用芭蕉扇吹散。'],
     ['frog', '毒蛙', '幽影沼澤', '一跳一跳，鼓起肚子就吐毒液。怕淨水。'], ['mud', '泥怪', '幽影沼澤', '被打散會分成兩團小泥怪。怕淨水。'], ['shroom', '毒菇', '幽影沼澤', '菌傘一鼓起來就噴出一圈毒孢子。'], ['leech', '水蛭精', '幽影沼澤等', '躲在毒沼裡，彈出來黏在你身上吸法力、讓你走得慢；旋轉斬或淨瓶甩得掉，沒黏到時攤在岸上最好打。'],
     ['puppet', '木人', '千機城', '直直地走，對齊你就上緊發條衝過來。'], ['xbow', '機關弩', '千機城', '一直轉向，對準你就射出弩箭。'], ['roller', '滾輪', '千機城', '沿著一條線來回滾。'], ['marionette', '提線木偶', '千機城等', '跟你反著走：你靠近它就退。被打時絲線一拉就躲開，逼到牆邊才打得到；乾坤圈打斷絲線就癱在地上。'],
-    ['tsoldier', '天兵', '雲海天路', '金盾擋得住正面，要繞到側面或背後打。'], ['cloudbeast', '雲獸', '雲海天路', '化成雲霧時打不到，芭蕉扇一搧就散。']
+    ['tsoldier', '天兵', '雲海天路', '金盾擋得住正面，要繞到側面或背後打。'], ['cloudbeast', '雲獸', '雲海天路', '化成雲霧時打不到，芭蕉扇一搧就散。'], ['tiangou', '天狗', '雲海天路等', '一發現你就把光吞掉，躲在暗處撲過來咬人；暗處的牠打不到。用長明燈照牠，牠就把光吐出來逃開，這時打得到。']
   ];
-  const ICON_POSE = { mole: { under: false }, carp: { state: 'flop', under: false }, leech: { state: 'crawl', under: false }, marionette: { state: 'idle' }, stormlet: { state: 'drift' }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
+  const ICON_POSE = { mole: { under: false }, carp: { state: 'flop', under: false }, leech: { state: 'crawl', under: false }, marionette: { state: 'idle' }, tiangou: { state: 'idle' }, stormlet: { state: 'drift' }, sandworm: { state: 'bite', st: 0.1, under: false }, turret: { up: true, st: 0.5 }, ghosthand: { state: 'grab', st: 0.2, under: false }, mud: { state: 'walk', up: 1 }, mistghost: { state: 'tired', mist: false, vis: 1 } }; // 平常躲著看不到的，圖鑑裡畫牠現身的樣子
   const iconCache = {};
   function enemyIcon(type) {
     if (iconCache[type]) return iconCache[type];

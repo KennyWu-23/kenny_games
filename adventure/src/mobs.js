@@ -547,6 +547,37 @@
   });
 
   // ═════ 雲海天路 ═════
+  // 天狗：「天狗吞日」的天上黑狗。靛黑色的毛、背上幾點星光、額頭一彎金色月牙、尾巴捲成一朵雲；朝右畫
+  // 0、1 跑、2 撲咬（身子拉長、張大嘴）、3 仰頭長嚎（坐著）
+  S.tiangou = [0, 1, 2, 3].map(f => sprite(60, 40, { fur: ['#2c2858', 5, 0.42], belly: ['#6a6a9a', 2, 0.26], gold: ['#f0c848', 3, 0.34], mouth: ['#c83a4a', 2, 0.3] }, (g, M) => {
+    const sit = f === 3, lng = f === 2;
+    const hx = sit ? 46 : lng ? 51 : 48, hy = sit ? 9 : lng ? 17 : 15; // 頭的位置
+    const legs = f === 0 ? [[[40, 27], [47, 36]], [[36, 28], [33, 37]], [[18, 27], [11, 35]], [[23, 28], [25, 37]]]
+      : f === 1 ? [[[40, 27], [38, 37]], [[37, 28], [42, 37]], [[19, 28], [23, 37]], [[22, 28], [17, 37]]]
+      : f === 2 ? [[[42, 26], [54, 31]], [[39, 27], [50, 34]], [[17, 26], [6, 31]], [[20, 27], [9, 34]]]
+      : [[[39, 27], [40, 37]], [[36, 28], [36, 37]], [[20, 30], [26, 37]], [[24, 31], [30, 37]]];
+    for (const L of legs) path(g, L, 3.2, 2.2, 'b');
+    for (const L of legs) { const [fx, fy] = L[1]; ell(g, fx + 1, fy, 2.4, 1.4, 'b'); }
+    if (sit) { ell(g, 27, 29, 10, 7, 'b'); ell(g, 38, 23, 7, 8.5, 'b'); } // 坐著：屁股低、胸口挺起
+    else { ell(g, 28, 24, lng ? 17 : 14, 6.5, 'b'); ell(g, 41, 23, 7, 7.5, 'b'); }
+    ell(g, hx, hy, 7, 6.5, 'b'); // 頭
+    if (sit) path(g, [[hx + 3, hy - 2], [hx + 8, hy - 7]], 4.6, 3.2, 'b'); else ell(g, hx + 7, hy + 3, 5, 3.2, 'b'); // 嘴筒
+    path(g, [[hx - 3, hy - 4], [hx - 4, hy - 12]], 4.4, 0.8, 'b'); // 尖耳朵
+    const tx = sit ? 17 : lng ? 11 : 14, ty = sit ? 27 : 21; // 雲朵尾巴
+    path(g, [[tx, ty], [tx - 6, ty - 6], [tx - 7, ty - 12], [tx - 3, ty - 15]], 4.4, 3, 'b');
+    for (const [ox, oy, r] of [[-7, -9, 3.2], [-4, -15, 3], [-1, -13, 2.4]]) ell(g, tx + ox, ty + oy, r, r, 'b');
+    tone(g, 'b', M.fur, 3, { shine: (x, y) => y < (sit ? 22 : 20) && x > 22 && x < 44, strand: (x, y) => (x * 2 + y) % 9 === 0 });
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 60; x++) if (M.fur.includes(get(g, x, y)) && get(g, x, y + 2) === '.' && get(g, x, y + 1) !== '.' && y > 20 && x > 20 && x < 46) set(g, x, y, M.belly[1]); // 肚子
+    for (const [sx, sy] of sit ? [[27, 23], [31, 25], [24, 27]] : [[24, 19], [30, 18], [35, 20], [20, 21]]) { set(g, sx, sy, M.gold[0]); set(g, sx + 1, sy, M.gold[2]); } // 背上的星光
+    for (const [ox, oy] of [[0, -4], [1, -5], [2, -5], [3, -4]]) set(g, hx + ox - 1, hy + oy, M.gold[1]); // 額頭的金月牙
+    ell(g, hx + 2, hy - 1, 1.6, 1.4, M.gold[0]); set(g, hx + 2, hy - 1, M.ink[0]); set(g, hx + 3, hy - 1, M.ink[0]); // 眼睛
+    if (f >= 2) { // 張大嘴：紅色嘴裡、白牙
+      const mx = sit ? hx + 6 : hx + 7, my = sit ? hy - 4 : hy + 4;
+      ell(g, mx + 1, my, 3.4, 1.8, M.mouth[0]); set(g, mx - 1, my - 1, M.wht[0]); set(g, mx + 3, my - 1, M.wht[0]); set(g, mx + 1, my + 1, M.wht[0]);
+    } else { line(g, hx + 5, hy + 5, hx + 10, hy + 5, M.ink[0]); set(g, hx + 11, hy + 2, M.ink[0]); } // 閉著嘴、黑鼻頭
+  }));
+  // 吞了光的天狗：整隻變成一團黑影（打不到）
+  S.tiangouShade = S.tiangou.map(c => { const o = G.mk(c.width, c.height), x = o.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(22,14,44,0.92)'; x.fillRect(0, 0, o.width, o.height); o.hd = c.hd; return o; });
 
   // 天兵：金盔紅纓、紅領巾、藍色鱗甲、金腰帶，前面舉著一面紅寶石金盾；後手握著槍桿（槍是 world.js 畫的，
   // 在圖後面、高度在第 28 列附近，後手剛好蓋在槍桿上像握著）；畫面向右，向左的用翻的；

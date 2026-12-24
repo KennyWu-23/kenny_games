@@ -1311,7 +1311,7 @@
         { type: 'sign', x: 25, y: 12, text: ['往東的雲斷了一大截。', '……用跳的跳得過去嗎？'] },
         { type: 'tsoldier', x: 16, y: 12 }, { type: 'tsoldier', x: 24, y: 16 }, { type: 'tsoldier', x: 5, y: 11 }, { type: 'tsoldier', x: 34, y: 12 },
         { type: 'cloudbeast', x: 10, y: 8 }, { type: 'cloudbeast', x: 28, y: 21 }, { type: 'cloudbeast', x: 22, y: 9 },
-        { type: 'tbird', x: 8, y: 20 }, { type: 'tbird', x: 31, y: 5 },
+        { type: 'tiangou', x: 8, y: 20 }, { type: 'tbird', x: 31, y: 5 },
         { type: 'chest', id: 'c_sky_heart', item: 'heart', x: 4, y: 24 },
         { type: 'chest', id: 'c_sky_gold', item: 'money', amount: 150, x: 34, y: 3 }
       ],
@@ -1402,7 +1402,7 @@
         R(2, 2, 6, 7, { type: 'tsoldier' }), R(2, 2, 14, 7, { type: 'tbird' }), R(2, 2, 10, 3, { type: 'tbird' }),
         R(2, 2, 2, 10, { type: 'sign', text: ['屋頂破了個大洞，雷一直打下來。', '站在雷樁旁邊，雷就會被雷樁吸過去。'] }),
         // 雲獸巢：清房後往東的柵門打開
-        R(2, 3, 7, 6, { type: 'cloudbeast' }), R(2, 3, 13, 6, { type: 'cloudbeast' }), R(2, 3, 10, 4, { type: 'cloudbeast' }), R(2, 3, 4, 9, { type: 'tsoldier' }), R(2, 3, 16, 9, { type: 'tbird' }),
+        R(2, 3, 7, 6, { type: 'cloudbeast' }), R(2, 3, 13, 6, { type: 'cloudbeast' }), R(2, 3, 10, 4, { type: 'cloudbeast' }), R(2, 3, 4, 9, { type: 'tsoldier' }), R(2, 3, 16, 9, { type: 'tiangou' }),
         R(2, 3, 2, 3, { type: 'sign', text: ['往東的柵門，要等妖怪都打倒了才會打開。'] }),
         // 鏡台：照妖鏡照破假石頭，伸縮棍隔著缺口打開關 → 石閘門打開（小鑰匙②）
         R(3, 3, 16, 10, { type: 'chest', id: 'c_cp_k2', item: 'key' }),
@@ -1416,12 +1416,12 @@
         // 西廂
         R(0, 1, 10, 6, { type: 'tsoldier' }), R(0, 1, 3, 9, { type: 'cloudbeast' }), R(0, 1, 3, 3, { type: 'pot' }), R(0, 1, 16, 3, { type: 'pot' }),
         // 天兵演武場：清房後往東的柵門打開
-        R(3, 1, 8, 5, { type: 'tsoldier' }), R(3, 1, 12, 5, { type: 'tsoldier' }), R(3, 1, 10, 8, { type: 'tsoldier' }), R(3, 1, 16, 3, { type: 'tbird' }), R(3, 1, 3, 9, { type: 'cloudbeast' }),
+        R(3, 1, 8, 5, { type: 'tsoldier' }), R(3, 1, 12, 5, { type: 'tsoldier' }), R(3, 1, 10, 8, { type: 'tsoldier' }), R(3, 1, 16, 3, { type: 'tiangou' }), R(3, 1, 3, 9, { type: 'cloudbeast' }),
         R(3, 1, 2, 3, { type: 'sign', text: ['天兵們在這裡操練。', '往東的柵門，要等天兵都打倒了才會打開；往南是一座靈泉。'] }),
         // 天河靈泉：半路的第二座靈泉
         R(3, 2, 10, 6, { type: 'spring' }), R(3, 2, 7, 3, { type: 'pot' }), R(3, 2, 12, 3, { type: 'pot' }),
         // 仙鶴庭：選走的房間，清房後出現寶箱（銀子）
-        R(4, 2, 4, 3, { type: 'tbird' }), R(4, 2, 15, 3, { type: 'tbird' }), R(4, 2, 4, 9, { type: 'tbird' }), R(4, 2, 15, 9, { type: 'cloudbeast' }), R(4, 2, 10, 9, { type: 'tsoldier' }),
+        R(4, 2, 4, 3, { type: 'tiangou' }), R(4, 2, 15, 3, { type: 'tbird' }), R(4, 2, 4, 9, { type: 'tbird' }), R(4, 2, 15, 9, { type: 'cloudbeast' }), R(4, 2, 10, 9, { type: 'tsoldier' }),
         R(4, 2, 16, 6, { type: 'chest', id: 'c_cp_gold', item: 'money', amount: 100, clear: true }),
         // 風雷閣：芭蕉扇吹開沙堆，插雷令旗充雷樁 → 往北的雷門打開
         R(4, 1, 10, 4, { type: 'tbird' }), R(4, 1, 9, 9, { type: 'cloudbeast' }),
@@ -1430,9 +1430,9 @@
         R(4, 0, 15, 4, { type: 'tsoldier' }), R(4, 0, 7, 3, { type: 'cloudbeast' }),
         R(4, 0, 16, 10, { type: 'sign', text: ['往北的走道被一大塊冰堵住了。', '冰的那一頭，還有一整排刀輪閘在轉。'] }),
         // 雷雲殿：清房後往西的柵門打開
-        R(3, 0, 8, 5, { type: 'tsoldier' }), R(3, 0, 12, 7, { type: 'tsoldier' }), R(3, 0, 10, 3, { type: 'tbird' }), R(3, 0, 16, 9, { type: 'cloudbeast' }),
+        R(3, 0, 8, 5, { type: 'tsoldier' }), R(3, 0, 12, 7, { type: 'tsoldier' }), R(3, 0, 10, 3, { type: 'tiangou' }), R(3, 0, 16, 9, { type: 'cloudbeast' }),
         // 大鑰匙房：清房後出現寶箱（大鑰匙）
-        R(2, 0, 7, 5, { type: 'tsoldier' }), R(2, 0, 12, 8, { type: 'tsoldier' }), R(2, 0, 10, 3, { type: 'cloudbeast' }), R(2, 0, 16, 9, { type: 'tbird' }),
+        R(2, 0, 7, 5, { type: 'tsoldier' }), R(2, 0, 12, 8, { type: 'tsoldier' }), R(2, 0, 10, 3, { type: 'cloudbeast' }), R(2, 0, 16, 9, { type: 'tiangou' }),
         R(2, 0, 10, 6, { type: 'chest', id: 'c_cp_bk', item: 'bigkey', clear: true }),
         // 蟠桃房：兩池毒水全部淨化乾淨，沙堆圍住的寶箱出現（蟠桃）
         R(0, 0, 4, 4, { type: 'tsoldier' }), R(0, 0, 15, 4, { type: 'cloudbeast' }), R(0, 0, 10, 8, { type: 'cloudbeast' }),

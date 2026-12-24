@@ -1719,7 +1719,8 @@
       }
     }
     if (G.maps[st.map].fog) fog(st, G.maps[st.map].fog, camX, camY); // 幽影沼澤的濃霧
-    if (G.maps[st.map].dark) darkness(st, G.maps[st.map].dark, at, camX, camY, x0, y0, x1, y1, lavaMap);
+    const dk = G.maps[st.map].dark || 0, ecl = (st.eclipse || 0) * 0.94; // ecl：天狗把光吞掉時的黑暗
+    if (dk || ecl > 0.01) darkness(st, Math.max(dk, ecl), at, camX, camY, x0, y0, x1, y1, lavaMap);
     return buf;
   }
 
@@ -1733,7 +1734,7 @@
     dctx.fillStyle = `rgba(5,4,14,${alpha * (1 - fl * 0.8)})`; dctx.fillRect(0, 0, VW, VH);
     dctx.globalCompositeOperation = 'destination-out';
     const light = (x, y, r, k) => { r *= K; if (r <= 1 || k <= 0) return; const g = dctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(0.5, `rgba(0,0,0,${k * 0.8})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(x - r, y - r, r * 2, r * 2); };
-    if (p) light(Math.round(p.x * K) - camX, Math.round((p.y - 8) * K) - camY, (lamp ? 80 : 48) * (out ? 1.3 : 1) + Math.sin(st.t * 5) * 1.5, 1);
+    if (p) light(Math.round(p.x * K) - camX, Math.round((p.y - 8) * K) - camY, (st.eclipse > 0 && !G.maps[st.map].dark ? 46 : (lamp ? 80 : 48) * (out ? 1.3 : 1)) + Math.sin(st.t * 5) * 1.5, 1); // 天狗吞了光：連長明燈也只照得到身邊一小圈
     for (let ty = y0 - 4; ty <= y1 + 4; ty++) for (let tx = x0 - 4; tx <= x1 + 4; tx++) {
       const c = at(tx, ty), X = tx * AT + 12 - camX, Y = ty * AT + 4 - camY;
       if (c === 'V') light(X, Y, 74 + Math.sin(st.t * 8 + tx) * 2, 1);
@@ -1759,6 +1760,7 @@
         const blink = Math.floor(st.t * 2.3) % 7 === 0 ? 0.2 : 1;
         for (const ox of [-4, 3]) { ctx.fillStyle = `rgba(255,50,30,${0.9 * blink})`; ctx.fillRect(X + ox, Y - 48, 3, 2); ctx.fillStyle = `rgba(255,60,40,${0.25 * blink})`; ctx.fillRect(X + ox - 2, Y - 50, 7, 6); }
       }
+      if (e.type === 'tiangou' && e.shade) { const red = e.state === 'crouch' || e.state === 'lunge', ex = X + e.face * 10, ey = Y - 13 - (e.state === 'crouch' ? -3 : 0); ctx.fillStyle = red ? 'rgba(255,60,40,0.95)' : 'rgba(255,220,90,0.8)'; ctx.fillRect(ex - 1, ey - 1, 3, 2); ctx.fillStyle = red ? 'rgba(255,60,40,0.3)' : 'rgba(255,220,90,0.22)'; ctx.fillRect(ex - 3, ey - 3, 7, 6); } // 暗處的天狗：只看得到一隻發光的眼睛（要撲過來時變紅）
       if (e.type === 'lanternghost') { ctx.fillStyle = 'rgba(120,255,200,0.5)'; ctx.fillRect(X - 1, Y - 22 - Math.round(Math.sin(e.t * 3) * 3), 3, 3); }
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -2133,6 +2135,21 @@
         if (e.state === 'wind') { const D = [[0, 1], [0, -1], [-1, 0], [1, 0]][e.face]; ctx.fillStyle = Math.floor(st.t * 12) % 2 ? 'rgba(255,70,50,0.85)' : 'rgba(255,70,50,0.4)'; for (let i = 1; i <= 3; i++) ctx.fillRect(x + D[0] * i * 12 - 2, y - 6 + D[1] * i * 12 - 2, 4, 4); }
         if (e.face === 2) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -8 + j, y - 23); ctx.restore(); } else put(im, 8 + j, 23);
         if (e.state === 'dizzy') stars(x, y - 26, e.t);
+        break;
+      }
+      case 'tiangou': { // 天狗：吞了光時是一團黑影（身上閃著星點）；撲咬前壓低身子發抖；長嚎時嘴邊的光被吸進去；吐出來的光是一顆飄在半空的小太陽
+        if (e.orb) { // 吐出來的小太陽
+          const ox = Math.round(e.orb.x * K) - (Math.round(e.x * K) - x), oy = Math.round(e.orb.y * K) - (Math.round(e.y * K) - y) - Math.min(24, e.orb.t * 60) - Math.sin(e.orb.t * 3) * 2;
+          ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(ox, oy, 0, ox, oy, 22); gr.addColorStop(0, 'rgba(255,230,140,0.75)'); gr.addColorStop(1, 'rgba(255,180,60,0)'); ctx.fillStyle = gr; ctx.fillRect(ox - 22, oy - 22, 44, 44); ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#ffe070'; ctx.beginPath(); ctx.arc(ox, oy, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(ox - 1.5, oy - 1.5, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,220,110,0.8)'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + e.orb.t * 1.5; ctx.moveTo(ox + Math.cos(a) * 7, oy + Math.sin(a) * 7); ctx.lineTo(ox + Math.cos(a) * 10, oy + Math.sin(a) * 10); } ctx.stroke();
+        }
+        const run = ['prowl', 'retreat', 'flee', 'regulp'].includes(e.state), f = e.state === 'howl' ? 3 : e.state === 'lunge' || e.state === 'crouch' ? 2 : run ? Math.floor(e.t * 9) % 2 : 0;
+        const im = (e.shade ? S.tiangouShade : S.tiangou)[f], w = G.iw(im), h = G.ih(im), j = e.state === 'crouch' ? Math.round(Math.sin(e.t * 50)) : 0;
+        ctx.save(); ctx.translate(x + j, y + (e.state === 'crouch' ? 2 : 0)); if (e.face < 0) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h + 1); ctx.restore();
+        if (e.shade) { ctx.fillStyle = 'rgba(200,200,255,0.8)'; for (let i = 0; i < 4; i++) { const k = (e.t * 0.7 + i * 0.27) % 1; if (k < 0.5) ctx.fillRect(Math.round(x + Math.sin(i * 7.3) * 10), Math.round(y - 6 - (i * 13 % 11)), 1, 1); } } // 黑影上閃爍的星點
+        if (e.state === 'howl' && !e.shade) { ctx.globalCompositeOperation = 'lighter'; const k = Math.min(1, e.st / 0.9), mx = x + e.face * 14, my = y - 20; for (let i = 0; i < 6; i++) { const a = i * 1.05 + e.t * 3, r = 18 * (1 - k) + 2; ctx.fillStyle = `rgba(255,220,120,${0.7 * (1 - k * 0.5)})`; ctx.fillRect(Math.round(mx + Math.cos(a) * r), Math.round(my + Math.sin(a) * r * 0.7), 2, 2); } ctx.globalCompositeOperation = 'source-over'; } // 四周的光被吸進嘴裡
+        if (e.state === 'spit') stars(x, y - 22, e.t);
         break;
       }
       case 'marionette': { // 提線木偶：頭頂飄著十字提線板，三條絲線拉著頭和兩手；被拉開時往上一提；絲線斷了癱成一堆、線頭在空中晃
