@@ -56,7 +56,7 @@
   // 圖示（像素圖，放大時保持銳利）
   // 圖示和世界裡的像素圖同一套（解析度是邏輯座標的 1.5 倍），所以畫的時候縮成 1/1.5
   function pxImg(im, x, y) { bx.imageSmoothingEnabled = false; bx.drawImage(im, x, y, G.iw(im) / G.K, G.ih(im) / G.K); }
-  function icon(name, x, y) { pxImg(spr[name], x, y); }
+  function icon(name, x, y, k) { pxImg(k == null ? spr[name] : spr[name][k], x, y); }
   function heart(mode, x, y) { pxImg(spr.heart[mode], x, y); }
   // 魚的圖示；known === false 時畫成剪影（圖鑑裡還沒釣到的魚）
   const fishSprCache = {}, silCache = {};
@@ -562,7 +562,7 @@
   function hold(name, pages) { st.hold = name; say(pages, () => { st.hold = null; }); }
   function giveItem(id) { const p = st.p; if (!p.items.includes(id)) p.items.push(id); p.item = id; } // 新拿到的道具直接裝上
   // 蟠桃：體力上限加一顆心（10 隻魔王各掉一顆；野外的寶箱裡也有）
-  function eatPeach() { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', ['得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。']); }
+  function eatPeach() { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', ['得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。'].concat(p.maxHp === 10 ? [p.hero === 0 ? '悟空覺得棍子上多了一股力量……體力旁邊亮起了一盞紅燈籠！' : '小龍女覺得劍上多了一股力量……體力旁邊亮起了一盞紅燈籠！', p.hero === 0 ? '紅燈籠亮著的時候（血最多少 1 顆心），揮棍會往前射出一道飛行月牙。' : '紅燈籠亮著的時候（血最多少 1 顆心），揮劍會往前射出一顆光點。'] : [])); }
   const peachPick = (x, y) => ({ type: 'pick', kind: 'peach', x, y, life: 99999, t: 0, pid: 'pk_peach_' + st.map });
   function openChest(e) {
     const f = st.flags, kk = 'keys_' + st.map;
@@ -851,13 +851,17 @@
     hitPots(cx, cy, 13);
     swingPick(cx, cy, 13);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
-    // 飛行月牙（悟空）／光點（小龍女）：體力 5 顆心（含）以上時，揮擊會往前射出一道，撞牆才消失；畫面上最多同時 2 道
-    if (p.hp >= CRESCENT_HP && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
+    // 飛行月牙（悟空）／光點（小龍女）：狀態列的燈籠一亮著（體力上限 5 顆心以上、血最多少 1 顆心）時，揮擊會往前射出一道，撞牆才消失；畫面上最多同時 2 道
+    if (lampOn(p, 0) && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
       st.ents.push({ type: 'shot', kind: 'crescent', hero: p.hero, friendly: true, dmg: 1, dir: p.dir, x: p.x + D[0] * 10, y: p.y - 7 + D[1] * 10, vx: D[0] * 230, vy: D[1] * 230, life: 1.6, t: 0 });
       if (p.hero === 0) sfx(1100, 0.12, 'triangle', 0.03, -600); else sfx(1500, 0.1, 'sine', 0.035, 600);
     }
   }
-  const CRESCENT_HP = 10; // 體力以半顆心為單位，10 = 5 顆心
+  // 遠距攻擊的兩盞燈籠（照原作：血條旁的燈籠亮著才射得出去，受傷時集氣那盞先熄）。體力以半顆心為單位
+  // 燈籠一：體力上限到 5 顆心後出現，血最多少 1 顆心時亮 → 揮擊射出飛行月牙／光點
+  // 燈籠二：打倒 5 隻魔王後出現，血全滿時亮 → 集氣放開往四方射
+  const lampHas = (p, k) => k ? bossesBeaten() >= 5 : p.maxHp >= 10;
+  const lampOn = (p, k) => lampHas(p, k) && p.hp >= p.maxHp - (k ? 0 : 2);
   // ── 集氣旋轉斬：按住攻擊鍵集氣（可以邊走邊轉身），集滿後放開，月牙繞身一圈 ──
   // 悟空：把棍子舉過頭頂集氣，棍尖發金光；集得比較久、轉得比較慢，但範圍比較大。小龍女：手前青光，出招快
   const CHARGE = [0.9, 0.75], WHIRL = [0.4, 0.24], WHIRL_R = [34, 30];
@@ -877,7 +881,7 @@
     hitPots(p.x, p.y - 7, WHIRL_R[h], true);
     swingPick(p.x, p.y - 7, WHIRL_R[h], true);
     for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16);
-    // 四方月牙（悟空）／四方光點（小龍女）：打倒 5 隻魔王之後，體力 5 顆心（含）以上時，集氣放開會往上下左右各射出一道
+    // 四方月牙（悟空）／四方光點（小龍女）：燈籠二亮著（打倒 5 隻魔王、血全滿）時，集氣放開會往上下左右各射出一道
     if (cres4(p)) {
       for (let d = 0; d < 4; d++) { const [dx, dy] = DIRS[d]; st.ents.push({ type: 'shot', kind: 'crescent', hero: p.hero, friendly: true, dmg: 1, dir: d, x: p.x + dx * 12, y: p.y - 7 + dy * 12, vx: dx * 230, vy: dy * 230, life: 1.6, t: 0 }); }
       setTimeout(() => p.hero === 0 ? sfx(1250, 0.16, 'triangle', 0.035, -700) : sfx(1700, 0.14, 'sine', 0.035, 700), 120);
@@ -891,10 +895,10 @@
     say(n < 9 ? ['魔王消失的地方，飄起一片發著光的碎片……是鎮雲珠的碎片！', `拿回了鎮雲珠的碎片（${n}／9）。碎片化成一道光，往雲來鎮的方向飛回去了。`]
       : ['魔王消失的地方，飄起最後一片鎮雲珠的碎片！', '九片碎片全都找回來了！快回雲來鎮廣場找土地公吧。']);
   }
-  const cres4 = p => p.hp >= CRESCENT_HP && bossesBeaten() >= 5;
+  const cres4 = p => lampOn(p, 1);
   function cres4Notice() { // 第一次達到條件（打倒第 5 隻魔王）時說明一次
     const p = st.p; if (st.flags.cres4 || st.shardT > 0 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
-    st.flags.cres4 = true; say(p.hero === 0 ? ['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！（跟飛行月牙一樣，體力要 5 顆心以上）'] : ['打倒了 5 隻魔王，小龍女覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一顆光點！（跟揮劍的光點一樣，體力要 5 顆心以上）']);
+    st.flags.cres4 = true; say(p.hero === 0 ? ['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！', '體力旁邊多了一盞青色的燈籠：血全滿時它會亮，亮著才射得出去。'] : ['打倒了 5 隻魔王，小龍女覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一顆光點！', '體力旁邊多了一盞青色的燈籠：血全滿時它會亮，亮著才射得出去。']);
   }
   // 冰面：速度慢慢追上想走的方向（放開方向鍵時幾乎不減速），撞到東西那個方向的速度歸零
   function slide(p, wx, wy, dt, input) {
@@ -3184,6 +3188,7 @@
     for (let h = 0; h < p.maxHp / 2; h++) heart(p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0, 6 + h * 10, 4);
     text('法力', 6, 14, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17, 60, 5);
     bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17, Math.round(p.mp * 0.6), 1);
+    for (let k = 0; k < 2; k++) if (lampHas(p, k)) icon(k ? 'lampB' : 'lampA', 93 + k * 12, 12, lampOn(p, k) ? 1 : 0); // 遠距攻擊的兩盞燈籠
     box(134, 3, 20, 20);
     if (ITEMS[p.item] && p.items.includes(p.item)) { const im = spr[ITEMS[p.item].icon]; pxImg(im, 144 - G.iw(im) / G.K / 2, 13 - G.ih(im) / G.K / 2); } // 裝備中的道具
     else if (st.flags.token) icon('token', 138, 6);
@@ -3246,7 +3251,6 @@
   }
   function drawMini() {
     const m = st.mini, cy = Math.round(st.cam.y);
-    bx.fillStyle = '#3a2416'; bx.fillRect(36, 30 - cy, 248, 2);
     for (const t of m.targets) pxImg(t.hit > 0 ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
     bx.fillStyle = '#d0d4dc'; for (const s of m.stones) bx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - cy, 3, 3);
     text('彈丸 ×' + m.shots + '　看準時機按 Z 發射', 160, 122, { size: 10, align: 'center', color: '#ffe066' });

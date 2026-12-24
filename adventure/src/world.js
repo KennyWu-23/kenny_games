@@ -34,7 +34,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩 9 雲海的缺口（地面留空，看得到底下的天空）
-  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^'.includes(c) ? 5 : 'kuwShnNqz<>{}%'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+'.includes(c) ? 5 : 'kuwShnNqz<>{}%'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2 || m === 9; // 雲的邊緣也彎彎曲曲的
 
   // 地面用 D 倍密度畫（D = G.R，和角色一樣）：每個美術單位裡有 D×D 個像素。
@@ -1084,6 +1084,163 @@
     return b.canvas();
   }
 
+  // ───────────── 室內擺設（彈弓屋）─────────────
+  // 地圖的 decor：[代號, 格子x, 格子y]。貼地的（後牆的靶場布景、地毯）畫在地面上；其他的依前後順序跟角色一起畫，(x, y) 是物件左下角那一格
+  const CLOTH = ramp('#34427c', 5, 0.32), LAC = ramp('#b4362a', 5, 0.36), INK = ramp('#2c201c', 3, 0.22), CARPET = ramp('#9c2e2a', 5, 0.3),
+    ROPE = ramp('#cc3a30', 4, 0.38), STRAW = ramp('#d2ac5a', 5, 0.3), CLAY = ramp('#b46a3c', 4, 0.32), JADE = ramp('#3f8a78', 4, 0.36), PEB = ramp('#8e8c94', 4, 0.36),
+    DFONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
+  function writeOn(c, lines, cx, cy, size, col, gap, flat) { // 在 2 倍密度的圖上寫字：先寫在另一張圖上、去掉半透明的邊（像素字），再加一層深色的影子
+    const D = HD, t = G.mk(c.width, c.height), x = t.getContext('2d');
+    x.font = `bold ${size * D}px ${DFONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
+    lines.forEach((s, i) => x.fillText(s, cx * D, (cy + (i - (lines.length - 1) / 2) * (gap || size + 1)) * D));
+    const im = x.getImageData(0, 0, t.width, t.height), d = im.data, sh = new Uint8Array(d.length / 4);
+    for (let i = 0; i < sh.length; i++) sh[i] = d[i * 4 + 3] > 120 ? 1 : 0;
+    const out = c.getContext('2d'), o = out.getImageData(0, 0, c.width, c.height), q = o.data, [r, g, b] = rgb(col), W = c.width;
+    for (let i = 0; i < sh.length; i++) {
+      if (sh[i]) { q[i * 4] = r; q[i * 4 + 1] = g; q[i * 4 + 2] = b; q[i * 4 + 3] = 255; }
+      else if (!flat && (i % W) > 0 && i > W && sh[i - 1 - W]) { q[i * 4] = 24; q[i * 4 + 1] = 12; q[i * 4 + 2] = 10; q[i * 4 + 3] = 255; } // 右下的影子
+    }
+    out.putImageData(o, 0, 0); return c;
+  }
+  function arcDots(a, cx, cy, rx, ry, t0, t1, c) { for (let t = t0; t <= t1; t += 0.5 / Math.max(rx, ry)) a.dot(cx + Math.cos(t) * rx, cy + Math.sin(t) * ry, c); }
+  function cloudMark(a, cx, cy, s, c) { // 祥雲：三個半圓疊成一朵雲，底下一條線，左邊捲一個小渦
+    arcDots(a, cx - 5 * s, cy, 3 * s, 3 * s, Math.PI, Math.PI * 2, c); arcDots(a, cx, cy - 1.5 * s, 4 * s, 4 * s, Math.PI, Math.PI * 2, c); arcDots(a, cx + 5 * s, cy, 3 * s, 3 * s, Math.PI, Math.PI * 2, c);
+    a.line(cx - 9 * s, cy + 0.5, cx + 8 * s, cy + 0.5, c); arcDots(a, cx - 9 * s, cy - 1.5 * s, 2 * s, 2 * s, Math.PI * 0.5, Math.PI * 1.9, c);
+  }
+  function knot(a, x, y) { // 從橫樑垂下的中國結：繩子、菱形結、金珠、流蘇
+    a.line(x, 0, x, y - 4, ROPE[1]); a.slab(x - 3, y - 3, 6, 6, ROPE, { lift: 0.1 });
+    for (let k = -2; k <= 2; k += 2) { a.line(x - 3, y + k, x + 3, y + k, ROPE[0]); a.line(x + k, y - 3, x + k, y + 3, ROPE[0]); }
+    a.ball(x, y + 4.5, 1.4, 1.4, PAL.gold); for (let i = -1; i <= 1; i++) a.rect(x + i - 0.25, y + 6, 0.5, 6 - Math.abs(i), ROPE[i ? 1 : 2]);
+  }
+  // 後牆的靶場布景 432x58：紅漆橫樑和柱子、深藍布幔上繡祥雲、一根銅桿（彈弓小遊戲的燈籠掛在這根桿子上跑）；正上方是 HUD 的道具框，所以不放匾額
+  function gallery() {
+    const W = 432, H = 58, a = new HArt(W, H), Gd = PAL.gold;
+    a.slab(8, 8, W - 16, 41, CLOTH, { gy: 0.35, lift: -0.06 });
+    for (let x = 22; x < W - 14; x += 22) { a.rect(x, 9, 0.5, 39, CLOTH[1]); a.rect(x + 0.5, 9, 0.5, 39, CLOTH[3]); } // 布的褶子
+    for (const [x, y, s] of [[40, 22, 0.9], [100, 40, 0.7], [150, 24, 0.8], [282, 24, 0.8], [334, 40, 0.7], [392, 22, 0.9], [216, 42, 0.6]]) cloudMark(a, x, y, s, CLOTH[3]);
+    a.rect(8, 48, W - 16, 1.5, Gd[2]); a.rect(8, 48, W - 16, 0.5, Gd[3]);
+    for (let x = 9; x < W - 9; x += 2) a.rect(x, 49.5, 0.5, 2.5 + (x % 4 ? 0 : 1.5), Gd[x % 4 ? 1 : 2]); // 金色流蘇
+    a.slab(0, 52, W, 6, PAL.wood, { gy: 0.4 }); a.rect(0, 52, W, 0.5, PAL.wood[4]);                     // 底下的木台
+    a.slab(0, 0, W, 9, LAC, { gy: 0.55 }); a.rect(0, 1, W, 0.5, Gd[3]); a.rect(0, 7.5, W, 0.5, Gd[1]);  // 橫樑
+    for (let x = 14; x < W - 10; x += 16) a.dot(x, 4.5, Gd[3]).dot(x + 0.5, 5, Gd[1]);
+    for (const px of [0, W - 9]) { // 柱子：金色的柱頭和箍
+      a.slab(px, 0, 9, 54, LAC, { gx: 0.65 }); a.rect(px, 0, 9, 2.5, Gd[2]); a.rect(px, 0, 9, 0.5, Gd[3]);
+      for (const y of [20, 40]) { a.rect(px, y, 9, 1.5, Gd[2]); a.rect(px, y, 9, 0.5, Gd[3]); }
+      a.slab(px - 1, 52, 11, 6, INK, { lift: 0.1 });
+    }
+    for (const x of [24, W - 24]) knot(a, x, 16);
+    a.slab(30, 30.5, 372, 2, Gd, { gy: 0.5 }); for (const x of [30, 402]) a.ball(x, 31.5, 2.2, 2.2, Gd);  // 銅桿
+    for (const x of [62, 140, 216, 292, 370]) { a.line(x, 9, x, 30.5, INK[2]); a.rect(x - 1, 29.5, 2.5, 1, INK[1]); } // 吊銅桿的繩子
+    return a.outline(0.5).canvas();
+  }
+  // 從門口鋪到射擊位的紅地毯 72x120：金邊、中間一排回紋，射擊位畫一圈金色的圓
+  function runner() {
+    const W = 72, H = 120, a = new HArt(W, H), Gd = PAL.gold;
+    a.slab(0, 0, W, H, CARPET, { gx: 0.15, noise: 0.03, seed: 4 }); a.rect(0, 0, W, 1, CARPET[0]);
+    for (const k of [3, W - 4]) { a.rect(k, 2, 1, H - 2, Gd[2]); a.rect(k + 0.5, 2, 0.5, H - 2, Gd[3]); }
+    for (let y = 8; y < H - 30; y += 14) { const c = Gd[1]; a.line(36, y, 40, y + 4, c); a.line(40, y + 4, 36, y + 8, c); a.line(36, y + 8, 32, y + 4, c); a.line(32, y + 4, 36, y, c); a.dot(36, y + 4, Gd[2]); }
+    arcDots(a, 36, 93, 15, 6.5, 0, Math.PI * 2, Gd[2]); arcDots(a, 36, 93, 13.5, 5.5, 0, Math.PI * 2, Gd[1]);
+    a.rect(4, 80, W - 8, 1, '#e6dcc6'); a.rect(4, 81, W - 8, 0.5, CARPET[1]);                          // 白色的射擊線
+    return a.canvas();
+  }
+  // 射擊區前的紅繩欄杆 336x26：紅漆短柱、金色柱頭，柱子之間垂一條紅絲繩
+  function railing() {
+    const W = 336, H = 26, a = new HArt(W, H), Gd = PAL.gold, n = 7, step = (W - 6) / n;
+    for (let i = 0; i < n; i++) { // 繩子先畫，柱子蓋在上面
+      const x0 = i * step + 3, x1 = x0 + step;
+      for (let x = x0; x <= x1; x += 0.5) { const t = (x - x0) / step, y = 9 + Math.sin(t * Math.PI) * 6; a.rect(x, y, 0.5, 2, ROPE[1]); a.dot(x, y, ROPE[3]); }
+      const mx = (x0 + x1) / 2; a.rect(mx, 17, 0.5, 3, Gd[2]); a.dot(mx, 20, ROPE[2]);
+    }
+    for (let i = 0; i <= n; i++) {
+      const x = i * step + 0.5; a.slab(x, 6, 5, 17, LAC, { gx: 0.6 }); a.rect(x, 6, 0.5, 17, LAC[4]);
+      a.slab(x - 0.5, 21.5, 6, 3, INK); a.ball(x + 2.5, 5, 3, 2.6, Gd, { lift: 0.15 }); a.rect(x, 9, 5, 1, Gd[2]);
+    }
+    return a.outline().canvas();
+  }
+  // 彈弓架 48x46：木板牆架掛三把彈弓，下層擺彈丸罐和皮囊
+  function slingRack() {
+    const W = 48, H = 46, a = new HArt(W, H), Wd = PAL.wood, Gd = PAL.gold;
+    for (const x of [2, 42]) a.slab(x, 2, 4, 43, PAL.beam, { gx: 0.6 });
+    a.slab(5, 4, 38, 26, Wd, { lift: -0.12, noise: 0.05, seed: 9 }); for (const y of [12, 21]) a.rect(5, y, 38, 0.5, Wd[1]);
+    for (const [x, c] of [[13, PAL.trunk], [24, Wd], [35, PAL.trunk]]) { // 彈弓：Y 字形的木頭，叉子之間綁一條皮筋
+      a.rect(x - 0.5, 7, 1, 1, Gd[1]); a.slab(x - 1, 14, 2, 12, c, { gx: 0.6 }); a.line(x, 15, x - 4, 8, c[2]); a.line(x + 0.5, 15, x - 3.5, 8, c[1]);
+      a.line(x, 15, x + 4, 8, c[2]); a.line(x + 0.5, 15, x + 4.5, 8, c[1]); a.line(x - 4, 8.5, x + 4, 8.5, INK[1]); a.slab(x - 1.5, 9, 3, 2, ROPE, {});
+    }
+    a.slab(0, 30, W, 4, Wd, { gy: 0.5 }); a.rect(0, 30, W, 0.5, Wd[4]);
+    a.ball(12, 27, 4, 3.6, CLAY, { lift: 0.15 }); a.rect(9, 23, 6, 1.5, CLAY[3]); a.ball(12, 23.5, 2.6, 1, PEB, {});    // 彈丸罐
+    a.ball(25, 27.5, 3.5, 3, STRAW, {}); a.line(22, 25, 28, 25, INK[1]);                                                  // 皮囊
+    a.ball(36, 28, 3, 2.4, PEB, {}); a.ball(38.5, 28.5, 2, 1.8, PEB, {});
+    return a.outline().canvas();
+  }
+  // 賞品櫃 48x56：黑漆櫃子三層，擺布老虎、小鼓、風車、紙鳶、金葫蘆、玉鐲，頂上貼一張「賞」字的紅紙
+  function prizeCab() {
+    const W = 48, H = 56, a = new HArt(W, H), Gd = PAL.gold;
+    a.slab(1, 6, 46, 49, INK, { gx: 0.4, lift: 0.08 }); a.slab(4, 9, 40, 43, ramp('#4a2e22', 4, 0.26), { lift: -0.15 });
+    for (const y of [22, 37]) { a.slab(4, y, 40, 2, INK, { gy: 0.5 }); a.rect(4, y, 40, 0.5, Gd[1]); }
+    a.rect(1, 6, 46, 0.5, Gd[2]); a.slab(0, 4, 48, 3, LAC, { gy: 0.5 });
+    a.ball(12, 18, 5, 3.6, ramp('#e08a2a', 4, 0.34), { lift: 0.1 }); for (const x of [10, 12.5, 15]) a.rect(x, 15.5, 0.5, 2.5, INK[0]); a.ball(8, 15.5, 2.2, 2, ramp('#e08a2a', 4, 0.34), {}); a.dot(7.5, 15, INK[0]); // 布老虎
+    a.slab(21, 14, 7, 7, LAC, { gx: 0.5 }); a.ball(24.5, 14, 3.5, 1.2, PAL.paper, {}); a.dot(22, 17, Gd[3]); a.dot(27, 17, Gd[3]);            // 小鼓
+    a.rect(36.5, 13, 0.5, 9, PAL.beam[2]); for (const [dx, dy, c] of [[-3, -3, '#e64a3a'], [3, -3, '#ffd23a'], [-3, 3, '#4aa0e8'], [3, 3, '#6ad06a']]) a.ball(37 + dx * 0.8, 12 + dy * 0.8, 2, 2, ramp(c, 3, 0.3), {}); // 風車
+    a.line(12, 26, 17, 31, '#f0e2b4'); a.line(17, 31, 12, 36, '#f0e2b4'); a.line(12, 36, 7, 31, '#f0e2b4'); a.line(7, 31, 12, 26, '#f0e2b4'); a.slab(9, 29, 6, 4, ramp('#5a9ae0', 3, 0.3), {}); a.line(12, 36, 15, 36, ROPE[2]); // 紙鳶
+    a.ball(25, 33, 3.4, 3.4, Gd, { lift: 0.15 }); a.ball(25, 28.5, 2.2, 2.2, Gd, { lift: 0.2 }); a.rect(24.5, 26, 1, 1, PAL.beam[2]);       // 金葫蘆
+    arcDots(a, 37, 32, 4, 2.6, 0, Math.PI * 2, JADE[2]); arcDots(a, 37, 32, 3.4, 2, 0, Math.PI * 2, JADE[3]);                                // 玉鐲
+    for (const [x, c] of [[9, LAC], [17, LAC], [30, LAC]]) { a.slab(x, 42, 6, 9, c, { lift: 0.05 }); a.rect(x + 2, 45, 2, 2, Gd[2]); }       // 紅包
+    a.ball(40, 47, 3.6, 4.4, JADE, { lift: 0.15 }); a.rect(38.5, 42, 3, 1.5, JADE[2]);                                                        // 小花瓶
+    a.slab(19, 0, 10, 10, LAC, {}); a.outline();
+    return writeOn(a.canvas(), ['賞'], 24, 5.2, 7, '#ffe066');
+  }
+  // 價目牌 28x34：木頭立牌貼一張黃紙，寫「一局 三十兩」
+  function priceBoard() {
+    const a = new HArt(28, 34), Wd = PAL.wood;
+    for (const x of [4, 21.5]) a.slab(x, 4, 2.5, 29, PAL.beam, { gx: 0.6 });
+    a.slab(1, 2, 26, 22, Wd, { lift: 0.08 }); a.rect(1, 2, 26, 0.5, Wd[4]); a.slab(3, 4, 22, 18, PAL.paper, { lift: 0.1 });
+    a.outline();
+    return writeOn(a.canvas(), ['一局', '三十兩'], 14, 13, 7, '#a81e16', 8, true);
+  }
+  // 彈丸桶 24x28：木桶裝滿灰色的小石子
+  function pelletBarrel() {
+    const a = new HArt(24, 28), r = G.rng(12);
+    a.slab(3, 6, 18, 20, PAL.wood, { gx: 0.55, noise: 0.04, seed: 3 }); for (const x of [8, 12, 16]) a.rect(x, 7, 0.5, 19, PAL.wood[1]);
+    for (const y of [9, 21]) { a.rect(3, y, 18, 1.5, PAL.rock[1]); a.rect(3, y, 18, 0.5, PAL.rock[3]); }
+    a.ball(12, 6, 9, 3, PAL.wood, { lift: -0.2 }); a.ball(12, 6, 7.6, 2.2, PEB, { lift: 0.1 });
+    for (let i = 0; i < 14; i++) a.dot(6 + r() * 12, 4.5 + r() * 3, r() < 0.5 ? PEB[3] : PEB[0]);
+    return a.outline().canvas();
+  }
+  // 長椅 48x22：木頭長板凳，一頭擺一個茶壺和茶杯
+  function bench() {
+    const a = new HArt(48, 22), Wd = PAL.wood;
+    for (const x of [5, 39]) { a.slab(x, 10, 4, 11, PAL.beam, { gx: 0.6 }); }
+    a.slab(1, 7, 46, 5, Wd, { gy: 0.45, noise: 0.04, seed: 8 }); a.rect(1, 7, 46, 0.5, Wd[4]); a.line(6, 9, 20, 9, Wd[2]); a.line(28, 9.5, 40, 9.5, Wd[2]);
+    a.ball(38, 4, 4, 3.4, JADE, { lift: 0.18 }); a.rect(36.5, 0.5, 3, 1, JADE[1]); a.line(42, 3, 44.5, 1.5, JADE[2]); a.slab(32, 3.5, 2, 3, JADE, {});  // 茶壺
+    a.slab(27, 4.5, 3, 3, PAL.paper, {});
+    return a.outline().canvas();
+  }
+  // 盆栽 24x38：青瓷盆種一叢闊葉
+  function pottedPlant() {
+    const a = new HArt(24, 38);
+    foliage(a, [[12, 13, 9, 9, 0.05], [7, 17, 5, 5, -0.05], [17, 17, 5, 5, -0.05], [12, 7, 6, 5, 0.12]], PAL.leaf, 41);
+    a.slab(5, 24, 14, 12, JADE, { gx: 0.55, lift: 0.05 }); a.rect(4, 23, 16, 2, JADE[2]); a.rect(4, 23, 16, 0.5, JADE[3]); a.rect(6, 29, 12, 0.5, JADE[3]);
+    return a.outline().canvas();
+  }
+  // 代號 → [做圖的函式, 貼地?, 圖左上角相對格子的位移(美術單位), 影子]
+  const DECOR = {
+    gallery: [gallery, true, 0, -10], runner: [runner, true, 0, 0],
+    railing: [railing, false, 0, -24, null], slingRack: [slingRack, false, 0, -44, null], prizeCab: [prizeCab, false, 0, -54, null],
+    priceBoard: [priceBoard, false, -2, -32, [12, 21, 9, 3]], barrel: [pelletBarrel, false, 0, -26, [12, 21, 10, 3]],
+    bench: [bench, false, 0, -20, [24, 21, 20, 3]], plant: [pottedPlant, false, 0, -36, [12, 21, 9, 3]]
+  };
+  const decorCache = {};
+  function decorOf(map) {
+    if (decorCache[map]) return decorCache[map];
+    const flat = [], obj = [];
+    for (const [k, tx, ty] of G.maps[map].decor || []) {
+      const [fn, isFlat, dx, dy, sh] = DECOR[k], img = once('decor_' + k, fn), x = tx * AT + dx;
+      if (isFlat) flat.push({ img, x, y: ty * AT + dy });
+      else { const foot = (ty + 1) * AT - 2; obj.push({ img, x, yy: foot + dy, y: foot - 1, sh: sh ? [tx * AT + sh[0], ty * AT + sh[1], sh[2], sh[3]] : null }); }
+    }
+    return (decorCache[map] = { flat, obj });
+  }
+
   // 圖塊代號 → 要畫的物件 [圖, 錨點x, 錨點y, 影子半徑x, 影子半徑y]
   function objAt(c, tx, ty, at) {
     const v = hash2(tx, ty, 77);
@@ -1264,6 +1421,8 @@
     ctx.drawImage(M.ground, -camX, -camY);
     if (M.foam) { ctx.globalAlpha = 0.75; ctx.drawImage(M.foam.imgs[Math.floor(st.t * 2.2) % 2], M.foam.x - camX, M.foam.y - camY); ctx.globalAlpha = 1; }
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const f = flatAt(at(tx, ty), tx, ty, at); if (f) ctx.drawImage(f, tx * AT - camX + ((AT - G.iw(f)) >> 1), ty * AT - camY + ((AT - G.ih(f)) >> 1)); }
+    const DEC = decorOf(st.map); for (const f of DEC.flat) ctx.drawImage(f.img, f.x - camX, f.y - camY); // 室內擺設：貼地的
+    if (G.maps[st.map].gallery && !st.mini && G.spr.lantern) { const im = G.spr.lantern; for (const lx of [60, 160, 250]) ctx.drawImage(im, A(lx - 6) - camX, A(32) - camY, G.iw(im) * K, G.ih(im) * K); } // 彈弓屋：沒在玩的時候，三盞燈籠靶掛在銅桿上
     // 淺灘急流：比深水淺、透出一點河底的顏色，再加上順著水流方向一直移動的白色水紋
     const flow = G.maps[st.map].flow || [1, 0];
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
@@ -1312,6 +1471,7 @@
       const bx = tx * AT + 12, by = ty * AT + 21;
       list.push({ y: by, img: o[0], x: bx - o[1], yy: by - o[2], sh: o[3] ? [bx, by, o[3], o[4]] : null });
     }
+    for (const o of DEC.obj) list.push({ y: o.y, img: o.img, x: o.x, yy: o.yy, sh: o.sh });
     for (const hs of M.houses) {
       const x = hs.x0 * AT - 6, y = (hs.y1 + 1) * AT - G.ih(hs.img); if (x > camX + VW || x + G.iw(hs.img) < camX || y > camY + VH || (hs.y1 + 1) * AT < camY) continue;
       list.push({ y: (hs.y1 + 1) * AT - 2, img: hs.img, x, yy: y, sh: null });

@@ -220,8 +220,10 @@
 
     // ── 彈弓屋 ──
     shop: {
-      name: '彈弓屋', indoor: true,
-      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(3, 5, 5, 1, 'c').rect(12, 5, 5, 1, 'c').put(10, 10, '^'); },
+      name: '彈弓屋', indoor: true, gallery: true,
+      // 後牆是靶場（燈籠靶在銅桿上左右跑），紅繩欄杆隔開射擊區；左邊彈弓架、彈丸桶、長椅，右邊老闆的櫃台、賞品櫃、價目牌
+      build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(1, 4, 18, 1, '+').rect(1, 5, 2, 1, '+').rect(17, 5, 2, 1, '+').rect(15, 6, 3, 1, 'c').put(14, 7, '+').put(1, 7, '+').rect(2, 8, 2, 1, '+').put(1, 9, '+').put(18, 9, '+').put(10, 10, '^'); },
+      decor: [['gallery', 1, 1], ['runner', 9, 5], ['railing', 3, 4], ['slingRack', 1, 5], ['prizeCab', 17, 5], ['priceBoard', 14, 7], ['barrel', 1, 7], ['bench', 2, 8], ['plant', 1, 9], ['plant', 18, 9]],
       ents: [{ type: 'npc', id: 'owner', spr: 'owner', x: 16, y: 7 }],
       exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 7, ty: 8, dir: 0 }]
     },

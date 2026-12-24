@@ -414,4 +414,23 @@
       c.hd = 4; return c; // 96x60 像素＝24x15 美術單位
     };
   }
+
+  // ═════ 狀態列的兩盞燈籠：遠距攻擊的指示燈 ═════
+  // 燈籠一（紅、金色月牙）＝揮擊會不會射出飛行月牙／光點；燈籠二（青、金色四角星）＝集氣放開會不會往四方射。亮著才射得出去，暗的表示血量不夠
+  function hudLamp(body, mark, lit) {
+    return sprite(20, 28, { body: [lit ? body : '#5c5058', 5, lit ? 0.44 : 0.22], gold: [lit ? '#e8b028' : '#8a7a5a', 4, 0.4], glow: ['#fff4b0', 2, 0.18] }, (g, M) => {
+      set(g, 9, 0, M.gold[1]); set(g, 10, 0, M.gold[2]); set(g, 9, 1, M.gold[1]); set(g, 10, 1, M.gold[2]);
+      for (let y = 2; y <= 4; y++) for (let x = 6; x <= 13; x++) set(g, x, y, M.gold[y === 2 ? 3 : y === 4 ? 1 : 2]);
+      ell(g, 10, 14, 8.6, 9.2, '@'); tone(g, '@', M.body, 2, { shine: (x, y) => Math.hypot(x - 6, y - 9) < 1.8 });
+      for (const k of [-0.6, 0, 0.6]) for (let y = 6; y <= 22; y++) { const v = (y + 0.5 - 14) / 9.2; if (Math.abs(v) < 1) set(g, Math.round(10 + k * 8.6 * Math.sqrt(1 - v * v) - 0.5), y, M.body[1]); } // 竹骨
+      if (lit) for (let y = 9; y <= 19; y++) for (let x = 6; x <= 13; x++) if (inE(x, y, 10, 14, 3.6, 5)) set(g, x, y, inE(x, y, 10, 14, 2, 3) ? M.glow[1] : M.glow[0]); // 透出來的燈光
+      const c = M.gold[lit ? 3 : 2], d = M.gold[1];
+      if (mark === 'moon') { for (let y = 10; y <= 18; y++) { const v = (y + 0.5 - 14) / 4.5, w = Math.sqrt(Math.max(0, 1 - v * v)); set(g, Math.round(8 + w * 3.4), y, c); set(g, Math.round(9 + w * 3.4), y, d); } } // 月牙
+      else { for (let i = -4; i <= 4; i++) { set(g, 10 + i, 14, Math.abs(i) < 2 ? c : d); set(g, 10, 14 + i, Math.abs(i) < 2 ? c : d); } set(g, 9, 13, c); set(g, 11, 13, c); set(g, 9, 15, d); set(g, 11, 15, d); } // 四角星
+      for (let y = 23; y <= 24; y++) for (let x = 6; x <= 13; x++) set(g, x, y, M.gold[y === 23 ? 2 : 1]);
+      for (let y = 25; y <= 27; y++) { set(g, 9, y, M.body[1]); set(g, 10, y, M.body[2]); }
+    });
+  }
+  S.lampA = [hudLamp('#d8382c', 'moon', false), hudLamp('#d8382c', 'moon', true)];
+  S.lampB = [hudLamp('#2ea89a', 'star', false), hudLamp('#2ea89a', 'star', true)];
 })();
