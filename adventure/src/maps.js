@@ -149,7 +149,7 @@
     //   (0,2) 遊魂房     (1,2) 入口            (2,2) 罐子房
     // 流程：遊魂房清房得小鑰匙①、罐子房打破藍罐得小鑰匙② → 大廳兩側的鎖門 → 西廂：踩綠踩板、把石墩推上紅踩板，打開往北的石閘門 → 西邊拿大鑰匙、東邊拿旋風棍 → 大廳北邊的魔王大門
     cellar: {
-      name: '竹林地窖', indoor: true, dungeon: true,
+      name: '竹林地窖', indoor: true, dungeon: true, tier: 0, bossHp: 16,
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -299,7 +299,7 @@
     // 流程：入口東邊用霹靂彈炸開 → 螃蟹房清房得小鑰匙①；入口西邊逆著急流走到底，打破藍罐得小鑰匙②
     //       → 大廳兩側的鎖門 → 西邊拿大鑰匙；東邊再炸一次裂石，拿水龍珠 → 大廳北邊的魔王大門
     palace: {
-      name: '河底水府', indoor: true, dungeon: true, theme: 'water', flow: [1, 0],
+      name: '河底水府', indoor: true, dungeon: true, tier: 0, bossHp: 18, theme: 'water', flow: [1, 0],
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -408,7 +408,7 @@
     // 流程：入口西邊的熔岩房清房得小鑰匙①；東邊的機關房用伸縮棍隔著熔岩打機關柱、架橋到小島拿小鑰匙②
     //       → 大廳東邊的鎖門 → 寶物房拿火葫蘆 → 大廳西邊的鎖門 → 用火葫蘆燒掉木柵 → 拿大鑰匙 → 大廳北邊的魔王大門
     lavacave: {
-      name: '熔岩窟', indoor: true, dungeon: true, theme: 'lava', lava: true,
+      name: '熔岩窟', indoor: true, dungeon: true, tier: 1, bossHp: 20, theme: 'lava', lava: true,
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -521,7 +521,7 @@
     // 流程：入口西邊的滑冰房清房得小鑰匙①；東邊的冰牆房用火葫蘆融掉冰牆，拿牆後的小鑰匙②
     //       → 大廳東邊的鎖門 → 寶物房拿寒冰珠 → 大廳西邊的鎖門 → 用寒冰珠把水溝凍成冰路 → 拿大鑰匙 → 大廳北邊的魔王大門
     icepalace: {
-      name: '冰晶宮', indoor: true, dungeon: true, theme: 'ice',
+      name: '冰晶宮', indoor: true, dungeon: true, tier: 1, bossHp: 22, theme: 'ice',
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -629,7 +629,7 @@
     // 流程：入口西邊的燭台房用火葫蘆點亮 4 座燭台，出現小鑰匙①；東邊的殭屍房清房（倒下的殭屍要用火燒掉）得小鑰匙②
     //       → 大廳東邊的鎖門 → 寶物房拿長明燈 → 大廳西邊的鎖門 → 用長明燈的強光驅散陰氣 → 拿大鑰匙 → 大廳北邊的魔王大門
     tomb: {
-      name: '古墓', indoor: true, dungeon: true, theme: 'tomb', dark: 0.94,
+      name: '古墓', indoor: true, dungeon: true, tier: 1, bossHp: 24, theme: 'tomb', dark: 0.94,
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -741,7 +741,7 @@
     //       → 大廳東邊的鎖門 → 寶物房拿芭蕉扇 → 大廳西邊的鎖門 → 用芭蕉扇吹開沙堆 → 拿大鑰匙 → 大廳北邊的魔王大門
     //       東廂另有一道機關（可以不解）：兩座石墩繞過流沙推上兩塊紅踩板，出現一箱銀子
     sandcity: {
-      name: '流沙古城', indoor: true, dungeon: true, theme: 'ruin',
+      name: '流沙古城', indoor: true, dungeon: true, tier: 2, bossHp: 26, theme: 'ruin',
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -851,7 +851,7 @@
     // 流程：入口西邊的雷樁房引雷打中三根雷樁，出現小鑰匙①；東邊的石像房引雷（或用霹靂彈）劈開石像兵、清房得小鑰匙②
     //       → 大廳東邊的鎖門 → 寶物房拿雷令旗 → 大廳西邊的鎖門 → 用雷令旗把雷叫下來，替雷樁充電打開雷門 → 大鑰匙房的四根雷樁也一樣 → 大鑰匙 → 魔王大門
     tower: {
-      name: '雷音塔', indoor: true, dungeon: true, theme: 'tower',
+      name: '雷音塔', indoor: true, dungeon: true, tier: 2, bossHp: 28, theme: 'tower',
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -948,7 +948,7 @@
     // 流程：入口西邊的毒沼房清房得小鑰匙①；東邊的毒菇房清房得小鑰匙②
     //       → 大廳東邊的鎖門 → 寶物房拿淨瓶 → 大廳西邊的鎖門 → 用淨瓶化掉毒瘴 → 大鑰匙房把整池毒水淨化乾淨 → 大鑰匙 → 魔王大門
     bogcave: {
-      name: '毒瘴洞', indoor: true, dungeon: true, theme: 'bog',
+      name: '毒瘴洞', indoor: true, dungeon: true, tier: 2, bossHp: 30, theme: 'bog',
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -1054,7 +1054,7 @@
     // 流程：入口西邊的輸送帶房清房得小鑰匙①；東邊的地刺房清房得小鑰匙②
     //       → 大廳東邊的鎖門 → 寶物房拿乾坤圈 → 大廳西邊的鎖門 → 用乾坤圈卡住刀輪閘 → 大鑰匙房：乾坤圈卡住通道盡頭的刀輪閘，再踩風火輪衝上輸送帶 → 大鑰匙 → 魔王大門
     gearworks: {
-      name: '機關樓', indoor: true, dungeon: true, theme: 'works',
+      name: '機關樓', indoor: true, dungeon: true, tier: 3, bossHp: 32, theme: 'works',
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);
@@ -1156,7 +1156,7 @@
     // 流程：入口西邊的天燈房點亮四盞天燈 → 小鑰匙①；東邊的雷樁房把雷樁充飽電 → 小鑰匙②
     //       → 大殿兩邊的鎖門 → 東廂：乾坤圈卡住刀輪閘 → 寶物房（蟠桃）；西廂：長明燈驅散陰氣 → 大鑰匙房：淨化毒水 → 大鑰匙 → 魔王大門
     cloudpalace: {
-      name: '天外雲宮', indoor: true, dungeon: true, theme: 'heaven', sky: true, storms: ['2,2'],
+      name: '天外雲宮', indoor: true, dungeon: true, tier: 3, bossHp: 40, theme: 'heaven', sky: true, storms: ['2,2'],
       build() {
         const m = Dungeon(3, 3);
         for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++) m.room(rx, ry);

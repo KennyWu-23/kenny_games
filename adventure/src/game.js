@@ -165,6 +165,9 @@
   // 妖怪只在主角所在的房間出現，離開房間再回來會重新出現（原作規則）；「清房」（房裡妖怪全部打倒）會記下來
   const RW = G.ROOM.w, RH = G.ROOM.h, ENEMY = { ghost: 1, archer: 1, turret: 1, boss: 1, kappa: 1, crab: 1, jelly: 1, hopper: 1, mole: 1, hopz: 1, bee: 1, twister: 1, salamander: 1, firebat: 1, wisp: 1, magma: 1, snowman: 1, icebat: 1, snowwolf: 1, icecrystal: 1, zombie: 1, lanternghost: 1, skeleton: 1, ghosthand: 1, sandworm: 1, scorpion: 1, vulture: 1, mirage: 1, tbird: 1, guard: 1, ballspark: 1, puppet: 1, xbow: 1, roller: 1, frog: 1, mud: 1, shroom: 1, tsoldier: 1, cloudbeast: 1, mistghost: 1 };
   const dun = () => !!(st.map && G.maps[st.map].dungeon);
+  // 迷宮難度曲線：地圖的 tier（0 教學、1 前段、2 中段、3 後段）決定小妖怪的傷害（半顆心為單位，最多 1.5 顆心）、多加的血量、出招間隔縮短多少；野外一律照 0 算
+  const MOB_DMG = [1, 2, 2, 3], MOB_HP = [0, 0, 1, 1], MOB_CD = [1, 1, 1 / 0.85, 1 / 0.75];
+  const tier = () => (dun() && G.maps[st.map].tier) || 0, mobHurt = n => Math.max(n, MOB_DMG[tier()]);
   const roomAt = (px, py) => ({ rx: Math.floor(px / (RW * T)), ry: Math.floor((py - 5) / (RH * T)) });
   const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
   const rkey = r => r.rx + ',' + r.ry;
@@ -225,7 +228,8 @@
     if (d.type === 'tsoldier') Object.assign(e, { hp: 3, enemy: true, state: 'walk', st: 0, face: -1, turn: 0, cd: 1, wx: 0, wy: 0, wt: 0 });      // 天兵：舉著金盾慢慢逼近，對齊時收槍往前一刺
     if (d.type === 'cloudbeast') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'float', st: Math.random(), wx: 0, wy: 0, wt: 0 });   // 雲獸：飄過來，化成雲霧鑽到主角身邊再咬一口
     if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar' || d.type === 'board' || d.type === 'spring') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
-    if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; Object.assign(e, { kind: d.kind || 'bamboo', hp: B.hp, max: B.hp, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
+    if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; const H = (dun() && G.maps[st.map].bossHp) || B.hp; Object.assign(e, { kind: d.kind || 'bamboo', hp: H, max: H, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
+    if (e.enemy && !e.boss && MOB_HP[tier()]) e.hp += MOB_HP[tier()]; // 中後段迷宮的妖怪多一點血
     if (d.type === 'block') { e.solid = true; e.ox = e.x; e.oy = e.y; e.bid = 'bp_' + st.map + '_' + d.x + '_' + d.y; const sv = st.flags[e.bid]; if (sv) { e.x = sv[0] * T + 8; e.y = sv[1] * T + 14; } } // 石墩：解開過的機關，石墩留在解開時的位置
     if (d.type === 'bargate') { e.solid = true; e.gid = 'og_' + st.map + '_' + d.x + '_' + d.y; if (st.flags[e.gid]) e.dead = true; } // 木閂門：from 是拉得開門閂的那一邊（n 北、s 南、w 西、e 東）
     if (d.type === 'plate') Object.assign(e, { tx: d.x, ty: d.y, heavy: !!d.heavy, down: false });  // 踩板：heavy 是要一直壓著的重踩板
@@ -1704,8 +1708,8 @@
   function updateDemon(e, dt) {
     const p = st.p, fast = e.phase >= 3 ? 0.8 : 1, dx = p.x - e.x, dy = p.y - e.y;
     // 換階段
-    if (e.phase === 1 && e.hp <= 20) { e.phase = 2; e.barrier = false; e.elem = null; e.orb = null; demonGo(e, 'shift'); e.hinted = false; e.tinks = 0; st.flash = 0.3; sfx(60, 1.2, 'sawtooth', 0.06, 40); toast('結界全碎了……幻天魔君的身影晃動起來！', 2.6); }
-    if (e.phase === 2 && e.hp <= 10) { e.phase = 3; st.ents.forEach(o => { if (o.type === 'dclone' && !o.dead) mirageVanish(o); }); demonGo(e, 'shift'); e.hinted = false; e.tinks = 0; e.acts = 0; st.flash = 0.3; sfx(50, 1.4, 'sawtooth', 0.06, 30); toast('幻天魔君飛上半空，聚起一團巨大的黑氣！', 2.6); }
+    if (e.phase === 1 && e.hp <= e.max * 2 / 3) { e.phase = 2; e.barrier = false; e.elem = null; e.orb = null; demonGo(e, 'shift'); e.hinted = false; e.tinks = 0; st.flash = 0.3; sfx(60, 1.2, 'sawtooth', 0.06, 40); toast('結界全碎了……幻天魔君的身影晃動起來！', 2.6); }
+    if (e.phase === 2 && e.hp <= e.max / 3) { e.phase = 3; st.ents.forEach(o => { if (o.type === 'dclone' && !o.dead) mirageVanish(o); }); demonGo(e, 'shift'); e.hinted = false; e.tinks = 0; e.acts = 0; st.flash = 0.3; sfx(50, 1.4, 'sawtooth', 0.06, 30); toast('幻天魔君飛上半空，聚起一團巨大的黑氣！', 2.6); }
     const tgt = e.state === 'stun' || e.state === 'recover' ? 0 : e.state === 'orb' ? 20 : 14; e.air += (tgt - e.air) * Math.min(1, dt * (e.state === 'stun' ? 9 : 4)); // 飄在半空（頭昏時跌到地上、聚黑氣時飛高一點）
     switch (e.state) {
       case 'rise': // 開場：從一團黑氣裡慢慢現出身形，罩上第一層結界
@@ -2541,6 +2545,7 @@
 
   function updateEnts(dt) {
     const p = st.p, add = [];
+    const cdK = MOB_CD[tier()];
     for (const e of st.ents) {
       e.t += dt; if (e.flash > 0) e.flash -= dt;
       if (e.type === 'fx') { if (e.t > (e.life || 0.45)) e.dead = true; continue; }
@@ -2588,7 +2593,7 @@
           }
         }
         else if (guardShot(e)) continue;
-        else if (Math.abs(e.x - p.x) < 6 && Math.abs(e.y - (p.y - 7)) < 8) { e.dead = true; if (e.fake) fx_(e.x, e.y, 'shimmer'); else hurt(1, e.x - e.vx, e.y - e.vy); } // 蜃影分身吐的沙彈是假的：碰到就散掉
+        else if (Math.abs(e.x - p.x) < 6 && Math.abs(e.y - (p.y - 7)) < 8) { e.dead = true; if (e.fake) fx_(e.x, e.y, 'shimmer'); else hurt(mobHurt(1), e.x - e.vx, e.y - e.vy); } // 蜃影分身吐的沙彈是假的：碰到就散掉
         continue;
       }
       if (e.type === 'spike') { // 竹刺：t < 0 還在等；0～warn 地面裂痕（預兆）；之後冒出來 0.35 秒會刺傷人
@@ -2639,6 +2644,7 @@
         continue;
       }
       if (!e.enemy) continue;
+      if (cdK > 1 && !e.boss && e.cd > 0) e.cd -= dt * (cdK - 1); // 中後段迷宮：妖怪出招的間隔縮短
       if (e.boss) { updateBoss(e, dt); continue; }
       if (e.ice > 0) { e.ice -= dt; continue; } // 被寒冰珠凍住：不能動，碰到也不會受傷
       if (e.jam > 0) { e.jam -= dt; if (Math.random() < dt * 4) fx_(e.x + (Math.random() - 0.5) * 10, e.y - 10, 'spark'); continue; } // 被乾坤圈卡住：不能動，碰到也不會受傷
@@ -2793,7 +2799,7 @@
           if (e.state === 'wind') { if (e.st >= 0.4) { e.state = 'thrust'; e.st = 0; sfx(600, 0.08, 'square', 0.03, 300); } }
           else if (e.state === 'thrust') {
             if (e.st < 0.12) moveB(e, e.face * 70 * dt, 0);
-            const tip = e.x + e.face * (12 + Math.min(1, e.st / 0.08) * 18); if (e.st < 0.22 && Math.abs(p.x - tip) < 9 && Math.abs(p.y - e.y) < 9) hurt(2, e.x, e.y);
+            const tip = e.x + e.face * (12 + Math.min(1, e.st / 0.08) * 18); if (e.st < 0.22 && Math.abs(p.x - tip) < 9 && Math.abs(p.y - e.y) < 9) hurt(mobHurt(2), e.x, e.y);
             if (e.st >= 0.3) { e.state = 'rest'; e.st = 0; }
           }
           else if (e.state === 'rest') { if (e.st >= 0.6) { e.state = 'walk'; e.st = 0; } }
@@ -2841,7 +2847,7 @@
       }
       if ((e.type === 'turret' && !e.up) || (e.type === 'guard' && e.state === 'statue') || e.under || e.corpse || e.dazed || e.fake || e.mist || p.cloak > 0 || p.dash) continue; // 躲在地下、倒在地上、頭昏、分身、主角穿著隱身衣：碰到不會受傷
       if (!e.dead && guardBody(e)) continue;
-      if (!e.dead && Math.abs(e.x - p.x) < 10 && Math.abs(e.y - p.y) < 10) hurt(1, e.x, e.y);
+      if (!e.dead && Math.abs(e.x - p.x) < 10 && Math.abs(e.y - p.y) < 10) hurt(mobHurt(1), e.x, e.y);
     }
     st.ents = st.ents.filter(e => !e.dead).concat(add);
   }
