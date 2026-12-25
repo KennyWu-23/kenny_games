@@ -1356,7 +1356,7 @@
     const stop = () => { q.out = false; };
     if (tileAt(gx, gy) === 'j') { hitSwitch(gx, gy); return stop(); }
     if (shotBlocked(tx, ty)) { fx_(tx, ty, 'spark'); sfx(1300, 0.04, 'square', 0.03, -400); return stop(); }
-    for (const e of st.ents) if (e.enemy && !e.dead && !e.under && reach(e, tx, ty, 7) && !(e.type === 'turret' && !e.up)) { damage(e, 2, p.x, p.y); return stop(); }
+    for (const e of st.ents) if (e.enemy && !e.dead && !e.under && reach(e, tx, ty, 7) && !(e.type === 'turret' && !e.up)) { damage(e, 1, p.x, p.y); return stop(); } // 伸縮棍：跟揮棍一樣 1 點（2026-12-25 試玩後從 2 調低）
     for (const o of st.ents) if (o.pot && !o.dead && Math.abs(o.x - tx) < 8 && Math.abs(o.y - 7 - ty) < 9) { breakPot(o); return stop(); }
     for (const o of st.ents) if (o.type === 'pick' && !o.dead && Math.abs(o.x - tx) < 9 && Math.abs(o.y - 4 - ty) < 10) { q.grab = o; sfx(900, 0.05, 'triangle', 0.03); return stop(); }
     cutAt(tx, ty);
@@ -1641,6 +1641,7 @@
   //   扇形火球：張開翅膀抖一下（預兆），射出一排火球　　俯衝：主角腳下先出現紅色瞄準圈（預兆），再直直衝下來
   //   火羽（第 2 階段）：地面先出現橘色光圈（預兆），過一下噴出火柱
   // 暈倒時會掉一顆法力珠（水彈要耗法力）；醒來時全身爆出火焰，靠太近會被燙到。血量一半以下進第 2 階段：火球兩輪、連續俯衝、加上火羽
+  // 醒來後火勢正旺（第 1 階段 4.5 秒、第 2 階段 6 秒，身上的火燒成白熱）：這段時間水彈澆不熄，一定要先躲過牠幾招；暈倒 2.4／2 秒
   function crowGo(e, s) { e.state = s; e.st = 0; e.fired = 0; e.shake = { fan: 0.5, rain: 0.6, reignite: 0.7 }[s] || 0; if (e.shake) sfx(300, 0.12, 'sawtooth', 0.025, 200); }
   function crowSpot(e) { const b = e.bounds; return [b[0] + 24 + Math.random() * (b[2] - b[0] - 48), b[1] + 40 + Math.random() * (b[3] - b[1] - 90)]; } // 在房間中上方盤旋
   function crowGround(e) { // 離目前位置最近、身體放得下的地面（不是柱子、不是熔岩），暈倒時掉在那裡
@@ -1650,6 +1651,11 @@
   }
   function crowDouse(e) {
     if (!['hover', 'fan', 'swoop', 'climb', 'rain'].includes(e.state)) return bossTink(e);
+    if (e.blaze > 0) { // 剛醒來火勢正旺：水彈一碰到就蒸發，要先躲過牠幾招、等火勢弱下來
+      fx_(e.x, e.y - e.air - 14, 'steam'); sfx(1200, 0.25, 'sine', 0.03, -900);
+      if (!e.blzHint) { e.blzHint = true; toast('火燒得正旺，水一碰到就蒸發了！等火勢弱一點再澆！', 2.8); }
+      return;
+    }
     e.hp -= 1; e.flash = 0.3; if (e.hp <= 0) return bossDown(e); // 水彈本身也有一點點傷害
     const g = crowGround(e); e.fx0 = e.x; e.fy0 = e.y; e.a0 = e.air; e.gx = g[0]; e.gy = g[1]; crowGo(e, 'fall');
     fx_(e.x, e.y - e.air - 14, 'steam'); fx_(e.x, e.y - e.air - 8, 'splash'); sfx(900, 0.4, 'sine', 0.04, -700); sfx(200, 0.5, 'sawtooth', 0.02, -100);
@@ -1657,6 +1663,7 @@
   }
   function updateCrow(e, dt) {
     const p = st.p, fast = e.phase >= 2 ? 0.75 : 1;
+    if (e.blaze > 0) e.blaze -= dt;
     if (e.phase === 1 && e.hp <= e.max * 0.5) { e.phase = 2; toast(`${e.name}發怒了！`); sfx(90, 0.6, 'sawtooth', 0.06, 60); }
     const toward = (tx, ty, sp) => { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d > 1) { const s = Math.min(d, sp * dt); e.x += dx / d * s; e.y += dy / d * s; } };
     const fly = () => { crowGo(e, 'hover'); e.goal = crowSpot(e); };
@@ -1712,9 +1719,9 @@
         }
         break;
       }
-      case 'stun': if (e.st >= (e.phase >= 2 ? 3 : 3.5)) crowGo(e, 'reignite'); break; // 暈倒：這時才打得痛
+      case 'stun': if (e.st >= (e.phase >= 2 ? 2 : 2.4)) crowGo(e, 'reignite'); break; // 暈倒：這時才打得痛（2026-12-25 從 3.5／3 秒縮短）
       case 'reignite': // 醒來：全身冒出火焰（預兆 0.7 秒），然後爆開——靠太近會被燙到，再飛回空中
-        if (!e.fired && e.st >= 0.7) { e.fired = 1; fx_(e.x, e.y - 12, 'boom'); sfx(200, 0.4, 'sawtooth', 0.05, 300); if (Math.hypot(p.x - e.x, p.y - e.y) < 32) hurt(2, e.x, e.y); }
+        if (!e.fired && e.st >= 0.7) { e.fired = 1; e.blaze = e.phase >= 2 ? 6 : 4.5; fx_(e.x, e.y - 12, 'boom'); sfx(200, 0.4, 'sawtooth', 0.05, 300); if (Math.hypot(p.x - e.x, p.y - e.y) < 32) hurt(2, e.x, e.y); }
         if (e.st >= 0.7) e.air += (30 - e.air) * Math.min(1, dt * 3);
         if (e.st >= 1.3) fly();
         break;
@@ -2384,8 +2391,8 @@
         if (k >= 1) { e.air = 0; catfishGo(e, 'stun'); fx_(e.x, e.y - 6, 'puff'); sfx(110, 0.2, 'square', 0.05, -40); }
         break;
       }
-      case 'stun': // 翻肚暈倒：這時才打得痛
-        if (e.st >= 3.5) { e.fx0 = e.x; e.fy0 = e.y; catfishGo(e, 'hop'); sfx(400, 0.15, 'square', 0.03, 300); }
+      case 'stun': // 翻肚暈倒：這時才打得痛（2026-12-25 試玩後從 3.5 秒縮短成 2.8 秒）
+        if (e.st >= 2.8) { e.fx0 = e.x; e.fy0 = e.y; catfishGo(e, 'hop'); sfx(400, 0.15, 'square', 0.03, 300); }
         break;
       case 'hop': { // 醒過來，跳回水裡
         const k = Math.min(1, e.st / 0.45); e.x = e.fx0 + (e.spot.x - e.fx0) * k; e.y = e.fy0 + (e.spot.y - e.fy0) * k; e.air = Math.sin(k * Math.PI) * 20;

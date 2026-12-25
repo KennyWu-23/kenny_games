@@ -2497,9 +2497,9 @@
     }
     const im = S.crow[Math.floor(e.t * (e.state === 'swoop' && e.fired ? 3 : 7)) % 2], bx = x - 30 + sh, by = y - air - G.ih(im) + 8;
     // 全身的火焰光暈（扇形火球出手前、剛醒來時更亮）
-    const hot = e.state === 'fan' && !e.fired ? 1.6 : e.state === 'reignite' ? 1.8 : 1, cy = by + 26, R = 30 * hot;
+    const blz = e.blaze > 0, hot = e.state === 'fan' && !e.fired ? 1.6 : e.state === 'reignite' ? 1.8 : blz ? 1.45 + Math.sin(e.t * 14) * 0.1 : 1, cy = by + 26, R = 30 * hot; // 火勢正旺（水澆不熄）：光暈更大、偏白熱
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(x, cy, 0, x, cy, R); g.addColorStop(0, 'rgba(255,170,60,0.45)'); g.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, cy - R, R * 2, R * 2);
+    const g = ctx.createRadialGradient(x, cy, 0, x, cy, R); g.addColorStop(0, blz ? 'rgba(255,236,170,0.6)' : 'rgba(255,170,60,0.45)'); g.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, cy - R, R * 2, R * 2);
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(im, bx, by);
     ctx.globalCompositeOperation = 'lighter';
