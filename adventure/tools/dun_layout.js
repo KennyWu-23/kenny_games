@@ -10,11 +10,12 @@ for(const id of ['cellar','palace','lavacave','icepalace','tomb','sandcity','tow
  const rm=(x,y)=>[Math.floor(x/RW),Math.floor(y/RH)];
  const boss=d.ents.filter(e=>e.type==='boss'&&!e.guard).map(e=>rm(e.x,e.y));
  const guards=d.ents.filter(e=>e.guard).map(e=>rm(e.x,e.y));
+ const marks=[];for(const e of d.ents){const [rx,ry]=rm(e.x,e.y);let k=null;if(e.type==='chest'){k={key:'key',bigkey:'bk',dmap:'map',compass:'cmp',peachbit:'peach'}[e.item]||(e.item&&e.item!=='money'&&!boss.some(b=>b[0]===rx&&b[1]===ry)?'tre':null);}else if(e.key)k='key';if(k)marks.push([rx,ry,k]);}
  const exits=d.exits.map(e=>rm(e.x,e.y));
  const spring=d.spring?[[d.spring[0],d.spring[1]]]:[];d.ents.filter(e=>e.type==='spring').forEach(e=>spring.push(rm(e.x,e.y)));
  const stairs=(d.stairs||[]).map(s=>[rm(s[0],s[1]),rm(s[2],s[3])]);
  const lifts=(d.lifts||[]).map(s=>[rm(s[0],s[1]),rm(s[2],s[3])]);
  const pads=d.ents.filter(e=>e.type==='cloudpad'&&e.warp).map(e=>[rm(e.x,e.y),rm(e.warp[0],e.warp[1])]);
- res.push({id,name:d.name,C,R,floors:d.floors||null,rooms,links,boss,guards,exits,spring,stairs,lifts,pads,
+ res.push({id,name:d.name,C,R,floors:d.floors||null,rooms,links,boss,guards,exits,marks,spring,stairs,lifts,pads,
   holes:Object.entries(d.drop||{}).map(([a,t])=>[a.split(',').map(Number),t.split(',').map(Number)]).concat((d.holes||[]).map(h=>[rm(h[0],h[1]),h[4].split(',').map(Number)]))});}
 out("JSON"+JSON.stringify(res)+"END");})();

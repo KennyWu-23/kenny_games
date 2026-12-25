@@ -2,7 +2,8 @@
 // 用法：./dun_docs.sh（會先用 Chrome 讀地圖資料，再跑這支）。改了迷宮的流程或說明，就改下面的 INFO 再重跑。
 // 注意：整節會重新產生，直接手改 characters.html 這一節的內容會被蓋掉。
 const fs=require('fs'),path=require('path');const L=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-const CW=52,CH=34,BW=44,BH=26;
+const CW=58,CH=42,BW=50,BH=34;
+const MK={tre:['寶','#ffd23a'],key:['鑰','#f0c860'],bk:['大','#ff9a50'],map:['圖','#8ee08a'],cmp:['盤','#7ad0f0'],peach:['桃','#ff9ac0']},MKO=['tre','bk','key','map','cmp','peach'];
 const DC=c=>/N|Z/.test(c)?['#d8402e','魔王門']:/n/.test(c)?['#e8b830','小鑰匙門']:/v/.test(c)?['#a89a80','裂牆']:/z/.test(c)?['#b8743a','木柵']:/[qh]/.test(c)?['#b48ae0','清房柵門']:/!/.test(c)?['#8fa8a0','石閘門']:/m/.test(c)?['#5ad0f0','雷門']:/[?\/]/.test(c)?['#ff8a50','齒輪閘門']:/M/.test(c)?['#8a70b0','陰氣']:/A/.test(c)?['#d8b070','沙堆']:/r/.test(c)?['#5a9ae0','急流']:['#7a8ab0',''];
 function svg(d){
   const W=d.C*CW+8,H=d.R*CH+8+(d.floors?10:0),oy=d.floors?12:4,ox=4;
@@ -23,7 +24,9 @@ function svg(d){
     const boss=has(d.boss,rx,ry),gd=has(d.guards,rx,ry),ex=has(d.exits,rx,ry),sp=has(d.spring,rx,ry);
     o.push(`<rect x="${cx(rx)-BW/2}" y="${cy(ry)-BH/2}" width="${BW}" height="${BH}" rx="3" fill="${boss?'#4a2438':ex?'#2e4a6a':'#2a3552'}" stroke="${boss?'#ff8a7a':ex?'#a8c0f0':'#6a7aa8'}"/>`);
     const t=[boss&&['王','#ff8a7a'],gd&&['封','#e8a8ff'],ex&&['入','#ffffff'],sp&&['泉','#7ae0e8']].filter(Boolean);
-    t.forEach(([s,col],i)=>o.push(`<text x="${cx(rx)+(i-(t.length-1)/2)*13}" y="${cy(ry)+4}" font-size="11" text-anchor="middle" fill="${col}">${s}</text>`));
+    const mk=d.marks.filter(m=>m[0]===rx&&m[1]===ry).map(m=>m[2]).sort((p,q)=>MKO.indexOf(p)-MKO.indexOf(q)),ty=mk.length?cy(ry)-3:cy(ry)+4;
+    t.forEach(([s,col],i)=>o.push(`<text x="${cx(rx)+(i-(t.length-1)/2)*13}" y="${ty}" font-size="11" text-anchor="middle" fill="${col}">${s}</text>`));
+    mk.forEach((k,i)=>o.push(`<text x="${cx(rx)+(i-(mk.length-1)/2)*10}" y="${cy(ry)+(t.length?12:4)}" font-size="9" text-anchor="middle" fill="${MK[k][1]}">${MK[k][0]}</text>`));
   }
   if(d.floors)for(const f of d.floors){const t=f.tag==='上'||f.tag==='下'?f.name:f.tag;o.push(`<rect x="${ox+f.x*CW+2}" y="${oy+f.y*CH-9}" width="${t.length*(t.length>3?9:7)+6}" height="11" rx="3" fill="#1a1630" stroke="#5a8fd8" stroke-width=".6"/>`);o.push(`<text x="${ox+f.x*CW+5}" y="${oy+f.y*CH}" font-size="9" fill="#9ac0f0">${t}</text>`);}
   o.push('</svg>');return o.join('');
@@ -66,7 +69,7 @@ const REG={cellar:'迷霧竹林',palace:'赤沙河',lavacave:'赤焰谷',icepala
 const leg=[['#7a8ab0','一般通道'],['#e8b830','小鑰匙門'],['#d8402e','魔王門'],['#a89a80','裂牆（霹靂彈）'],['#b8743a','木柵（火葫蘆）'],['#b48ae0','清房柵門'],['#8fa8a0','石閘門'],['#5ad0f0','雷門'],['#ff8a50','齒輪閘門'],['#5a9ae0','急流']];
 let h=[];
 h.push(`  <section id="dungeons"><h2>迷宮<small>十座迷宮，每座一種整體形狀和招牌機關（2026-12-25 重新規劃後的版本）</small></h2>`);
-h.push(`    <p class="legend">配置圖：方格是房間（入＝入口、王＝魔王房、泉＝靈泉、封＝封印守衛），房間之間的色塊是門：`+leg.map(([c,t])=>`<span class="sw" style="background:${c}"></span>${t}`).join('　')+`；虛線是樓梯、升降台或登雲台的航線，紅色點線箭頭是掉洞（掉到哪一間）。</p>`);
+h.push(`    <p class="legend">配置圖：方格是房間（入＝入口、王＝魔王房、泉＝靈泉、封＝封印守衛；下面一排小字是房裡拿得到的東西：`+MKO.map(k=>`<b style="color:${MK[k][1]};font-weight:normal">${MK[k][0]}</b>＝${{tre:'寶物',key:'小鑰匙',bk:'大鑰匙',map:'地圖',cmp:'羅盤',peach:'蟠桃碎片'}[k]}`).join('、')+`），房間之間的色塊是門：`+leg.map(([c,t])=>`<span class="sw" style="background:${c}"></span>${t}`).join('　')+`；虛線是樓梯、升降台或登雲台的航線，紅色點線箭頭是掉洞（掉到哪一間）。</p>`);
 h.push(`    <div class="grid wide">`);
 for(const d of L){const I=INFO[d.id];
  h.push(`    <article class="card dun" id="d-${d.id}">`);

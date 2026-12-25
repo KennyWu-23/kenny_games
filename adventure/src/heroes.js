@@ -324,7 +324,7 @@
   const R = o => render(o.g, o.pal), RM = o => render(mirror(o.g), o.pal);
   const VIEWS = [[p => monkeyFB(false, p), p => monkeyFB(true, p), monkeyS], [p => girlFB(false, p), p => girlFB(true, p), girlS]];
   const build = PS => VIEWS.map(([d, u, l]) => [PS.map(p => R(d(p))), PS.map(p => R(u(p))), PS.map(p => R(l(p))), PS.map(p => RM(l(p)))]);
-  G.spr.hero = build(POSE); G.heroKit = { POSE, build }; // heroKit 給 docs/walk_demo.html 比較不同的走路姿勢用
+  G.spr.hero = build(POSE);
   // 揮棍／揮劍時握武器的手在哪裡（相對腳底中心的畫面座標）：heroHand[方向][影格 4~6]，給畫棍子用
   G.spr.heroHand = [0, 1, 2, 3].map(d => POSE.map(p => {
     if (!p.hand) return null; const [hx, hy] = p.hand[d === 0 ? 'fb' : d === 1 ? 'bk' : 'sd'], dx = d < 2 ? p.tw[d ? 'bk' : 'fb'] : 0, wx = (hx + dx) / 2 - 14, wy = (hy + p.bob) / 2 - 35;

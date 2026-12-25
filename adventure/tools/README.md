@@ -24,7 +24,8 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 | `check.sh` | 迷宮檢查：怪物卡牆、每間走不走得到、寶箱和魔王走不走得到、小鑰匙夠不夠 |
 | `progress.sh` | 全流程檢查：模擬新存檔照順序破十座迷宮，看會不會卡關（程式在 `progress.js`） |
 | `rooms.sh` | 迷宮每一間各截一張圖，拼成一張總覽 |
-| `dun_docs.sh` | 重新產生 `docs/characters.html` 的「迷宮」一節（配置圖從地圖資料畫，說明文字在 `dun_docs.js`） |
+| `dun_docs.sh` | 重新產生 `docs/characters.html` 的「迷宮」一節（配置圖從地圖資料畫，標出寶物、鑰匙、地圖、羅盤在哪間；說明文字在 `dun_docs.js`） |
+| `terrain_docs.sh` | 重新產生 `docs/characters.html` 的「地形」一節（小圖從遊戲畫面裁下來，程式在 `terrain.js`；說明文字在 `terrain_docs.js`） |
 | `sheet.py` | 把好幾張截圖拼成一張（每排 3 張） |
 | `chrome_guard.sh` | Chrome 設定檔的保護（見上面的規則） |
 
@@ -102,7 +103,15 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 ./dun_docs.sh
 ```
 
-配置圖從目前的地圖資料重畫；入口、形狀、流程等文字在 `dun_docs.js` 的 `INFO` 裡改。整節會重新產生，**不要直接手改 characters.html 的這一節**。
+配置圖從目前的地圖資料重畫（房間裡的寶物、小鑰匙、大鑰匙、地圖、羅盤、蟠桃碎片也從寶箱和罐子的資料標上去）；入口、形狀、流程等文字在 `dun_docs.js` 的 `INFO` 裡改。整節會重新產生，**不要直接手改 characters.html 的這一節**。
+
+### terrain_docs.sh：更新 characters.html 的地形一節
+
+```bash
+./terrain_docs.sh
+```
+
+`terrain.js` 在每種地形出現的地圖上找一個地方，從遊戲畫面裁一塊 3×3 格的小圖（不畫主角和妖怪、拿掉黑暗和霧）；有「解開後」樣子的（水 → 冰面、燭台 → 點亮……）再裁一張。要加新地形：在 `terrain.js` 的 `LIST` 加代號，在 `terrain_docs.js` 的 `INFO` 寫名稱和說明、放進 `GROUPS` 的一組。這一節放在「迷宮」前面，一樣整節重新產生，**不要手改**。
 
 ### sheet.py：拼圖
 
