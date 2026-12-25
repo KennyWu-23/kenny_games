@@ -57,6 +57,7 @@
   // ── 魚種（釣魚系統）──
   // spot：在哪種水域出現（地圖的 fishSpot）；w：出現權重；val：賣價（0 = 賣不掉）；size：長度範圍（公分）
   // pow：力氣（越大越難收線）；win：上鉤後可以拉竿的秒數；col：[身體色, 腹部／點綴色]；fin：鰭的顏色
+  // cond：要符合條件才會出現（rain：下雨的時候；boss_palace：打倒鯰魚大王之後）；前 8 種是第一頁，後 8 種是第二頁
   G.fish = {
     crucian: { name: '小鯽魚', spot: 'pond', w: 50, val: 5, size: [8, 16], pow: 0.8, win: 0.8, col: ['#9aa3ad', '#dfe4ea'], fin: '#7d8792' },
     goldfish: { name: '金魚', spot: 'pond', w: 25, val: 15, size: [6, 12], pow: 0.7, win: 0.6, col: ['#ff8a2a', '#ffd23a'], fin: '#ffb060' },
@@ -65,8 +66,17 @@
     grass: { name: '草魚', spot: 'river', w: 45, val: 9, size: [30, 60], pow: 1.0, win: 0.75, col: ['#8aa05a', '#e0e0b0'], fin: '#6a8040' },
     catfish: { name: '大鯰魚', spot: 'river', w: 24, val: 27, size: [50, 110], pow: 1.55, win: 0.65, col: ['#5a5048', '#c8b8a0'], fin: '#463e38' },
     redscale: { name: '赤鱗鯉', spot: 'river', w: 7, val: 90, size: [40, 85], pow: 1.9, win: 0.5, col: ['#e0402c', '#ffd23a'], fin: '#ffd23a', rare: true },
-    clam: { name: '河蚌', spot: 'river', w: 24, val: 18, size: [8, 15], pow: 0.4, win: 0.9, col: ['#6a7a9a', '#d8e0f0'] }
+    clam: { name: '河蚌', spot: 'river', w: 24, val: 18, size: [8, 15], pow: 0.4, win: 0.9, col: ['#6a7a9a', '#d8e0f0'] },
+    rainbow: { name: '虹紋魚', spot: 'pond', w: 10, val: 45, size: [20, 40], pow: 1.1, win: 0.6, col: ['#6a9ac8', '#eef4ff'], fin: '#a088c8', rare: true, cond: 'rain' },
+    goldcat: { name: '金鬚鯰', spot: 'river', w: 8, val: 120, size: [60, 120], pow: 1.8, win: 0.5, col: ['#c8a03a', '#f4e4b0'], fin: '#9a7424', rare: true, cond: 'boss_palace' },
+    icetrout: { name: '冰鱒', spot: 'frost', w: 45, val: 12, size: [20, 45], pow: 1.0, win: 0.75, col: ['#7aa4c0', '#eef6fa'], fin: '#6a90a8' },
+    icefish: { name: '冰魚', spot: 'frost', w: 35, val: 18, size: [8, 16], pow: 0.5, win: 0.85, col: ['#bcdce8', '#f4fbff'], fin: '#a8cadc' },
+    sturgeon: { name: '寒潭鱘', spot: 'frost', w: 8, val: 130, size: [80, 160], pow: 2.0, win: 0.45, col: ['#56687a', '#d0d8e0'], fin: '#465664', rare: true },
+    snakehead: { name: '鱧魚', spot: 'canal', w: 45, val: 14, size: [30, 70], pow: 1.2, win: 0.7, col: ['#56643e', '#d0cca0'], fin: '#465232' },
+    eel: { name: '黑鰻', spot: 'canal', w: 30, val: 24, size: [40, 90], pow: 1.3, win: 0.6, col: ['#3c3c4c', '#8a8a9c'], fin: '#2e2e3a' },
+    gearfish: { name: '銅機關魚', spot: 'canal', w: 8, val: 110, size: [20, 30], pow: 1.6, win: 0.5, col: ['#c49a40', '#ecdca4'], fin: '#9a7428', rare: true }
   };
+  G.fishSpots = { pond: '雲來鎮池塘', river: '赤沙河', frost: '寒霜嶺的寒潭', canal: '千機城的水道' };
 
   G.maps = {
     // ── 樞紐：雲來鎮 ──
@@ -489,7 +499,7 @@
     // 中間是一大片結冰的湖（會滑）；北邊一道山崖，缺口被大冰塊堵住，要用火葫蘆融掉才到得了冰晶宮
     // 西南的池塘中間有小島（要用寒冰珠把水凍成冰路）；東南那圈石頭是障眼法，要用照妖鏡照開
     frost: {
-      name: '寒霜嶺', theme: 'snow',
+      name: '寒霜嶺', theme: 'snow', fishSpot: 'frost',
       build() {
         const m = M(40, 30, '.').frame('#');
         m.rect(26, 12, 14, 2, '_');                                                 // 東邊入口的路
@@ -1135,7 +1145,7 @@
     // ── 第 9 區：千機城（蜃氣沙漠往西，要帶著避毒珠走過毒水溝）── 一座到處是機關的老城：輸送帶、定時冒出來的地刺、轉個不停的刀輪閘
     //   西北的機關樓大門由兩個開關控制：北邊輸送帶通道盡頭的開關（輸送帶太快走不上去，要踩風火輪衝上去）、南邊水池小島上的開關（伸縮棍隔著水打得到）
     gearcity: {
-      name: '千機城', theme: 'mech',
+      name: '千機城', theme: 'mech', fishSpot: 'canal',
       build() {
         const m = M(40, 30, '.').frame('#');
         m.scatter('$', 12, 1901, 1, 1, 38, 28).scatter('x', 5, 1902, 1, 1, 38, 28).scatter('|', 5, 1903, 1, 1, 38, 28);

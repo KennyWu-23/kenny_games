@@ -497,7 +497,7 @@
   // 問問題：choices 是選項（直排，上下選）；沒給就是「是／否」，回呼拿到 true／false，有給就拿到選了第幾個
   function ask(pages, cb, choices, o) { say(pages, cb, Object.assign({ choices: choices || ['是', '否'], yesNo: !choices }, o)); }
   function talkTo(id) { st.talker = id; try { TALK[id](); } finally { st.talker = null; } }
-  G.dev = { say, ask, talkTo }; // 測試用：直接開對話
+  G.dev = { say, ask, talkTo, pickFish }; // 測試用：直接開對話、抽一條魚
   function updateDialog(dt) {
     const d = st.dialog, len = d.pg[d.i].join('').length, before = Math.floor(d.n);
     d.n = Math.min(len, d.n + dt * 32);
@@ -657,11 +657,17 @@
         return;
       }
       const after = () => {
-        if (n >= kinds.length && !f.goldHook) {
+        const all = kinds.every(k => (f.book || {})[k]);
+        if (baseFish().every(k => (f.book || {})[k]) && !f.goldHook) {
           f.goldHook = true; sfx(523, 0.1); setTimeout(() => sfx(659, 0.1), 100); setTimeout(() => sfx(988, 0.25), 200);
-          say(['這一帶的魚你全都釣過一輪了！老夫佩服。', '這只「金魚鉤」送你。魚比較好上鉤，稀有的魚也更常出現，線也沒那麼容易斷。']);
+          say(['這一帶的魚你全都釣過一輪了！老夫佩服。', '這只「金魚鉤」送你。魚比較好上鉤，稀有的魚也更常出現，線也沒那麼容易斷。', '對了，聽說寒霜嶺的寒潭、千機城的水道也有魚，那裡的魚老夫可沒見過。']);
+        } else if (all && !f.fishMaster) { // 16 種全部釣到
+          f.fishMaster = true; p.money += 200; [523, 659, 784, 1047, 1319].forEach((n2, i) => setTimeout(() => sfx(n2, 0.12, 'triangle', 0.045), i * 90));
+          say([`${kinds.length} 種魚全都釣到了！老夫釣了一輩子，也沒見過這麼齊全的魚簍。`, '從今天起，你就是雲來鎮的「釣魚大師」了！這 200 兩是老夫的一點心意。', '領到了 200 兩！']);
         } else {
-          const tips = ['赤沙河的赤鱗鯉力氣奇大，收線要有耐心，牠一掙扎就先放手。', '錦鯉很少見，常常要等上好一陣子才肯咬鉤。', '浮標輕輕抖一下只是魚在試探，別急著拉。', '聽說有人從池塘裡釣起過草鞋，哈哈。', '下雨天的魚特別愛咬鉤，稀有的魚也比較常露臉。'];
+          const tips = ['赤沙河的赤鱗鯉力氣奇大，收線要有耐心，牠一掙扎就先放手。', '錦鯉很少見，常常要等上好一陣子才肯咬鉤。', '浮標輕輕抖一下只是魚在試探，別急著拉。', '聽說有人從池塘裡釣起過草鞋，哈哈。', '下雨天的魚特別愛咬鉤，稀有的魚也比較常露臉。聽說池塘裡有一種魚，只有下雨天才肯出來。',
+            f.boss_palace ? '鯰魚大王一倒，赤沙河的魚都回來了。聽說最近有人看到長著金色鬍鬚的鯰魚……' : '赤沙河最近不太平靜，水底常有個大黑影把人家釣到的魚搶走。',
+            '寒霜嶺的寒潭、千機城的水道也有魚，那裡的魚老夫可沒見過。'];
           say([`魚類圖鑑：${n}／${kinds.length} 種。按 {esc} 打開選單可以看圖鑑。`, tips[Math.floor(Math.random() * tips.length)]]);
         }
       };
@@ -2692,8 +2698,12 @@
     toast('要面向水邊才能拋竿。'); sfx(120, 0.08);
   }
   function endFishing(msg) { st.fishing = null; toast(msg, 2.2); sfx(260, 0.12, 'triangle', 0.03, -120); }
+  // 有出現條件的魚：rain＝下雨的時候才有；boss_palace＝打倒鯰魚大王之後赤沙河才有
+  const fishOk = F => !F.cond || (F.cond === 'rain' ? raining() : !!st.flags[F.cond]);
+  // 金魚鉤：雲來鎮池塘和赤沙河「平常就有」的魚（前 8 種）全部釣過；釣魚大師：16 種全部釣過
+  const baseFish = () => Object.keys(G.fish).filter(k => (G.fish[k].spot === 'pond' || G.fish[k].spot === 'river') && !G.fish[k].cond);
   function pickFish() {
-    const spot = G.maps[st.map].fishSpot, gold = st.flags.goldHook, list = Object.keys(G.fish).filter(k => G.fish[k].spot === spot);
+    const spot = G.maps[st.map].fishSpot, gold = st.flags.goldHook, list = Object.keys(G.fish).filter(k => G.fish[k].spot === spot && fishOk(G.fish[k]));
     const w = list.map(k => G.fish[k].w * (gold && G.fish[k].rare ? 1.8 : 1) * (raining() && G.fish[k].rare ? 1.6 : 1)), tot = w.reduce((a, b) => a + b, 0);
     let r = Math.random() * tot; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; }
     return list[0];
@@ -2719,6 +2729,9 @@
         if (f.nib > 0) f.nib -= dt;
         else if (Math.random() < dt * 0.55 && f.t < f.wait - 0.5) { f.nib = 0.3; sfx(500, 0.04, 'sine', 0.025); }
         if (hit || moved) return endFishing(f.nib > 0 ? '太早拉竿，魚被嚇跑了。' : '收起了釣竿。');
+        if (f.t >= f.wait && st.map === 'river' && !st.flags.boss_palace && Math.random() < 0.1) { // 鯰魚大王還在的時候：水底的大黑影偶爾把魚搶走
+          st.quake = 0.35; sfx(90, 0.35, 'sawtooth', 0.05, -40); return endFishing('水底一個巨大的黑影竄過來，把魚連同魚餌一口吞掉了……');
+        }
         if (f.t >= f.wait) {
           f.phase = 'bite'; f.t = 0; f.fish = pickFish(); f.win = G.fish[f.fish].win * (gold ? 1.5 : 1);
           sfx(880, 0.06, 'square', 0.05); setTimeout(() => sfx(1175, 0.1, 'square', 0.05), 70);
@@ -3353,7 +3366,7 @@
       else if (s === '寶物') { pz.treasure = { sel: 0 }; sfx(660, 0.04); }
       else if (s === '地圖') { pz.map = { world: !dun() }; sfx(660, 0.04); }
       else if (s === '妖怪圖鑑') { st.ebook = { sel: 0 }; sfx(660, 0.04); }
-      else if (s === '釣魚圖鑑') st.book = true;
+      else if (s === '釣魚圖鑑') { st.book = true; st.bookPg = 0; }
       else if (s === '設定') { st.cfgUI = { sel: 0 }; sfx(660, 0.04); }
       else if (s === '儲存進度') { if (dun()) { pz.msg = '在此無法存檔！'; sfx(120, 0.1); } else st.slots = { mode: 'save', sel: 0 }; } // 迷宮裡不能存檔（原作規則）
       else { st.pause = null; startFade(() => { st.mode = 'title'; st.menu = 0; }); }
@@ -3682,14 +3695,16 @@
     bx.fillStyle = 'rgba(8,6,20,0.85)'; bx.fillRect(0, 0, W, H);
     text(`釣魚圖鑑　${n}／${kinds.length}`, 160, 8, { size: 12, align: 'center', color: '#ffe066' });
     text('{act}／{esc} 返回', 312, 10, { size: 8, align: 'right', color: '#c9c9d8' });
-    kinds.forEach((k, i) => {
+    const pg = st.bookPg || 0; text(`◀ ${pg + 1}／2 ▶`, 8, 10, { size: 8, color: '#c9c9d8' }); // 一頁 8 種，← → 換頁
+    kinds.slice(pg * 8, pg * 8 + 8).forEach((k, i) => {
       const F = G.fish[k], x = 10 + (i % 4) * 76, y = 28 + Math.floor(i / 4) * 76, cx = x + 36, got = !!book[k];
       box(x, y, 72, 72);
       fishIcon(k, cx - 18, y + 5, 36, got);
       text(got ? F.name : '？？？', cx, y + 42, { size: 9, align: 'center', color: got ? (F.rare ? '#ffd23a' : '#ffffff') : '#8f8fa8' });
-      text(got ? `最大 ${book[k]} 公分` : (F.spot === 'pond' ? '雲來鎮池塘' : '赤沙河'), cx, y + 56, { size: 8, align: 'center', color: '#c9c9d8' });
+      const where = G.fishSpots[F.spot].replace('的', '') + (F.cond === 'rain' ? '（雨天）' : F.cond ? '（？）' : '');
+      text(got ? `最大 ${book[k]} 公分` : where, cx, y + 56, { size: F.cond ? 7.5 : 8, align: 'center', color: '#c9c9d8' });
     });
-    const status = !st.flags.rod ? '還沒有釣竿：去找雲來鎮池塘邊的老漁翁' : st.flags.goldHook ? '已持有「金魚鉤」' : '全部釣到後，去找老漁翁看看';
+    const status = !st.flags.rod ? '還沒有釣竿：去找雲來鎮池塘邊的老漁翁' : st.flags.fishMaster ? '釣魚大師！16 種全部釣到了' : st.flags.goldHook ? (n >= kinds.length ? '全部釣到了！去找老漁翁看看' : '已持有「金魚鉤」') : pg === 0 ? '這一頁全部釣到後，去找老漁翁看看' : '這一頁的魚在更遠的地方，或要等時機';
     text(status, 160, 184, { size: 9, align: 'center', color: '#c9e8ff' });
   }
   function drawMini() {
@@ -3721,7 +3736,7 @@
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.cfgUI) return updateCfg();
     if (st.slots) return updateSlots();
-    if (st.book) { if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
+    if (st.book) { if (pressed.left || pressed.right) { st.bookPg = (st.bookPg || 0) ^ 1; sfx(660, 0.04); } if (pressed.act || pressed.esc) { st.book = false; sfx(440, 0.05); } return; }
     if (st.ebook) return updateEBook();
     if (st.mode === 'title') return updateTitle();
     if (st.mode === 'select') return updateSelect();
@@ -3773,7 +3788,7 @@
     if (q.get('intro')) { st.mode = 'intro'; st.intro = { t: +q.get('intro') || 0 }; }
     if (q.get('end')) { st.mode = 'ending'; st.end = { t: +q.get('end') || 0 }; }
     if (q.get('ebook')) { st.flags.kills = {}; BESTIARY.forEach(([t], i) => { if (i % 3 !== 2) st.flags.kills[t] = 1 + (i * 7) % 23; }); st.ebook = { sel: +q.get('ebook') - 1 || 0 }; } // 打開妖怪圖鑑（附範例紀錄，每 3 種有 1 種還沒打倒）
-    if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24 }; st.book = true; }
+    if (q.get('book')) { st.flags.book = { crucian: 12, koi: 48, catfish: 80, sandal: 24, icetrout: 33, gearfish: 26 }; st.book = true; st.bookPg = +q.get('book') - 1 || 0; }
   } else if (q.get('mode')) st.mode = q.get('mode');
   requestAnimationFrame(frame);
 })();
