@@ -1586,6 +1586,12 @@
   }
   // 迷宮重做過（地圖的 ver 比存檔記的新）：這座迷宮的房間、門、機關、小鑰匙全部重來；拿過的道具、大鑰匙、地圖、羅盤、打倒的魔王照樣算
   const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'lf', 'gr', 'sl', 'keys'];
+  // 迷宮的入口：別張地圖走進這座迷宮時的落點 [x, y, 方向]（野外地圖沒有，回傳 null）
+  function dunEntry(name) {
+    if (!G.maps[name] || !G.maps[name].dungeon) return null;
+    for (const k in G.maps) for (const e of G.maps[k].exits || []) if (e.to === name && e.tx != null) return [e.tx, e.ty, e.dir != null ? e.dir : 1];
+    return null;
+  }
   function migrateDun(name, d) {
     const f = st.flags; for (const k of Object.keys(f)) if (DUN_FLAGS.some(p => k.startsWith(p + '_' + name))) delete f[k];
     for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if ((e.type === 'pot' || e.type === 'block') && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
@@ -2725,14 +2731,16 @@
     for (const o of st.ents) if (o.type === 'trap') o.fire = 0; // 魔王啟動的地刺也一起停下來
     sfx(60, 1, 'sawtooth', 0.07, -20); toast(`打倒${e.name}了！`, 3);
   }
+  function relightRoom(e) { const r = roomAt(e.x, e.y); for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') { st.grid[y][x] = 'V'; fx_(x * T + 8, y * T - 6, 'spark'); } }
   function bossDead(e) {
     if (e.guard) { // 封印守衛：打倒就破了這道封印（地圖的 mechs 用 ['f', 旗標] 接著亮封印台、開天梯）
       e.dead = true; st.flags[e.guard] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff'); st.flash = 0.3;
+      if (e.kind === 'general') relightRoom(e); // 殭屍將軍的幻影：跟本尊一樣，打倒後燭台全部重新亮起來
       [523, 659, 784, 1047, 1319].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120)); updateMechs(); return;
     }
     e.dead = true; st.flags['boss_' + st.map] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff');
     if (e.kind !== 'demon') { st.flags['peachAt_' + st.map] = [e.x, e.y]; st.ents.push(peachPick(e.x, e.y)); } // 最終魔王不掉蟠桃（體力上限最多 16 顆心）
-    if (e.kind === 'general') { const r = roomAt(e.x, e.y); for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') { st.grid[y][x] = 'V'; fx_(x * T + 8, y * T - 6, 'spark'); } } // 打倒殭屍將軍：燭台全部重新亮起來
+    if (e.kind === 'general') relightRoom(e); // 打倒殭屍將軍：燭台全部重新亮起來
     if (G.music) G.music.jingle('victory'); else [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
     if (e.kind === 'demon') { st.flags.cleared = true; st.endT = 3.5; } // 打倒最後的魔王：過一下進結局
     else st.shardT = 2; // 其他魔王：過一下飄出鎮雲珠的碎片
@@ -3559,7 +3567,14 @@
     st.p.maxHp = heartMax(); st.p.hp = Math.min(st.p.hp, st.p.maxHp);
     { const p = st.p; p.items = p.items.filter(id => ITEMS[id]); if (p.item && !ITEMS[p.item]) p.item = p.items[0] || null; } // 舊存檔：拿掉已經移除的道具（旋風棍）
     { const q = st.p, w = q.items.indexOf('wheel'); if (w >= 0) { q.items.splice(w, 1); st.flags.wheel = true; if (q.item === 'wheel') q.item = q.items[q.items.length - 1] || null; } } // 舊存檔：風火輪從道具改成寶物
-    loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
+    // 存檔停在重做過的迷宮裡（這次讀檔才換成新地圖）：舊座標在新地圖上可能是牆、熔岩或缺口，改從迷宮入口出發
+    const d0 = G.maps[s.map], mig = !!(d0 && d0.ver && (st.flags['ver_' + s.map] || 1) < d0.ver), en = dunEntry(s.map);
+    if (mig && en) { loadMap(s.map, en[0], en[1], en[2]); toast('這座迷宮的樣子變了——從入口重新出發吧！', 3); }
+    else {
+      loadMap(s.map, Math.floor(s.x / T), Math.floor((s.y - 14) / T), s.dir); st.p.x = s.x; st.p.y = s.y; st.p.safe = [s.x, s.y]; // 直接在存檔的位置載入（先放在 (0,0) 再搬過去，迷宮會當成換房間、整個畫面滑過去）
+      if (en && !canStand(st.p, s.x, s.y)) loadMap(s.map, en[0], en[1], en[2]); // 保險：存檔的位置卡在牆裡，也改從入口出發
+    }
+    camTarget(true); st.mode = 'play'; return true;
   }
   function updateSlots() {
     const sl = st.slots;
