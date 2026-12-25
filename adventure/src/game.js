@@ -457,33 +457,61 @@
     }
     return out;
   }
-  function say(pages, done, choice) {
-    const pg = [];
-    for (const s of pages) { const ls = wrap(s, 22); for (let i = 0; i < ls.length; i += 3) pg.push(ls.slice(i, i + 3)); }
-    st.dialog = { pg, i: 0, n: 0, done, choice: !!choice, sel: 0 }; if (st.p) stopCharge(st.p);
+  // 說話的人：跟 NPC 說話時（st.talker）對話框左邊放頭像、上面放名字；旁白（「得到了…」、括號裡的）不放頭像
+  const SPEAKER = { tudi: ['土地公', 'elder'], villager: ['村民', 'villager'], fisher: ['老漁翁', 'fisher'], owner: ['彈弓屋老闆', 'owner'], merchant: ['雜貨鋪掌櫃', 'merchant'], innkeeper: ['客棧老闆娘', 'innkeeper'] };
+  const narr = s => /^(（|得到了|拿到了|領到了)/.test(s);
+  function say(pages, done, o) {
+    o = o || {}; const who = o.who !== undefined ? o.who : st.talker || null, pg = [], pw = [];
+    for (let s of pages) {
+      s = keyfy(s); const w = who && SPEAKER[who] && !narr(s) ? who : null;
+      if (w && s.startsWith(SPEAKER[w][0] + '：')) s = s.slice(SPEAKER[w][0].length + 1); // 有頭像和名字牌，就不用再寫「老漁翁：」
+      const ls = wrap(s, w ? 20 : 22); for (let i = 0; i < ls.length; i += 3) { pg.push(ls.slice(i, i + 3)); pw.push(w); }
+    }
+    st.dialog = { pg, pw, i: 0, n: 0, done, who, choices: o.choices || null, yesNo: !!o.yesNo, sel: 0 }; if (st.p) stopCharge(st.p);
   }
-  function ask(pages, cb) { say(pages, cb, true); }
+  // 問問題：choices 是選項（直排，上下選）；沒給就是「是／否」，回呼拿到 true／false，有給就拿到選了第幾個
+  function ask(pages, cb, choices, o) { say(pages, cb, Object.assign({ choices: choices || ['是', '否'], yesNo: !choices }, o)); }
+  function talkTo(id) { st.talker = id; try { TALK[id](); } finally { st.talker = null; } }
+  G.dev = { say, ask, talkTo }; // 測試用：直接開對話
   function updateDialog(dt) {
     const d = st.dialog, len = d.pg[d.i].join('').length, before = Math.floor(d.n);
     d.n = Math.min(len, d.n + dt * 32);
     if (Math.floor(d.n) > before && Math.floor(d.n) % 3 === 0) sfx(520, 0.02, 'square', 0.015);
     const last = d.i === d.pg.length - 1, full = d.n >= len;
-    if (d.choice && last && full && (pressed.left || pressed.right)) { d.sel ^= 1; sfx(660, 0.04); }
+    if (d.choices && last && full && (pressed.up || pressed.down || pressed.left || pressed.right)) { const n = d.choices.length; d.sel = (d.sel + (pressed.up || pressed.left ? n - 1 : 1)) % n; sfx(660, 0.04); }
     if (pressed.act) {
       if (!full) d.n = len;
       else if (!last) { d.i++; d.n = 0; }
-      else { st.dialog = null; sfx(440, 0.05); if (d.done) d.done(d.choice ? d.sel === 0 : undefined); }
+      else {
+        st.dialog = null; sfx(440, 0.05);
+        st.talker = d.who; // 接著說的話（回呼裡的 say）還是同一個人
+        try { if (d.done) d.done(d.choices ? (d.yesNo ? d.sel === 0 : d.sel) : undefined); if (!st.dialog && st.talkThen) { const f = st.talkThen; st.talkThen = null; f(); } } finally { st.talker = null; }
+      }
     }
   }
+  // 頭像：框裡放大 NPC 的上半身（k 是放大倍數，dy 調整頭在框裡的高低）
+  const FACE = { elder: [3, 26], villager: [3.2, 30], fisher: [3, 26], owner: [3.1, 28], merchant: [3.1, 28], innkeeper: [3, 26] };
+  function npcFace(w, x, y, wd, ht) {
+    const key = SPEAKER[w][1], im = spr.npc[key][0], [k, dy] = FACE[key], s = k / G.K;
+    bx.fillStyle = '#2e2a48'; bx.fillRect(x, y, wd, ht);
+    const g = bx.createLinearGradient(0, y, 0, y + ht); g.addColorStop(0, 'rgba(255,230,160,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(x, y, wd, ht);
+    bx.save(); bx.beginPath(); bx.rect(x, y, wd, ht); bx.clip(); bx.imageSmoothingEnabled = false;
+    bx.drawImage(im, x + wd / 2 - 14 * s, y + ht + dy - (G.ih(im) - 1) * s, G.iw(im) * s, G.ih(im) * s); bx.restore();
+    bx.strokeStyle = '#c8a860'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, wd - 1, ht - 1);
+  }
   function drawDialog() {
-    const d = st.dialog; box(12, 138, 296, 56);
+    const d = st.dialog, w = d.pw[d.i], tx = w ? 70 : 22; box(12, 138, 296, 56);
+    if (w) { npcFace(w, 18, 143, 46, 46); const nm = SPEAKER[w][0]; box(12, 121, nm.length * 11 + 18, 18); text(nm, 21, 124, { size: 10, color: '#ffe8a0' }); }
     let n = Math.floor(d.n);
-    d.pg[d.i].forEach((ln, i) => { const s = ln.slice(0, n); n -= ln.length; if (n < 0) n = 0; text(s, 22, 146 + i * 15, { size: 11 }); });
+    d.pg[d.i].forEach((ln, i) => { const s = ln.slice(0, n); n -= ln.length; if (n < 0) n = 0; text(s, tx, 146 + i * 15, { size: 11 }); });
     const full = d.n >= d.pg[d.i].join('').length, last = d.i === d.pg.length - 1;
-    if (d.choice && last && full) {
-      ['是', '否'].forEach((s, i) => { box(232 + i * 36, 120, 32, 18); if (d.sel === i) { bx.fillStyle = '#ffd23a'; bx.fillRect(235 + i * 36, 133, 26, 2); } text(s, 248 + i * 36, 123, { size: 10, align: 'center', color: d.sel === i ? '#ffe066' : '#c9c9d8' }); });
+    if (d.choices && last && full) { // 選項：疊在對話框右上方，直排
+      const n = d.choices.length, cw = Math.max(...d.choices.map(c => c.length)) * 10.5 + 28, h = n * 15 + 8, x0 = 308 - cw, y0 = 136 - h;
+      box(x0, y0, cw, h);
+      d.choices.forEach((c, i) => { const on = d.sel === i; if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(x0 + 3, y0 + 3 + i * 15, cw - 6, 15); } text((on ? '▶ ' : '　') + c, x0 + 8, y0 + 5 + i * 15, { size: 10, color: on ? '#ffe066' : '#c9c9d8' }); });
     } else if (full && Math.floor(st.t * 3) % 2) { bx.fillStyle = '#ffd23a'; bx.fillRect(294, 184, 5, 2); bx.fillRect(295, 186, 3, 1); bx.fillRect(296, 187, 1, 1); }
   }
+
 
   // ───────────── 互動 ─────────────
   // ── 通用的清單選單（雜貨鋪、告示牌）：上下選、Z 確定、Esc 離開 ──
@@ -552,9 +580,19 @@
     say(['喝了一口靈泉的水……', '體力和法力全部回復了！']);
   }
   function healAll() { const p = st.p; p.hp = p.maxHp; p.mp = 100; sfx(660, 0.25, 'triangle', 0.05, 440); }
+  // 土地公的仙泉：選紅色（體力）或綠色（法力），裝進一個空的葫蘆瓶
+  function tudiGift(stage) {
+    ask(['對了，鎮雲珠的光一照，廟後的仙泉又湧出來了。你的葫蘆瓶有空的，老夫替你裝一瓶吧。要哪一種？'], c => {
+      const p = st.p, i = p.gourds.indexOf('e'); if (i < 0) return;
+      const g = c ? 'g' : 'r'; p.gourds[i] = g; st.flags.tudiGift = stage;
+      [523, 784, 1047].forEach((n, k) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), k * 80));
+      hold(c ? 'gourdG' : 'gourdR', [`得到了一瓶「${c ? '綠色' : '紅色'}泉水」！`, `按 {${c ? 'green' : 'red'}} 喝下去，${c ? '法力' : '體力'}一口氣全部補滿。`]);
+    }, ['紅色泉水（補體力）', '綠色泉水（補法力）'], { who: 'tudi' });
+  }
   const TALK = {
     tudi() {
-      const f = st.flags;
+      const f = st.flags, stage = BOSSES.filter(([b]) => f[b]).length;
+      if (stage > (f.tudiGift || 0) && st.p.gourds.includes('e')) st.talkThen = () => tudiGift(stage); // 每打倒一隻魔王，有空瓶就送一瓶仙泉（講完話之後才問）
       if (!f.met) { f.met = true; say(['你來得正好！老夫是此地的土地公。你也看見天上那團黑雲了吧？', '前些日子，供在廣場上、保佑雲來鎮的寶物「鎮雲珠」，被黑雲裡的妖魔奪走，碎成了九片。', '碎片落到各地，被當地的妖怪撿了去，牠們一個個變得兇暴起來。打倒那些妖怪，碎片就會自己飛回廣場的供台上。', '南邊赤沙河有水妖作亂，通往河岸的路已經被石獅封住了。', '要讓石獅讓路，得出示我的令牌——可惜令牌被遊魂偷走，藏進了東邊迷霧竹林底下的地窖深處。', '地窖的入口就在竹林茂密的草叢底下，用你的兵器把草叢劈開找找看。來，老夫先替你補滿元氣！'], healAll); }
       else if (!f.token) say(['令牌藏在迷霧竹林底下的地窖深處。地窖的入口在竹林的草叢底下，把草叢劈開找找看。', '地窖裡的門大多上了鎖，鑰匙說不定就在妖怪身邊或罐子裡。', '聽說地窖最深處住著一隻竹子成精的妖怪，令牌多半就在牠那裡。', '元氣已經替你補滿了。'], healAll);
       else if (!f.gateOpen) say(['找到令牌了！快拿去給南邊的石獅看吧。', '元氣已經替你補滿了。'], healAll);
@@ -574,11 +612,12 @@
     },
     innkeeper() {
       const p = st.p;
-      ask(['客倌一路辛苦了！住一晚 10 兩，體力和法力都替你補滿，還能把冒險的進度記下來。要住嗎？'], yes => {
-        if (!yes) { say(['好的，需要時再來啊！']); return; }
+      ask(['客倌一路辛苦了！住一晚 10 兩，體力和法力都替你補滿，還能把冒險的進度記下來。要住嗎？'], c => {
+        if (c === 2) { say(['好的，需要時再來啊！']); return; }
+        if (c === 1) { say(['好，替客倌把進度記下來。選一個存檔的位置吧。'], () => { st.slots = { mode: 'save', sel: 0 }; }); return; } // 只存檔，不收錢也不補血
         if (p.money < 10) { say(['哎呀，客倌的銀兩好像不夠……']); return; }
-        p.money -= 10; startFade(() => { healAll(); say(['（一覺睡到天亮，精神飽滿！）', '要把進度記下來嗎？選一個存檔的位置吧。'], () => { st.slots = { mode: 'save', sel: 0 }; }); });
-      });
+        p.money -= 10; startFade(() => { healAll(); say(['（一覺睡到天亮，精神飽滿！）', '要把進度記下來嗎？選一個存檔的位置吧。'], () => { st.slots = { mode: 'save', sel: 0 }; }, { who: 'innkeeper' }); });
+      }, ['住一晚（10 兩）', '只記下進度', '不用了']);
     },
     villager() {
       const n = shardCount(), f = st.flags;
@@ -603,18 +642,18 @@
       };
       let cnt = 0, val = 0; for (const k in p.basket) { cnt += p.basket[k]; val += p.basket[k] * G.fish[k].val; }
       if (!cnt) return after();
-      ask([`魚簍裡有 ${cnt} 條魚，老夫出 ${val} 兩收購，賣不賣？`], yes => {
-        if (!yes) return after();
+      ask([`魚簍裡有 ${cnt} 條魚，老夫出 ${val} 兩收購，賣不賣？`], c => {
+        if (c) return after();
         p.money += val; p.basket = {}; sfx(988, 0.06); setTimeout(() => sfx(1319, 0.12), 60);
         say([`成交！這是 ${val} 兩。`], after);
-      });
+      }, [`賣掉（${val} 兩）`, '先不賣']);
     },
     owner() {
-      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 10 兩，三盞全中再加賞 10 兩。' + (st.flags.slingBit ? '' : '頭一回三盞全中的客倌，小店還送一片蟠桃碎片！'), '玩一次 30 兩，客倌要不要試試？'], yes => {
-        if (!yes) return say(['歡迎下次再來。']);
+      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 10 兩，三盞全中再加賞 10 兩。' + (st.flags.slingBit ? '' : '頭一回三盞全中的客倌，小店還送一片蟠桃碎片！'), '玩一次 30 兩，客倌要不要試試？'], c => {
+        if (c) return say(['歡迎下次再來。']);
         if (st.p.money < 30) return say(['客倌的銀兩不夠喔。']);
         st.p.money -= 30; startMini();
-      });
+      }, ['玩一次（30 兩）', '不玩']);
     }
   };
   // 拿到東西：主角把它舉過頭頂（圖是 spr[name]），對話結束後放下
@@ -694,7 +733,7 @@
     const p = st.p, D = DIRS[p.dir], fx = p.x + D[0] * 14, fy = p.y - 4 + D[1] * 14;
     for (const o of st.ents) {
       if (!o.solid || o.hidden || Math.abs(fx - o.x) > 11 || Math.abs(fy - (o.y - 4)) > 11) continue;
-      if (o.type === 'npc') { TALK[o.id](); return true; }
+      if (o.type === 'npc') { talkTo(o.id); return true; }
       if (o.type === 'sign') { say([o.text.join('\n'), ...(o.more || [])]); return true; }
       if (o.type === 'chest') { if (o.open) return false; openChest(o); return true; }
       if (o.type === 'cloudpad') { cloudFly(o); return true; }
@@ -705,7 +744,7 @@
     const fc = tileAt(Math.floor(fx / T), Math.floor(fy / T));
     if (fc === 'c' || (fc && tiles[fc].counter)) { // 面前是櫃台：隔著櫃台也能跟後面的店員說話
       const gx = p.x + D[0] * 30, gy = p.y - 4 + D[1] * 30;
-      for (const o of st.ents) if (o.type === 'npc' && Math.abs(gx - o.x) <= 11 && Math.abs(gy - (o.y - 4)) <= 11) { TALK[o.id](); return true; }
+      for (const o of st.ents) if (o.type === 'npc' && Math.abs(gx - o.x) <= 11 && Math.abs(gy - (o.y - 4)) <= 11) { talkTo(o.id); return true; }
     }
     if (tryDoor(false)) return true;
     if (fc === 'X') {
@@ -2487,7 +2526,7 @@
   function playerDown() {
     const p = st.p, r = st.retry, toTitle = () => startFade(() => { st.mode = 'title'; st.menu = 0; }); p.hp = 0; stopCharge(p);
     const boss = st.ents.some(e => e.boss && !e.dead && !e.dying);
-    if (r && boss && r.map === st.map && st.room && rkey(st.room) === r.room) ask(['體力耗盡了……', '要從魔王房門口重新挑戰嗎？（選「否」回到標題畫面）'], yes => yes ? startFade(retryBoss) : toTitle());
+    if (r && boss && r.map === st.map && st.room && rkey(st.room) === r.room) ask(['體力耗盡了……', '要從魔王房門口重新挑戰嗎？'], c => c ? toTitle() : startFade(retryBoss), ['重新挑戰', '回到標題畫面']);
     else say(['體力耗盡了……', '回到標題畫面重新來過吧。'], toTitle);
   }
   function retryBoss() { // 道具、葫蘆瓶回到走進魔王房時的樣子，體力、法力補滿；魔王也從頭來過
