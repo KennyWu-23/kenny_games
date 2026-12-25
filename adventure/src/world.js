@@ -1862,6 +1862,7 @@
       const e = it.e, x = it.ex - camX, y = it.ey - camY;
       if (it.player) { const air = Math.round((st.p.air || 0) * K); if (air) drawCloud(x, y - air + 2, st.t); drawPlayer(st, x, y - air - Math.round((st.p.dropY || 0) * K), camX, camY); continue; } // dropY：從上一層的洞掉下來，還在半空中 // 飛雲履跳起來時：腳下一朵雲
       if (e.flash > 0 && Math.floor(e.flash * 30) % 2) continue;
+      if (e.guard) { ctx.globalAlpha = 0.62 + Math.sin(st.t * 5) * 0.12; drawEnt(st, e, x, y); ctx.globalAlpha = 1; continue; } // 封印守衛：半透明、忽明忽暗的幻影
       drawEnt(st, e, x, y);
       if (e.ice > 0 && !e.dead) drawFrozen(e, x, y); // 被寒冰珠凍住：包在一塊冰裡
     }

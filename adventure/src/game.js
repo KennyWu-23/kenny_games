@@ -314,7 +314,7 @@
     if (d.type === 'tsoldier') Object.assign(e, { hp: 3, enemy: true, state: 'walk', st: 0, face: -1, turn: 0, cd: 1, wx: 0, wy: 0, wt: 0 });      // 天兵：舉著金盾慢慢逼近，對齊時收槍往前一刺
     if (d.type === 'cloudbeast') Object.assign(e, { hp: 2, enemy: true, ghost: true, state: 'float', st: Math.random(), wx: 0, wy: 0, wt: 0 });   // 雲獸：飄過來，化成雲霧鑽到主角身邊再咬一口
     if (d.type === 'sentry' || d.type === 'cloudpad' || d.type === 'altar' || d.type === 'board' || d.type === 'spring') e.solid = true; // 守門石獸（不是妖怪，打不壞）、登雲台
-    if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; const H = (dun() && G.maps[st.map].bossHp) || B.hp; Object.assign(e, { kind: d.kind || 'bamboo', hp: H, max: H, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (st.flags['boss_' + st.map]) e.dead = true; }
+    if (d.type === 'boss') { const B = BOSS[d.kind || 'bamboo']; const H = d.hp || (dun() && G.maps[st.map].bossHp) || B.hp; Object.assign(e, { guard: d.guard, kind: d.kind || 'bamboo', hp: H, max: H, enemy: true, boss: true, fixed: true, state: 'rise', st: 0, riseT: 2.2, vis: 0, under: true, phase: 1, shake: 0 }, B.init ? B.init(d) : {}); if (d.guard ? st.flags[d.guard] : st.flags['boss_' + st.map]) e.dead = true; } // guard：封印守衛（天外雲宮四座外島上，前面魔王的幻影）
     if (e.enemy && !e.boss && MOB_HP[tier()]) e.hp += MOB_HP[tier()]; // 中後段迷宮的妖怪多一點血
     if (d.type === 'block') { e.solid = true; e.ox = e.x; e.oy = e.y; e.bid = 'bp_' + st.map + '_' + d.x + '_' + d.y; const sv = st.flags[e.bid]; if (sv) { e.x = sv[0] * T + 8; e.y = sv[1] * T + 14; } } // 石墩：解開過的機關，石墩留在解開時的位置
     if (d.type === 'bargate') { e.solid = true; e.gid = 'og_' + st.map + '_' + d.x + '_' + d.y; if (st.flags[e.gid]) e.dead = true; } // 木閂門：from 是拉得開門閂的那一邊（n 北、s 南、w 西、e 東）
@@ -394,8 +394,8 @@
   // 進入房間：清掉別的房間的妖怪和掉落物，放出這個房間的妖怪；還沒清房的話，柵門關上
   function enterRoom() {
     const r = st.room, k = rkey(r); st.flags['rm_' + st.map + '_' + k] = true; regrowShoots(0, true); // 割掉的竹筍：換房間就全部長回來 // 地圖畫面：去過的房間會亮起來
-    st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
-    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) { bossIntro(e); bossCheckpoint(); } }
+    st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000)); st.waveQ = [];
+    for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { if (d.wave > 1 && !st.flags[clrFlag(r)]) { st.waveQ.push(d); continue; } const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) { bossIntro(e); bossCheckpoint(); } }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
     for (const b of st.ents) if (b.type === 'block' && !st.flags[b.bid] && rkey(roomAt(b.ox, b.oy)) === k) { b.x = b.ox; b.y = b.oy; b.mv = null; } // 推錯了：走出房間再回來，石墩回到原位
     keepAway();
@@ -413,6 +413,10 @@
   // 清房：房裡的妖怪全部打倒 → 柵門打開、清房寶箱出現（記在 flags，之後再進來妖怪會重生，但門和寶箱不會再關回去）
   function checkClear() {
     const r = st.room; if (!r || st.flags[clrFlag(r)] || !roomHasEnemies(r) || st.ents.some(e => e.enemy && !e.dead)) return;
+    if (st.waveQ && st.waveQ.length) { // 還有下一波：一起冒出來
+      const w = Math.min(...st.waveQ.map(d => d.wave)); for (const d of st.waveQ.filter(d => d.wave === w)) { const e = spawn(d); e.kt = 0; st.ents.push(e); fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 14, 'spark'); }
+      st.waveQ = st.waveQ.filter(d => d.wave !== w); st.quake = 0.3; sfx(110, 0.4, 'sawtooth', 0.04, 60); toast(st.waveQ.length ? '又一波妖兵衝下來了！' : '最後一波了！', 2); return;
+    }
     st.flags[clrFlag(r)] = true;
     const opened = setShutters(r, false); let chest = false;
     for (const e of st.ents) if (e.type === 'chest' && e.hidden && e.clear && rkey(roomAt(e.x, e.y)) === rkey(r)) { e.hidden = false; chest = true; fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); }
@@ -857,6 +861,10 @@
 
   // 登雲台：帶著筋斗雲站上去，駕雲飛上天外雲宮（雲海那邊的登雲台飛回雲來鎮）
   function cloudFly(o) {
+    if (o.warp) { // 同一張地圖裡的登雲台（天外雲宮的島和島之間）：不用確認，直接飛過去
+      [392, 523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.14, 'triangle', 0.04, 200), i * 90)); fx_(st.p.x, st.p.y - 4, 'puff');
+      startFade(() => { warpTo(o.warp[0], o.warp[1], o.warp[2]); if (o.msg) toast(o.msg, 2.4); }); return;
+    }
     if (o.to === 'skyway' && !st.flags.jindou) { say(['一座刻著雲紋的圓形石台，叫做「登雲台」。', '抬頭望去，只看得見一層又一層的雲……', '要是有什麼能駕雲飛上天的東西就好了。']); return; }
     say([o.to === 'skyway' ? '踏上登雲台，翻身一躍——筋斗雲托著你直上雲霄！' : '踏上登雲台，駕著筋斗雲回雲來鎮去。'], () => {
       [392, 523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.14, 'triangle', 0.04, 200), i * 90)); fx_(st.p.x, st.p.y - 4, 'puff');
@@ -1577,7 +1585,7 @@
     });
   }
   // 迷宮重做過（地圖的 ver 比存檔記的新）：這座迷宮的房間、門、機關、小鑰匙全部重來；拿過的道具、大鑰匙、地圖、羅盤、打倒的魔王照樣算
-  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'lf', 'gr', 'keys'];
+  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'lf', 'gr', 'sl', 'keys'];
   function migrateDun(name, d) {
     const f = st.flags; for (const k of Object.keys(f)) if (DUN_FLAGS.some(p => k.startsWith(p + '_' + name))) delete f[k];
     for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if ((e.type === 'pot' || e.type === 'block') && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
@@ -2718,6 +2726,10 @@
     sfx(60, 1, 'sawtooth', 0.07, -20); toast(`打倒${e.name}了！`, 3);
   }
   function bossDead(e) {
+    if (e.guard) { // 封印守衛：打倒就破了這道封印（地圖的 mechs 用 ['f', 旗標] 接著亮封印台、開天梯）
+      e.dead = true; st.flags[e.guard] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff'); st.flash = 0.3;
+      [523, 659, 784, 1047, 1319].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120)); updateMechs(); return;
+    }
     e.dead = true; st.flags['boss_' + st.map] = true; fx_(e.x, e.y - 20, 'boom'); fx_(e.x, e.y - 10, 'puff');
     if (e.kind !== 'demon') { st.flags['peachAt_' + st.map] = [e.x, e.y]; st.ents.push(peachPick(e.x, e.y)); } // 最終魔王不掉蟠桃（體力上限最多 16 顆心）
     if (e.kind === 'general') { const r = roomAt(e.x, e.y); for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') { st.grid[y][x] = 'V'; fx_(x * T + 8, y * T - 6, 'spark'); } } // 打倒殭屍將軍：燭台全部重新亮起來
@@ -3768,7 +3780,7 @@
     // 多層迷宮：一次畫一層（↑↓ 換層），左邊一排樓層標籤；沒有 floors 的迷宮整張畫
     const d = G.maps[st.map], fls = d.floors, fi = fls ? Math.max(0, Math.min(fls.length - 1, st.pause.map.fl != null ? st.pause.map.fl : floorOf(st.room))) : -1, F = fls && fls[fi];
     const X0 = F ? F.x : 0, Y0 = F ? F.y : 0, cols = F ? F.w : d.w / RW, rows = F ? F.h : d.h / RH;
-    const cw = cols > 5 ? 46 : 52, ch = rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    const cw = cols > 6 ? 40 : cols > 5 ? 46 : 52, ch = rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
     const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
@@ -3791,16 +3803,26 @@
       if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { bx.fillStyle = doorCol([st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]], [[rx * RW + 19, ry * RH + 6], [rx * RW + 20, ry * RH + 6]]); bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
       if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { bx.fillStyle = doorCol([11, 12, 13].map(k => st.grid[ry * RH + k][rx * RW + 9])); bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
+    // 登雲台的航線（天外雲宮的島和島之間）：虛線（兩頭任一間去過才畫）
+    bx.save(); bx.setLineDash([2, 3]); bx.strokeStyle = '#d8e4ff'; bx.lineWidth = 1.5;
+    for (const e of d.ents) if (e.type === 'cloudpad' && e.warp) {
+      const a = [Math.floor(e.x / RW), Math.floor(e.y / RH)], b = [Math.floor(e.warp[0] / RW), Math.floor(e.warp[1] / RH)];
+      if (!known(a[0], a[1]) && !known(b[0], b[1])) continue;
+      const c = ([rx, ry]) => [ox + (rx - X0) * cw + cw / 2, oy + (ry - Y0) * ch + ch / 2];
+      bx.beginPath(); bx.moveTo(...c(a)); bx.lineTo(...c(b)); bx.stroke();
+    }
+    bx.restore();
     for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
       const rx = X0 + lx, ry = Y0 + ly; if (!isRoom(rx, ry)) continue;
       const x = ox + lx * cw, y = oy + ly * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
       const kn = known(rx, ry);
       bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : kn ? '#2a3552' : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
       bx.strokeStyle = s ? '#a8c0f0' : kn ? '#6a7aa8' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + 4.5, y + 4.5, cw - 9, ch - 9);
-      const inRoom = inRoomAt(rx, ry), bossHere = d.ents.some(e => e.type === 'boss' && inRoom(e));
+      const inRoom = inRoomAt(rx, ry), bossHere = d.ents.some(e => e.type === 'boss' && !e.guard && inRoom(e));
       if (hasCmp && chestLeft(rx, ry)) { const cx = x + 11, cy = y + ch - 11; bx.fillStyle = blink ? '#ffe066' : '#e8b830'; bx.beginPath(); bx.moveTo(cx, cy - 3.5); bx.lineTo(cx + 3, cy); bx.lineTo(cx, cy + 3.5); bx.lineTo(cx - 3, cy); bx.closePath(); bx.fill(); } // 羅盤：還沒打開的寶箱
       if (!kn) { if (hasCmp && bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' }); continue; } // 羅盤：魔王房
       if (bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' });
+      else if (d.ents.some(e => e.guard && inRoom(e))) { const g = d.ents.find(e => e.guard && inRoom(e)); text(st.flags[g.guard] ? '★' : '封', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#e8a8ff' }); } // 封印守衛的房間
       else if (d.exits.some(e => inRoom(e))) text('出口', x + cw / 2, y + 10, { size: 7, align: 'center', color: '#e6e6f0' });
       // 樓梯：▲ 往上、▼ 往下（看樓梯格是 u 還是 S）
       const ups = [], downs = []; for (const sr of d.stairs || []) for (const [sx, sy] of [[sr[0], sr[1]], [sr[2], sr[3]]]) if (inRoom({ x: sx, y: sy })) (d.base[sy][sx] === 'u' ? ups : downs).push(1);
@@ -4047,7 +4069,7 @@
   function bgmName() {
     if (st.mode === 'ending') return 'town';
     if (st.mode !== 'play' || !st.map) return 'title';
-    if (st.ents.some(e => e.boss && !e.dead && !e.fake)) return st.map === 'cloudpalace' ? 'lastboss' : 'boss';
+    if (st.ents.some(e => e.boss && !e.dead && !e.fake)) return st.map === 'cloudpalace' && !st.ents.some(e => e.guard && !e.dead) ? 'lastboss' : 'boss';
     if (G.maps[st.map].dungeon) return st.map === 'cloudpalace' ? 'heaven' : 'dungeon';
     return BGM[st.map] || 'town';
   }
