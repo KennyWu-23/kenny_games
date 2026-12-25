@@ -1890,7 +1890,7 @@
       }
     }
     ctx.globalCompositeOperation = 'source-over';
-    if (wet > 0.02) rainFx(st, wet, camX, camY); else particles(st, lavaMap ? 'ember' : theme === 'grave' || theme === 'tomb' ? 'spirit' : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'desert' ? 'sand' : theme === 'storm' ? 'rain' : theme === 'swamp' || theme === 'bog' ? 'spore' : theme === 'mech' || theme === 'works' ? 'ember' : theme === 'sky' || theme === 'heaven' ? 'gleam' : theme === 'water' ? 'bubble' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
+    if (wet > 0.02) rainFx(st, wet, camX, camY); else if (!opt.noFx) particles(st, lavaMap ? 'ember' : theme === 'grave' || theme === 'tomb' ? 'spirit' : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'desert' ? 'sand' : theme === 'storm' ? 'rain' : theme === 'swamp' || theme === 'bog' ? 'spore' : theme === 'mech' || theme === 'works' ? 'ember' : theme === 'sky' || theme === 'heaven' ? 'gleam' : theme === 'water' ? 'bubble' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
     if (theme === 'storm') { ctx.fillStyle = 'rgba(16,20,44,0.22)'; ctx.fillRect(0, 0, VW, VH); } // 烏雲罩頂：整個畫面暗一點
     const gale = G.maps[st.map].gale; // 山口的狂風：一道道往下吹的白色氣流
     if (gale) { ctx.fillStyle = st.flags.windpearl ? 'rgba(230,240,255,0.25)' : 'rgba(230,240,255,0.55)'; for (let i = 0; i < 26; i++) { const gx = (gale.x0 * G.T + ((i * 53) % ((gale.x1 - gale.x0 + 1) * G.T))) * K - camX, len = 10 + (i % 4) * 5, span = (gale.y1 - gale.y0 + 2) * G.T * K, gy = gale.y0 * G.T * K - camY + ((st.t * (220 + (i % 5) * 30) + i * 41) % span); ctx.fillRect(gx | 0, gy | 0, 1, len); } }

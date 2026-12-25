@@ -26,12 +26,17 @@
     return best;
   }
   const keep = {};
+  // 畫面裡有隨機的閃光、水花：每張圖畫之前把亂數重設成固定的序列，同樣的地形每次裁出來都一樣（docs/img 的檔名才不會每次都換）
+  const rand0 = Math.random; let seed = 1;
+  const seeded = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   function shot(m, x, y) {
+    seed = 1 + x * 131 + y * 7; Math.random = seeded;
     const sc = Object.assign({}, G.st, { ents: [], room: null, eclipse: 0, rain: 0, cam: { x: x * T + 8 - G.W / 2, y: y * T + 8 - G.H / 2 } });
-    G.world.draw(sc, { noPlayer: true });
+    G.world.draw(sc, { noPlayer: true, noFx: true }); // noFx：不畫飄在畫面上的粒子（灰塵、火星、氣泡……位置是亂數）
     const camX = Math.round(sc.cam.x * K), camY = Math.round(sc.cam.y * K);
     const c = G.mk(AT * 3 * R, AT * 3 * R), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.drawImage(G.world.buf, ((x - 1) * AT - camX) * R, ((y - 1) * AT - camY) * R, AT * 3 * R, AT * 3 * R, 0, 0, AT * 3 * R, AT * 3 * R);
+    Math.random = rand0;
     return c.toDataURL('image/png');
   }
   const res = [];

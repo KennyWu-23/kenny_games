@@ -6,3 +6,4 @@ J=$("$D/r.sh" "?map=hub&stop=2&evf=terrain.js@0.3" "" 20000000 | grep -o "JSON.*
 [ -z "$J" ] && { echo "讀不到地形圖"; "$D/r.sh" "?map=hub&stop=2&evf=terrain.js@0.3" "" 2000; exit 1; }
 mkdir -p "$D/shots"; printf '%s' "$J" > "$D/shots/terrain.json"
 node "$D/terrain_docs.js" "$D/shots/terrain.json"
+uv run -q --with pillow python "$D/doc_imgs.py"   # 內嵌的圖搬到 docs/img/

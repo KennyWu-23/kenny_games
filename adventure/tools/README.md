@@ -27,6 +27,7 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 | `dun_docs.sh` | 重新產生 `docs/characters.html` 的「迷宮」一節（配置圖從地圖資料畫，標出寶物、鑰匙、地圖、羅盤在哪間；說明文字在 `dun_docs.js`） |
 | `terrain_docs.sh` | 重新產生 `docs/characters.html` 的「地形」一節（小圖從遊戲畫面裁下來，程式在 `terrain.js`；說明文字在 `terrain_docs.js`） |
 | `sheet.py` | 把好幾張截圖拼成一張（每排 3 張） |
+| `doc_imgs.py` | 把 `docs/characters.html` 裡內嵌的圖搬到 `docs/img/`（無損重新壓縮、捲到才載入、刪掉沒用到的舊圖） |
 | `chrome_guard.sh` | Chrome 設定檔的保護（見上面的規則） |
 
 ## 用法
@@ -111,7 +112,15 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 ./terrain_docs.sh
 ```
 
-`terrain.js` 在每種地形出現的地圖上找一個地方，從遊戲畫面裁一塊 3×3 格的小圖（不畫主角和妖怪、拿掉黑暗和霧）；有「解開後」樣子的（水 → 冰面、燭台 → 點亮……）再裁一張。要加新地形：在 `terrain.js` 的 `LIST` 加代號，在 `terrain_docs.js` 的 `INFO` 寫名稱和說明、放進 `GROUPS` 的一組。這一節放在「迷宮」前面，一樣整節重新產生，**不要手改**。
+`terrain.js` 在每種地形出現的地圖上找一個地方，從遊戲畫面裁一塊 3×3 格的小圖（不畫主角、妖怪和飄在畫面上的粒子，拿掉黑暗和霧；亂數固定，同樣的地形每次裁出來都一樣）；有「解開後」樣子的（水 → 冰面、燭台 → 點亮……）再裁一張。要加新地形：在 `terrain.js` 的 `LIST` 加代號，在 `terrain_docs.js` 的 `INFO` 寫名稱和說明、放進 `GROUPS` 的一組。這一節放在「迷宮」前面，一樣整節重新產生，**不要手改**。跑完會接著跑 `doc_imgs.py`，把新的小圖搬到 `docs/img/`。
+
+### doc_imgs.py：把 characters.html 的圖搬出去
+
+```bash
+uv run -q --with pillow python doc_imgs.py
+```
+
+characters.html 只放文字，圖都是 `docs/img/` 底下的 PNG（檔名是「那一節-內容雜湊.png」，一樣的圖只存一份）。產生文件的程式可以照舊寫內嵌的圖（`data:image/png;base64,…`），最後跑這支就會搬出去；沒用到的舊圖會一起刪掉。
 
 ### sheet.py：拼圖
 
