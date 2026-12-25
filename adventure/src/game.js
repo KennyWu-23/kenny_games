@@ -1410,6 +1410,20 @@
   const revOn = () => !!st.flags['rev_' + st.map];
   const flowVec = () => { const fl = G.maps[st.map].flow; return fl && (revOn() ? [-fl[0], -fl[1]] : fl); };
   G.flowVec = flowVec;
+  // 每一格急流的方向和力道：地圖的 currents（[x, y, 寬, 高, dx, dy, 力道]，格子座標）可以讓水流轉彎、有的地方特別急；沒寫到的照地圖的 flow、力道 32
+  // 力道比主角走路快（悟空 72、小龍女 84）的急流逆著走不過去，只能順著水走（單行道）
+  function flowAt(tx, ty) {
+    const d = G.maps[st.map], rv = revOn() ? -1 : 1;
+    for (const c of d.currents || []) if (tx >= c[0] && ty >= c[1] && tx < c[0] + c[2] && ty < c[1] + c[3]) return [c[4] * rv, c[5] * rv, c[6] || 32];
+    const fl = d.flow || [1, 0]; return [fl[0] * rv, fl[1] * rv, 32];
+  }
+  G.flowAt = flowAt;
+  // 水車（4）：水龍珠的水彈打中就換一個方向轉，整座迷宮的水流跟著倒轉
+  function hitWheel(tx, ty) {
+    fx_(tx * T + 8, ty * T + 6, 'splash'); if (st.t - (st.swT || -9) < 0.6) return; st.swT = st.t;
+    const on = !revOn(); setRev(on); st.quake = 0.35; sfx(180, 0.5, 'sawtooth', 0.04, -60); [392, 330, 262].forEach((n, i) => setTimeout(() => sfx(on ? n : n * 1.5, 0.16, 'triangle', 0.04), 150 + i * 120));
+    const d = G.maps[st.map]; toast((on ? d.wheelOn : d.wheelOff) || '水車換了個方向轉——整座迷宮的水流倒過來了！', 2.8);
+  }
   const BELT_REV = { '<': '>', '>': '<', '{': '}', '}': '{' };
   function swapBelts() { for (const row of st.grid) for (let x = 0; x < row.length; x++) if (BELT_REV[row[x]]) row[x] = BELT_REV[row[x]]; }
   function setRev(on) { if (revOn() === !!on) return; st.flags['rev_' + st.map] = !!on; swapBelts(); }
@@ -2786,7 +2800,7 @@
     }
     if (onIce && !steered && p.kt <= 0 && !p.leap) slide(p, 0, 0, dt, false); // 在冰面上攻擊、用道具時，身體照樣往前滑
     // 淺灘急流：站在上面會被水流往下游推
-    { const fl = flowVec(); if (fl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'r') move(p, fl[0] * 32 * dt, fl[1] * 32 * dt); }
+    { const fx = Math.floor(p.x / T), fy = Math.floor((p.y - 3) / T); if (tileAt(fx, fy) === 'r' && !p.leap && !(p.dropY > 0)) { const fl = flowAt(fx, fy); move(p, fl[0] * fl[2] * dt, fl[1] * fl[2] * dt); } }
     // 輸送帶：站在上面會被往箭頭的方向送（比走路還快；跳起來、衝刺的時候不會）；帶著避毒珠走在毒水溝裡會冒泡泡
     { const c = tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)), bl = c && tiles[c].belt; if (bl && !p.leap && !p.dash) move(p, bl[0] * 80 * dt, bl[1] * 80 * dt); if (c === '&' && Math.random() < dt * 6) fx_(p.x + (Math.random() - 0.5) * 12, p.y - 1, 'bubble'); }
     // 熔岩：腳踩進去就燙傷、送回剛才站穩的地方（跳在空中時不算）
@@ -2987,6 +3001,7 @@
           purifyAround(tx, Math.floor((e.y + 7) / T));
           for (const o of st.ents) if (o.type === 'puddle' && !o.dead && Math.abs(o.x - e.x) < 16 && Math.abs(o.y - (e.y + 7)) < 10) { o.dead = true; fx_(o.x, o.y - 2, 'purify'); }
         }
+        if (e.kind === 'bolt' && e.friendly && tileAt(Math.floor(e.x / T), Math.floor(e.y / T)) === '4') { e.dead = true; hitWheel(Math.floor(e.x / T), Math.floor(e.y / T)); continue; } // 水龍珠打中水車
         if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if ((e.kind === 'crescent' && e.life > 0) || e.burn) fx_(e.x, e.y, 'spark'); if (e.bub) toadPuddle(e.x - e.vx * 0.05, e.y - e.vy * 0.05 + 7); if (e.pure) fx_(e.x, e.y, 'splash'); continue; } // 蟾蜍王的毒泡泡破掉：留下一灘毒水
         if (e.kind === 'crescent') { const c = tileAt(Math.floor(e.x / T), Math.floor((e.y + 4) / T)); if (c && tiles[c].cut) { cutAt(e.x, e.y + 4); e.dead = true; continue; } } // 飛行月牙／光點打到野草：割掉野草，月牙也跟著消失
         if (e.friendly) {

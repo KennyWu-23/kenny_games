@@ -34,7 +34,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩 9 雲海的缺口（地面留空，看得到底下的天空）
-  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%0123'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&4'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%0123'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2 || m === 9; // 雲的邊緣也彎彎曲曲的
 
   // 地面用 D 倍密度畫（D = G.R，和角色一樣）：每個美術單位裡有 D×D 個像素。
@@ -986,9 +986,12 @@
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   function mapOf(name) {
-    if (maps[name]) { if (mapLRU[mapLRU.length - 1] !== name) { mapLRU.splice(mapLRU.indexOf(name), 1); mapLRU.push(name); } return maps[name]; }
-    mapLRU.push(name); while (mapLRU.length > 4) delete maps[mapLRU.shift()];
-    const d = G.maps[name], grid = d.base, mw = d.w, mh = d.h;
+    // 機關會改地形的（bake：例如放掉一池水、露出水底的地板），達成之後地面要照新的地形重畫一張
+    const d0 = G.maps[name], bk = (d0.mechs || []).map((mc, i) => mc.bake && G.st && G.st.flags['mk_' + name + i] ? i : -1).filter(i => i >= 0), key = bk.length ? name + '#' + bk.join(',') : name;
+    if (maps[key]) { if (mapLRU[mapLRU.length - 1] !== key) { mapLRU.splice(mapLRU.indexOf(key), 1); mapLRU.push(key); } return maps[key]; }
+    mapLRU.push(key); while (mapLRU.length > 4) delete maps[mapLRU.shift()];
+    const d = d0, mw = d.w, mh = d.h; let grid = d.base;
+    if (bk.length) { grid = grid.map(r => r.slice()); for (const i of bk) for (const [x, y, c] of d.mechs[i].set) grid[y][x] = c; }
     // 雪地（寒霜嶺）：草地換成積雪、沙路換成踩實的灰藍色雪路、崖壁偏冷色；畫完再換回來
     const snow = d.theme === 'snow', keep = { grass: PAL.grass, grassTop: PAL.grassTop, sand: PAL.sand, cliff: PAL.cliff };
     const dune = d.theme === 'desert'; // 沙漠（蜃氣沙漠）：一樣先換色盤，沙丘上不長花
@@ -1090,7 +1093,7 @@
       houses.push({ x0: x, y0: y, x1, y1, img: house(x1 - x + 1, nR, y1 - y + 1 - nR, doors) });
     }
     Object.assign(PAL, keepH);
-    return (maps[name] = { ground: G.hd(g.art.canvas(), g.D), mat: g.matA, foam, houses, mw, mh });
+    return (maps[key] = { ground: G.hd(g.art.canvas(), g.D), mat: g.matA, foam, houses, mw, mh });
   }
 
   // 迷宮的門（寬兩格）：n 上鎖的木門（掛金鎖）、N 魔王大門（紅漆金釘）、q 關上的鐵柵、! 石閘門
@@ -1511,6 +1514,7 @@
       case 'V': return [G.spr.brazierV[Math.floor(NOW * 7 + tx * 0.7) % 2], 10, 29, 8, 3];          // 燭台（點著，火苗搖動）
       case 'M': return [G.spr.miasma[Math.floor(NOW * 2 + tx * 0.5 + ty * 0.3) % 2], 12, 27, 0, 0]; // 陰氣
       case 'Z': return [G.spr.slab, 12, 24, 0, 0];
+      case '4': { if (at(tx, ty - 1) === '4') return null; const f = Math.floor(NOW * 8) % 4; return [G.spr.wheel[G.st.flags['rev_' + G.st.map] ? 3 - f : f], 16, 22, 0, 0]; } // 水車：上下兩格一組，順著水流的方向轉
       case '1': return [G.spr.shoot, 10, 22, 8, 2];                                                   // 竹筍
       case '3': return [G.spr.rootClump, 13, 37, 12, 3];                                              // 竹根叢                                                    // 墓門的石板
       case 'A': return [G.spr.sandpile, 12, 21, 0, 0];                                                // 沙堆
@@ -1703,7 +1707,7 @@
       if (c === 'l' || (c === '=' && lavaMap)) { ctx.drawImage(LAVA[lf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 熔岩（熔岩地圖的橋底下也是熔岩）
       if (c === 'p') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒沼
       if (c === '&') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); ctx.fillStyle = 'rgba(20,8,28,0.5)'; ctx.fillRect(tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒水溝：比毒沼更深更暗
-      if (c !== '~' && c !== '=' && c !== 'r' && c !== 't') continue;
+      if (c !== '~' && c !== '=' && c !== 'r' && c !== 't' && c !== '4') continue;
       ctx.drawImage(WATER[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT);
     }
     // 2. 地面、浪花、貼地的東西（橋、樓梯、樹樁、地毯）
@@ -1722,13 +1726,14 @@
     const wet = st.rain || 0; if (wet > 0.02) rainSplash(st, wet, at, camX, camY); // 下雨：地上濺起的水花、水面的漣漪
     if (G.maps[st.map].gallery && !st.mini && G.spr.lantern) { const im = G.spr.lantern; for (const lx of [60, 160, 250]) ctx.drawImage(im, A(lx - 6) - camX, A(32) - camY, G.iw(im) * K, G.ih(im) * K); } // 彈弓屋：沒在玩的時候，三盞燈籠靶掛在銅桿上
     // 淺灘急流：比深水淺、透出一點河底的顏色，再加上順著水流方向一直移動的白色水紋
-    const flow = (G.flowVec && G.flowVec()) || [1, 0]; // 整座迷宮的方向切換後，水紋也反過來跑
+
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (at(tx, ty) !== 'r') continue; const X = tx * AT - camX, Y = ty * AT - camY;
-      ctx.fillStyle = 'rgba(170,200,190,0.38)'; ctx.fillRect(X, Y, AT, AT);
+      const fw = G.flowAt ? G.flowAt(tx, ty) : [1, 0, 32], flow = fw, strong = fw[2] > 80; // 每一格自己的方向；特別急的水（逆著走不過去）水紋又多又快
+      ctx.fillStyle = strong ? 'rgba(200,225,230,0.5)' : 'rgba(170,200,190,0.38)'; ctx.fillRect(X, Y, AT, AT);
       ctx.fillStyle = 'rgba(235,250,255,0.75)';
-      for (let i = 0; i < 4; i++) {
-        const s = Math.floor(st.t * 46 + hash2(tx, ty, i) * AT + i * 6) % AT, side = 2 + (hash2(tx, ty, i + 7) * 19 | 0);
+      for (let i = 0; i < (strong ? 7 : 4); i++) {
+        const s = Math.floor(st.t * (strong ? 120 : 46) + hash2(tx, ty, i) * AT + i * 6) % AT, side = 2 + (hash2(tx, ty, i + 7) * 19 | 0);
         ctx.fillRect(X + (flow[0] ? (flow[0] > 0 ? s : AT - 1 - s) : side), Y + (flow[1] ? (flow[1] > 0 ? s : AT - 1 - s) : side), flow[0] ? 4 : 1, flow[1] ? 4 : 1);
       }
     }

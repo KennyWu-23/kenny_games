@@ -375,6 +375,19 @@
     for (const [sx, sy, ex, ey] of [[13, 62, 3, 72], [36, 64, 48, 71], [25, 66, 18, 77], [25, 66, 33, 77], [13, 64, 22, 74]]) for (let k = 0; k <= 16; k++) { const t = k / 16, x = sx + (ex - sx) * t, y = sy + (ey - sy) * t + Math.sin(t * 3.1) * 2; set(g, x, y, M.rt[3]); set(g, x, y + 1, M.rt[1]); set(g, x + 1, y + 1, M.rt[0]); } // 竹根
   });
 
+  // 水車 64x96（河底水府）：木頭的大水輪，八片槳板、兩圈輪框，架在兩根木樁上；四張圖輪流播就是在轉（ph 0～3，每張轉 11.25 度）
+  S.wheel = [0, 1, 2, 3].map(ph => sprite(64, 96, { wd: WOOD, dk: ['#5a3418', 4, 0.3], ir: IRON }, (g, M) => {
+    const cx = 32, cy = 38, a0 = ph * Math.PI / 16;
+    for (const lx of [14, 46]) for (let y = cy; y <= 95; y++) for (let x = lx - 3; x <= lx + 3; x++) set(g, x + (y - cy) * (lx < 32 ? -0.12 : 0.12), y, pk(M.dk, 0.7 - (x - lx + 3) / 6 * 0.5, x, y)); // 兩根斜撐的木樁
+    for (let k = 0; k < 8; k++) { const a = a0 + k * Math.PI / 4; thick(g, cx + Math.cos(a) * 4, cy + Math.sin(a) * 4, cx + Math.cos(a) * 21, cy + Math.sin(a) * 21, M.dk[1], 2); } // 輪輻
+    for (let a = 0; a < 6.283; a += 0.02) for (const [r, c] of [[21, M.wd[1]], [22, M.wd[3]], [23, M.wd[2]], [24, M.wd[0]]]) set(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, c); // 輪框
+    for (let k = 0; k < 8; k++) { // 槳板：從輪框往外伸，向光的那面亮
+      const a = a0 + k * Math.PI / 4 + Math.PI / 8, ca = Math.cos(a), sa = Math.sin(a), lit = 0.75 - (ca + sa) * 0.22;
+      for (let r = 20; r <= 31; r += 0.5) for (let w = -3; w <= 3; w += 0.5) { const x = cx + ca * r - sa * w, y = cy + sa * r + ca * w; set(g, x, y, Math.abs(w) > 2.5 || r > 30.5 ? M.wd[0] : pk(M.wd, lit + w * 0.04, x | 0, y | 0)); }
+    }
+    ball(g, cx, cy, 5, 5, M.ir, { lift: 0.1 }); set(g, cx - 2, cy - 2, M.wht[0]); // 輪軸
+  }));
+
   // 煙囪 40x88：鐵鏽色的磚砌煙囪，頂上一圈鐵帽，中間一道黃銅箍，帽子下沾著煤灰
   S.chimney = sprite(40, 88, { rust: ['#9a4a2a', 6, 0.34], ir: IRON, kd: ['#1c1420', 1], brass: BRASS, soot: ['#3a2a2a', 2, 0.1] }, (g, M) => {
     for (let y = 12; y <= 87; y++) for (let x = 6; x <= 33; x++) {
