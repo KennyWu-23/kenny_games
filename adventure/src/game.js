@@ -87,10 +87,10 @@
   const DEF_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', act: 'KeyZ', magic: 'KeyX', dash: 'KeyC', red: 'KeyV', green: 'KeyB', fish: 'KeyF', esc: 'Escape', bgm: 'KeyM' };
   const FIXED = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'act', Escape: 'esc' }; // 固定不能改的鍵（改壞了也還有方向鍵、Enter、Esc 可以用）
   const EXTRA = { Space: 'act', KeyJ: 'act', KeyK: 'magic', KeyL: 'fish' }; // 預設的備用鍵；被指定給別的動作就讓出來
-  const CFG = { bgm: 10, sfx: 10, shake: true, keys: Object.assign({}, DEF_KEYS) };
+  const CFG = { bgm: 10, sfx: 10, shake: true, autosave: true, keys: Object.assign({}, DEF_KEYS) };
   try {
     const o = JSON.parse(localStorage.getItem('yunlai_cfg') || 'null');
-    if (o) { for (const k of ['bgm', 'sfx', 'lastBgm']) if (typeof o[k] === 'number') CFG[k] = Math.max(0, Math.min(10, Math.round(o[k]))); if (typeof o.shake === 'boolean') CFG.shake = o.shake; if (o.keys) for (const [a] of ACTS) if (a in o.keys) CFG.keys[a] = o.keys[a] || null; }
+    if (o) { for (const k of ['bgm', 'sfx', 'lastBgm']) if (typeof o[k] === 'number') CFG[k] = Math.max(0, Math.min(10, Math.round(o[k]))); for (const k of ['shake', 'autosave']) if (typeof o[k] === 'boolean') CFG[k] = o[k]; if (o.keys) for (const [a] of ACTS) if (a in o.keys) CFG.keys[a] = o.keys[a] || null; }
     else if (localStorage.getItem('yunlai_bgm') === '0') CFG.bgm = 0; // 舊版只有音樂開關
   } catch (e) { /* 不能讀設定就用預設值 */ }
   let KEY = {};
@@ -425,7 +425,7 @@
   function sinkQuick(p, c) {
     p.sinkT = 0; fx_(p.x, p.y - 4, 'sand'); sfx(140, 0.45, 'sawtooth', 0.04, -80);
     const v = G.maps[st.map].vortex;
-    if (c && c.vortex && v) { p.kt = 9; p.kvx = 0; p.kvy = 0; toast('被流沙吞下去了……！', 1.6); startFade(() => { loadMap(v.to, v.tx, v.ty, 0); toast('掉進了沉在沙底下的古城！', 2.4); fx_(st.p.x, st.p.y - 4, 'sand'); sfx(110, 0.3, 'square', 0.04, -40); }); return; }
+    if (c && c.vortex && v) { p.kt = 9; p.kvx = 0; p.kvy = 0; toast('被流沙吞下去了……！', 1.6); startFade(() => { loadMap(v.to, v.tx, v.ty, 0); autoSave(); toast('掉進了沉在沙底下的古城！', 2.4); fx_(st.p.x, st.p.y - 4, 'sand'); sfx(110, 0.3, 'square', 0.04, -40); }); return; }
     if (p.inv <= 0) { hurt(1, p.x, p.y); if (p.hp > 0) toast('陷進流沙裡了！'); }
     p.x = p.safe[0]; p.y = p.safe[1]; p.kt = 0.35; p.kvx = 0; p.kvy = 0;
   }
@@ -721,7 +721,7 @@
     if (o.to === 'skyway' && !st.flags.jindou) { say(['一座刻著雲紋的圓形石台，叫做「登雲台」。', '抬頭望去，只看得見一層又一層的雲……', '要是有什麼能駕雲飛上天的東西就好了。']); return; }
     say([o.to === 'skyway' ? '踏上登雲台，翻身一躍——筋斗雲托著你直上雲霄！' : '踏上登雲台，駕著筋斗雲回雲來鎮去。'], () => {
       [392, 523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.14, 'triangle', 0.04, 200), i * 90)); fx_(st.p.x, st.p.y - 4, 'puff');
-      startFade(() => loadMap(o.to, o.tx, o.ty, o.dir));
+      startFade(() => { loadMap(o.to, o.tx, o.ty, o.dir); autoSave(); });
     });
   }
 
@@ -2593,7 +2593,7 @@
     for (const ex of G.maps[st.map].exits) {
       if (tx < ex.x || ty < ex.y || tx >= ex.x + ex.w || ty >= ex.y + ex.h) continue;
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
-      sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => loadMap(ex.to, ex.tx, ex.ty, ex.dir)); return;
+      sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => { loadMap(ex.to, ex.tx, ex.ty, ex.dir); autoSave(); }); return;
     }
     updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); camTarget(false);
   }
@@ -3135,8 +3135,16 @@
     const p = st.p;
     try { localStorage.setItem(SAVE_KEY + i, JSON.stringify({ hero: p.hero, map: st.map, x: p.x, y: p.y, dir: p.dir, hp: p.hp, maxHp: p.maxHp, mp: p.mp, money: p.money, gourds: p.gourds, item: p.item, items: p.items, basket: p.basket, flags: st.flags })); return true; } catch (e) { return false; }
   }
+  // 自動存檔（設定裡可以關）：走到別張地圖時存，只在野外和鎮上存、迷宮裡不存。存到這次遊戲用的那格（讀取的那格、或最後一次手動存的那格）；
+  // 新開的遊戲還沒有自己的格子，就用第一個空的格子；三格都滿了就先不自動存，提醒玩家手動存一次
+  function autoSave() {
+    if (!CFG.autosave || st.mode !== 'play' || !st.p || dun()) return;
+    let i = st.slotI;
+    if (i == null) { i = [0, 1, 2].find(k => !readSlot(k)); if (i == null) { if (!st.asFull) { st.asFull = true; st.asNote = { s: '存檔位置都滿了，先不自動存（手動存一次就會接著自動存）', t: 4 }; } return; } }
+    if (writeSlot(i)) { st.slotI = i; st.asNote = { s: `已自動存檔（進度 ${i + 1}）`, t: 2.2 }; }
+  }
   function loadSlot(i) {
-    const s = readSlot(i); if (!s) return false;
+    const s = readSlot(i); if (!s) return false; st.slotI = i;
     st.flags = s.flags || {}; st.p = Object.assign(newPlayer(s.hero), { hp: s.hp, maxHp: s.maxHp, mp: s.mp, money: s.money, gourds: s.gourds || null, item: s.item || null, items: s.items || (s.item ? [s.item] : []), basket: s.basket || {} });
     if (!st.p.gourds) { const n = ['c_river_gold', 'q4', 'q6', 'q8'].filter(k => st.flags[k]).length; st.p.gourds = Array.from({ length: n }, (_, i) => i < (s.pill || 0) ? 'r' : 'e'); } // 舊存檔：仙丹改成葫蘆瓶，依拿過的地方給瓶子，原本的仙丹換成紅色泉水
     if (st.flags.pbits == null) st.flags.pbits = PEACH_CHESTS.filter(c => st.flags[c]).length + (st.flags.boughtPeach ? 1 : 0); // 舊存檔：野外的蟠桃改成碎片，體力上限重新算
@@ -3149,7 +3157,7 @@
     if (pressed.up) { sl.sel = (sl.sel + 2) % 3; sfx(660, 0.04); } if (pressed.down) { sl.sel = (sl.sel + 1) % 3; sfx(660, 0.04); }
     if (pressed.esc) { st.slots = null; return; }
     if (pressed.act) {
-      if (sl.mode === 'save') { sl.msg = writeSlot(sl.sel) ? '已儲存！' : '儲存失敗（瀏覽器不允許儲存）'; sfx(784, 0.15); }
+      if (sl.mode === 'save') { const ok = writeSlot(sl.sel); if (ok) st.slotI = sl.sel; sl.msg = ok ? '已儲存！之後自動存檔也會存在這一格' : '儲存失敗（瀏覽器不允許儲存）'; sfx(784, 0.15); }
       else if (readSlot(sl.sel)) { const i = sl.sel; st.slots = null; startFade(() => loadSlot(i)); } else sfx(120, 0.08);
     }
   }
@@ -3167,7 +3175,7 @@
     for (let i = 0; i < 3; i++) {
       const y = 27 + i * 52, s = readSlot(i), on = sl.sel === i; box(18, y, 284, 48);
       if (on) { bx.fillStyle = 'rgba(255,210,58,0.12)'; bx.fillRect(21, y + 3, 278, 42); bx.fillStyle = '#ffd23a'; bx.fillRect(22, y + 6, 3, 36); }
-      text('進度 ' + (i + 1), 294, y + 5, { size: 8, align: 'right', color: on ? '#ffe066' : '#a8a8c0' });
+      text('進度 ' + (i + 1) + (st.mode === 'play' && st.slotI === i ? '（目前這一格）' : ''), 294, y + 5, { size: 8, align: 'right', color: on ? '#ffe066' : '#a8a8c0' });
       if (s) {
         portrait(s.hero, 30, y + 6, 36, 36);
         const f = s.flags || {}, shards = BOSSES.slice(0, 9).filter(([k]) => f[k]).length;
@@ -3415,7 +3423,7 @@
   // ───────────── 設定畫面（暫停選單和標題畫面都進得來） ─────────────
   // 第一頁：音樂音量、音效音量（0～10 格，0 就是關）、畫面震動、改按鍵；第二頁：改按鍵（兩欄，選一個動作後按想要的新鍵）
   const menuOpen = () => st.mode === 'title' || st.mode === 'select' || !!(st.pause || st.slots || st.book || st.ebook || st.cfgUI || st.list);
-  const CFG_ROWS = ['音樂音量', '音效音量', '畫面震動', '改按鍵', '返回'];
+  const CFG_ROWS = ['音樂音量', '音效音量', '畫面震動', '自動存檔', '改按鍵', '返回'];
   function updateCfg() {
     const c = st.cfgUI;
     if (c.keys) return updateKeyCfg(c.keys);
@@ -3425,6 +3433,7 @@
     if (d && row === '音樂音量') { CFG.bgm = Math.max(0, Math.min(10, CFG.bgm + d)); saveCfg(); }
     if (d && row === '音效音量') { CFG.sfx = Math.max(0, Math.min(10, CFG.sfx + d)); saveCfg(); sfx(784, 0.08); } // 調的時候發一聲，聽聽看多大聲
     if ((d || pressed.act) && row === '畫面震動') { CFG.shake = !CFG.shake; saveCfg(); sfx(660, 0.04); if (CFG.shake) st.quake = 0.25; } // 打開時震一下給你看
+    if ((d || pressed.act) && row === '自動存檔') { CFG.autosave = !CFG.autosave; saveCfg(); sfx(660, 0.04); }
     if (pressed.act && row === '改按鍵') { c.keys = { sel: 0 }; sfx(660, 0.04); }
     if (pressed.esc || (pressed.act && row === '返回')) { st.cfgUI = null; sfx(440, 0.05); }
   }
@@ -3451,10 +3460,10 @@
     const c = st.cfgUI;
     bx.fillStyle = 'rgba(8,6,20,0.78)'; bx.fillRect(0, 0, W, H);
     if (c.keys) return drawKeyCfg(c.keys);
-    box(64, 34, 192, 132);
-    text('— 設定 —', 160, 41, { size: 10, align: 'center', color: '#ffe066' });
+    box(64, 28, 192, 146);
+    text('— 設定 —', 160, 35, { size: 10, align: 'center', color: '#ffe066' });
     CFG_ROWS.forEach((r, i) => {
-      const y = 62 + i * 19, on = c.sel === i;
+      const y = 55 + i * 19, on = c.sel === i;
       if (on) { bx.fillStyle = 'rgba(255,210,58,0.16)'; bx.fillRect(74, y - 3, 172, 16); }
       text((on ? '▶ ' : '　') + r, 78, y, { size: 10, color: on ? '#ffe066' : '#fff' });
       if (i < 2) { // 音量條：10 格
@@ -3462,10 +3471,10 @@
         for (let j = 0; j < 10; j++) { bx.fillStyle = j < v ? (on ? '#ffd23a' : '#e8e8f0') : 'rgba(255,255,255,0.18)'; bx.fillRect(148 + j * 7, y + 2, 5, 7); }
         text(v ? String(v) : '關', 240, y, { size: 9, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
       }
-      if (i === 2) text(CFG.shake ? '◀ 開 ▶' : '◀ 關 ▶', 238, y, { size: 10, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
-      if (i === 3) text('▶', 238, y, { size: 10, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
+      if (i === 2 || i === 3) text((i === 2 ? CFG.shake : CFG.autosave) ? '◀ 開 ▶' : '◀ 關 ▶', 238, y, { size: 10, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
+      if (i === 4) text('▶', 238, y, { size: 10, align: 'right', color: on ? '#ffe066' : '#c9c9d8' });
     });
-    text('↑↓ 選擇　←→ 調整　{act} 確定　{esc} 返回', 160, 174, { size: 8, align: 'center', color: '#c9c9d8' });
+    text(CFG_ROWS[c.sel] === '自動存檔' ? '走到別張地圖時，自動存到這次遊戲用的那格（迷宮裡不存）' : '↑↓ 選擇　←→ 調整　{act} 確定　{esc} 返回', 160, 180, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawKeyCfg(k) {
     box(12, 10, 296, 182);
@@ -3520,7 +3529,7 @@
   function updateSelect() {
     if (pressed.left || pressed.right) { st.heroSel ^= 1; sfx(660, 0.04); }
     if (pressed.esc) st.mode = 'title';
-    if (pressed.act) { sfx(784, 0.1); startFade(() => { st.flags = {}; st.p = newPlayer(st.heroSel); st.mode = 'intro'; st.intro = { t: 0 }; }); }
+    if (pressed.act) { sfx(784, 0.1); startFade(() => { st.flags = {}; st.slotI = null; st.asFull = false; st.p = newPlayer(st.heroSel); st.mode = 'intro'; st.intro = { t: 0 }; }); }
   }
   function drawSelect() {
     present(G.world.draw(sceneState(160, 150)));
@@ -3561,6 +3570,7 @@
     const boss = st.ents.find(e => e.boss && !e.dead); // 魔王的血條（HUD 正下方）
     if (boss) { text(boss.name, 104, 25 + dy, { size: 9, align: 'right', color: '#ffd0a0' }); bar(108, 27 + dy, 108, 5, boss.hp / boss.max, boss.phase >= 3 ? '#ff5a3a' : boss.phase === 2 ? '#ffa23a' : '#7cd050'); }
     if (st.toast && !st.pause && !st.list) text(st.toast.s, 160, (boss ? 38 : 32) + dy, { size: 11, align: 'center', color: '#ffe066' });
+    if (st.asNote && !st.pause && !st.dialog) text(st.asNote.s, 314, 186, { size: 8, align: 'right', color: '#c9e8ff' }); // 自動存檔的提示放右下角，不跟地名搶位置
     if (st.banner && !st.pause) { const b = st.banner, a = Math.min(1, b.t / 0.5, (2.6 - b.t) / 0.4); bx.fillStyle = `rgba(10,6,20,${0.55 * a})`; bx.fillRect(0, 74, W, 34); text(b.s, 160, 80, { size: 20, align: 'center', color: `rgba(255,214,120,${a})` }); }
   }
   function bar(x, y, w, h, v, col) {
@@ -3629,7 +3639,7 @@
       G.music.want(bgmName());
       if (pressed.bgm && !keyWait) { if (CFG.bgm > 0) { CFG.lastBgm = CFG.bgm; CFG.bgm = 0; } else CFG.bgm = CFG.lastBgm || 10; saveCfg(); toast(CFG.bgm ? '音樂：開' : '音樂：關', 1.2); }
     }
-    st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; }
+    st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; } if (st.asNote) { st.asNote.t -= dt; if (st.asNote.t <= 0) st.asNote = null; }
     if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt); st.hurtFx = Math.max(0, (st.hurtFx || 0) - dt);
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.cfgUI) return updateCfg();
