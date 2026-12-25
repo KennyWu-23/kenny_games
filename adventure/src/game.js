@@ -3796,7 +3796,8 @@
     // 多層迷宮：一次畫一層（↑↓ 換層），左邊一排樓層標籤；沒有 floors 的迷宮整張畫
     const d = G.maps[st.map], fls = d.floors, fi = fls ? Math.max(0, Math.min(fls.length - 1, st.pause.map.fl != null ? st.pause.map.fl : floorOf(st.room))) : -1, F = fls && fls[fi];
     const X0 = F ? F.x : 0, Y0 = F ? F.y : 0, cols = F ? F.w : d.w / RW, rows = F ? F.h : d.h / RH;
-    const cw = cols > 6 ? 40 : cols > 5 ? 46 : 52, ch = rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    const cw = cols > 6 ? 40 : cols > 5 ? 46 : 52, ch = rows > 4 ? 25 : rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 4 ? 92 : rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    const pad = ch < 26 ? 3 : 4; // 房間方格離格子邊的距離（格子小的時候縮一點，方格才不會太扁）
     const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
@@ -3816,8 +3817,8 @@
     for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
       const rx = X0 + lx, ry = Y0 + ly, x = ox + lx * cw, y = oy + ly * ch;
       // 通道：右邊和下面（任一邊的房間去過才畫）
-      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { bx.fillStyle = doorCol([st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]], [[rx * RW + 19, ry * RH + 6], [rx * RW + 20, ry * RH + 6]]); bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
-      if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { bx.fillStyle = doorCol([11, 12, 13].map(k => st.grid[ry * RH + k][rx * RW + 9])); bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
+      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { bx.fillStyle = doorCol([st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]], [[rx * RW + 19, ry * RH + 6], [rx * RW + 20, ry * RH + 6]]); bx.fillRect(x + cw - pad - 4, y + ch / 2 - 3, pad * 2 + 4, 6); }
+      if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { bx.fillStyle = doorCol([11, 12, 13].map(k => st.grid[ry * RH + k][rx * RW + 9])); bx.fillRect(x + cw / 2 - 4, y + ch - pad - 4, 8, pad * 2 + 4); }
     }
     // 登雲台的航線（天外雲宮的島和島之間）：虛線（兩頭任一間去過才畫）
     bx.save(); bx.setLineDash([2, 3]); bx.strokeStyle = '#d8e4ff'; bx.lineWidth = 1.5;
@@ -3832,21 +3833,23 @@
       const rx = X0 + lx, ry = Y0 + ly; if (!isRoom(rx, ry)) continue;
       const x = ox + lx * cw, y = oy + ly * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
       const kn = known(rx, ry);
-      bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : kn ? '#2a3552' : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
-      bx.strokeStyle = s ? '#a8c0f0' : kn ? '#6a7aa8' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + 4.5, y + 4.5, cw - 9, ch - 9);
+      bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : kn ? '#2a3552' : 'rgba(60,60,90,0.35)'; bx.fillRect(x + pad, y + pad, cw - pad * 2, ch - pad * 2);
+      bx.strokeStyle = s ? '#a8c0f0' : kn ? '#6a7aa8' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + pad + 0.5, y + pad + 0.5, cw - pad * 2 - 1, ch - pad * 2 - 1);
+      const ly9 = y + ch / 2 - 5.5; // 王／封／★ 這類字放在方格正中間
       const inRoom = inRoomAt(rx, ry), bossHere = d.ents.some(e => e.type === 'boss' && !e.guard && inRoom(e));
-      if (hasCmp && chestLeft(rx, ry)) { const cx = x + 11, cy = y + ch - 11; bx.fillStyle = blink ? '#ffe066' : '#e8b830'; bx.beginPath(); bx.moveTo(cx, cy - 3.5); bx.lineTo(cx + 3, cy); bx.lineTo(cx, cy + 3.5); bx.lineTo(cx - 3, cy); bx.closePath(); bx.fill(); } // 羅盤：還沒打開的寶箱
-      if (!kn) { if (hasCmp && bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' }); continue; } // 羅盤：魔王房
-      if (bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' });
-      else if (d.ents.some(e => e.guard && inRoom(e))) { const g = d.ents.find(e => e.guard && inRoom(e)); text(st.flags[g.guard] ? '★' : '封', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#e8a8ff' }); } // 封印守衛的房間
-      else if (d.exits.some(e => inRoom(e))) text('出口', x + cw / 2, y + 10, { size: 7, align: 'center', color: '#e6e6f0' });
+      if (hasCmp && chestLeft(rx, ry)) { const cx = x + pad + 6.5, cy = y + ch - pad - 6.5; bx.fillStyle = blink ? '#ffe066' : '#e8b830'; bx.beginPath(); bx.moveTo(cx, cy - 3.5); bx.lineTo(cx + 3, cy); bx.lineTo(cx, cy + 3.5); bx.lineTo(cx - 3, cy); bx.closePath(); bx.fill(); } // 羅盤：還沒打開的寶箱
+      if (!kn) { if (hasCmp && bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, ly9, { size: 9, align: 'center', color: '#ff8a7a' }); continue; } // 羅盤：魔王房
+      if (bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, ly9, { size: 9, align: 'center', color: '#ff8a7a' });
+      else if (d.ents.some(e => e.guard && inRoom(e))) { const g = d.ents.find(e => e.guard && inRoom(e)); text(st.flags[g.guard] ? '★' : '封', x + cw / 2, ly9, { size: 9, align: 'center', color: '#e8a8ff' }); } // 封印守衛的房間
+      else if (d.exits.some(e => inRoom(e))) text('出口', x + cw / 2, ly9 + 1.5, { size: 7, align: 'center', color: '#e6e6f0' });
       // 樓梯：▲ 往上、▼ 往下（看樓梯格是 u 還是 S）
       const ups = [], downs = []; for (const sr of d.stairs || []) for (const [sx, sy] of [[sr[0], sr[1]], [sr[2], sr[3]]]) if (inRoom({ x: sx, y: sy })) (d.base[sy][sx] === 'u' ? ups : downs).push(1);
-      if (ups.length || downs.length) text((ups.length ? '▲' : '') + (downs.length ? '▼' : ''), x + cw - 13, y + ch - 15, { size: 7, align: 'center', color: '#c8e0ff' });
-      if (cur) { bx.fillStyle = blink ? '#ffe066' : '#ff5a3a'; bx.beginPath(); bx.arc(x + cw - 12, y + 11, 3, 0, Math.PI * 2); bx.fill(); }
+      if (ups.length || downs.length) text((ups.length ? '▲' : '') + (downs.length ? '▼' : ''), x + cw - pad - 8.5, y + ch - pad - 11, { size: 7, align: 'center', color: '#c8e0ff' });
+      if (cur) { bx.fillStyle = blink ? '#ffe066' : '#ff5a3a'; bx.beginPath(); bx.arc(x + cw - pad - 5.5, y + pad + 5.5, 3, 0, Math.PI * 2); bx.fill(); }
     }
-    if (hasCmp) text('◆ 還沒打開的寶箱', 160, 152, { size: 7, align: 'center', color: '#e8b830' });
-    text(`小鑰匙 ×${st.flags['keys_' + st.map] || 0}　大鑰匙 ${st.flags['bk_' + st.map] ? '✔' : '—'}　地圖 ${hasMap ? '✔' : '—'}　羅盤 ${hasCmp ? '✔' : '—'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
+    const low = oy + rows * ch - pad > 146; // 地圖排到很下面（5 排）：◆ 的說明併進下面那行，不然會壓到最下面一排房間
+    if (hasCmp && !low) text('◆ 還沒打開的寶箱', 160, 152, { size: 7, align: 'center', color: '#e8b830' });
+    text((hasCmp && low ? '◆ 沒開的寶箱　' : '') + `小鑰匙 ×${st.flags['keys_' + st.map] || 0}　大鑰匙 ${st.flags['bk_' + st.map] ? '✔' : '—'}　地圖 ${hasMap ? '✔' : '—'}　羅盤 ${hasCmp ? '✔' : '—'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
     text(fls ? '↑ ↓ 換樓層　← → 世界地圖　{act}／{esc} 返回' : '← → 切換世界地圖　{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawPause() {
