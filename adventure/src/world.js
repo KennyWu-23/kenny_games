@@ -1538,6 +1538,9 @@
       case '1': return [G.spr.shoot, 10, 22, 8, 2];                                                   // 竹筍
       case '3': return [G.spr.rootClump, 13, 37, 12, 3];
       case '8': case '9': return [G.spr.crystal[c === '9' ? 1 : 0], 10, 33, 10, 3];
+      case '*': return [G.spr.source[Math.floor(NOW * 3 + tx) % 2], 24, 31, 0, 0];   // 毒泉源頭：冒著毒泡
+      case '-': return [G.spr.source[2], 24, 31, 0, 0];                             // 淨化過的泉眼
+      case '(': return [G.spr.bigshroom, 9, 31, 10, 3];                             // 巨大毒菇
       case '@': { const rv = G.st && G.st.flags['rev_' + G.st.map] ? -1 : 1, f = ((Math.floor(NOW * 7) * rv) % 4 + 4) % 4; return [G.spr.mill[f], 20, 63, 15, 4]; } // 大風車：扇葉一直轉，方向切換後倒著轉                  // 冰晶（亮／還沒亮）                                              // 竹根叢                                                    // 墓門的石板
       case 'A': return [G.spr.sandpile, 12, 21, 0, 0];                                                // 沙堆
       case 'C': return [G.spr.cactus[v * 2 | 0], 11, 33, 8, 3];                                       // 仙人掌

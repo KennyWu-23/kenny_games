@@ -342,7 +342,7 @@
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'v' && st.flags['cr_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經炸開的裂石
-    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('zI'.includes(st.grid[y][x]) && st.flags['bz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經燒掉的木柵、融掉的冰塊
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('zI('.includes(st.grid[y][x]) && st.flags['bz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經燒掉的木柵、融掉的冰塊
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'Q' && st.flags['qz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經被照妖鏡照破的障眼法
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'M' && st.flags['mz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經被長明燈驅散的陰氣
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'U' && st.flags['lt_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'V'; // 點亮過的燭台
@@ -355,6 +355,7 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'O' && st.flags['oz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'y'; // 已經被照妖鏡照破的海市蜃樓
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'e' && st.flags['ch_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'g'; // 充過電的雷樁
     (d.posts || []).forEach((g, i) => { if (st.flags['pg_' + name + i]) for (const [x, y, c] of g.set) st.grid[y][x] = c; }); // 雷樁組全部充電後打開的雷門
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === '*' && st.flags['sw_' + name + '_' + x + '_' + y]) st.grid[y][x] = '-'; // 淨化過的毒泉源頭
     (d.lifts || []).forEach((l, i) => { if (st.flags['lf_' + name + i]) { st.grid[l[1]][l[0]] = ']'; st.grid[l[3]][l[2]] = ']'; } }); // 充過電的升降台
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'p' && st.flags['pz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 't'; // 已經被淨瓶淨化的毒沼
     (d.plates || []).forEach((g, i) => { if (st.flags['pl_' + name + i]) for (const [x, y, c] of g.set || []) st.grid[y][x] = c; }); st.plOpen = {}; // 解開過的踩板機關
@@ -1236,7 +1237,7 @@
     } },
     pole: { name: '伸縮棍', icon: 'itemPole', mp: 0, desc: '按 {magic} 把棍子往前伸長，打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。不耗法力。', use(p) { if (p.pole) return; p.pole = { dir: p.dir, len: 0, out: true, grab: null }; stopCharge(p); sfx(700, 0.1, 'square', 0.03, 500); } },
     water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 {magic} 使用：往前射出一顆水彈，澆得熄火。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } },
-    fire: { name: '火葫蘆', icon: 'itemFire', mp: 20, desc: '按 {magic} 使用：往前噴出一團火球，燒得掉擋路的木柵和草叢，也燒得到妖怪。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'flame', friendly: true, burn: true, dmg: 2, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.9, t: 0 }); sfx(240, 0.25, 'sawtooth', 0.045, -120); } },
+    fire: { name: '火葫蘆', icon: 'itemFire', mp: 20, desc: '按 {magic} 使用：往前噴出一團火球，燒得掉擋路的木柵、草叢和巨大毒菇，也燒得到妖怪。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'flame', friendly: true, burn: true, dmg: 2, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.9, t: 0 }); sfx(240, 0.25, 'sawtooth', 0.045, -120); } },
     cloud: { name: '飛雲履', icon: 'itemCloud', mp: 0, desc: '按 {magic} 往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。不耗法力。', use(p) { leap(p); } },
     ice: { name: '寒冰珠', icon: 'itemIce', mp: 15, desc: '按 {magic} 往前射出一道寒氣，飛過的水面會凍成冰（走得過去，但會滑），打中的妖怪會被凍住一下。怕熱的火系妖怪一打就傷。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'iceShot', friendly: true, freeze: true, dmg: 1, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 160, vy: D[1] * 160, life: 0.85, t: 0 }); sfx(1200, 0.25, 'sine', 0.035, -700); } },
     mirror: { name: '照妖鏡', icon: 'itemMirror', mp: 10, desc: '按 {magic} 舉起照妖鏡，照出附近妖怪設下的障眼法（假的石頭會消失），也照得遊魂、炎靈、燈籠鬼這類鬼魂現出原形、受到重傷。每次消耗一些法力。', use(p) { mirror(p); } },
@@ -1255,7 +1256,7 @@
       if (st.ents.some(e => e.type === 'flag' && !e.dead)) { p.mp += 15; sfx(120, 0.08); return; } // 已經插著一支：不重複扣法力
       plantFlag(p);
     } },
-    vase: { name: '淨瓶', icon: 'itemVase', mp: 10, desc: '按 {magic} 往前灑出一道淨水：飛過的毒沼會淨化成清水，擋路的毒瘴也化得掉，毒系的妖怪被淋到特別痛。每次消耗一些法力。', use(p) {
+    vase: { name: '淨瓶', icon: 'itemVase', mp: 10, desc: '按 {magic} 往前灑出一道淨水：飛過的毒沼會淨化成清水，擋路的毒瘴、冒毒泡的毒泉也淨化得掉，毒系的妖怪被淋到特別痛。每次消耗一些法力。', use(p) {
       const D = DIRS[p.dir]; stopCharge(p);
       st.ents.push({ type: 'shot', kind: 'pureShot', friendly: true, pure: true, dmg: 1, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.75, t: 0 });
       sfx(900, 0.25, 'sine', 0.035, -300); sfx(1400, 0.15, 'triangle', 0.02, 200);
@@ -1382,7 +1383,7 @@
       todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
     if (ice) sfx(700, 0.5, 'sine', 0.04, -500); else sfx(160, 0.5, 'sawtooth', 0.05, -60);
-    [523, 659, 784].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.04), 300 + i * 100)); toast(ice ? '冰塊融化了！' : '木柵燒掉了！');
+    [523, 659, 784].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.04), 300 + i * 100)); toast(ice ? '冰塊融化了！' : c === '(' ? '巨大的毒菇燒掉了！' : '木柵燒掉了！');
   }
   // ── 熔岩：踩進去扣 1 顆心，送回剛才站穩的地方，並停頓一下（不然按著方向鍵會一直走回去）──
   // 剛受傷還在無敵時間內又踩進去：只送回去、不再扣血
@@ -1709,6 +1710,12 @@
     const r = roomAt(tx * T + 8, ty * T + 8);
     if (dun() && !roomHasPoison(r)) for (const e of st.ents) if (e.type === 'chest' && e.hidden && e.pure && rkey(roomAt(e.x, e.y)) === rkey(r)) { e.hidden = false; fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sfx(f, i === 3 ? 0.3 : 0.1, 'triangle', 0.045), 200 + i * 110)); toast('毒水全部淨化乾淨了！寶箱出現了！', 2.4); return; }
     if (!st.flags.pzhint) { st.flags.pzhint = true; toast('毒沼被淨化成清水了！', 2); }
+  }
+  // 毒泉源頭（*）被淨水打中：淨化成清澈的泉眼（-），記成開關 sw_（地圖的 mechs 用它讓整批毒水退掉）
+  function purifySource(tx, ty) {
+    st.grid[ty][tx] = '-'; st.flags['sw_' + st.map + '_' + tx + '_' + ty] = true;
+    for (let k = 0; k < 6; k++) fx_(tx * T + 8 + (Math.random() - 0.5) * 20, ty * T + 6 + (Math.random() - 0.5) * 12, 'purify'); fx_(tx * T + 8, ty * T + 4, 'splash');
+    sfx(1200, 0.3, 'sine', 0.04, 400); st.quake = 0.3;
   }
   // 毒瘴（a）被淨水化掉：相連的一起化掉（記在 flags）
   function dissolveToxic(tx, ty) {
@@ -3072,17 +3079,19 @@
         if (e.gust) { updateGust(e); continue; } // 芭蕉扇的風
         if (e.freeze) { // 寒冰珠的寒氣：飛過的水面凍成冰（離開這張地圖再回來就融化了）
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
-          if (tileAt(tx, ty) === '~' || (tileAt(tx, ty) === 'r' && G.maps[st.map].freezeFlow)) { st.grid[ty][tx] = 'i'; fx_(tx * T + 8, ty * T + 8, 'frost'); sfx(1500 + Math.random() * 300, 0.05, 'triangle', 0.02); }
+          // freezeDeep：毒水溝（&）也凍得住（毒瘴洞）
+          if (tileAt(tx, ty) === '~' || (tileAt(tx, ty) === 'r' && G.maps[st.map].freezeFlow) || (tileAt(tx, ty) === '&' && G.maps[st.map].freezeDeep)) { st.grid[ty][tx] = 'i'; fx_(tx * T + 8, ty * T + 8, 'frost'); sfx(1500 + Math.random() * 300, 0.05, 'triangle', 0.02); }
         }
         if (e.burn) { // 火葫蘆的火球：燒掉木柵、草叢
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T), c = tileAt(tx, ty);
-          if (c === 'z' || c === 'I') { e.dead = true; burnWood(tx, ty); continue; }
+          if (c === 'z' || c === 'I' || c === '(') { e.dead = true; burnWood(tx, ty); continue; } // 木柵、冰塊、巨大毒菇
           if (c === 'U') { e.dead = true; lightBrazier(tx, ty); continue; } // 點亮燭台
           if (c && tiles[c].cut) { cutAt(e.x, e.y); fx_(e.x, e.y, 'boom'); e.dead = true; continue; }
         }
         if (e.pure) { // 淨瓶的淨水：碰到毒瘴就把它化掉；飛過的毒沼淨化成清水，地上的毒水窪也一起沖掉
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
           if (tileAt(tx, ty) === 'a') { e.dead = true; dissolveToxic(tx, ty); continue; }
+          if (tileAt(tx, ty) === '*') { e.dead = true; purifySource(tx, ty); continue; } // 毒泉源頭
           purifyAround(tx, Math.floor((e.y + 7) / T));
           for (const o of st.ents) if (o.type === 'puddle' && !o.dead && Math.abs(o.x - e.x) < 16 && Math.abs(o.y - (e.y + 7)) < 10) { o.dead = true; fx_(o.x, o.y - 2, 'purify'); }
         }

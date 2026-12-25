@@ -144,6 +144,41 @@
     ball(g, hx, hy, 5, 5, M.wd, { lift: 0.1 }); set(g, hx - 1, hy - 2, M.sl[0]);
   }));
 
+  // 毒泉源頭 96x80（毒瘴洞）：[0, 1] 一圈長青苔的石頭圍著冒紫綠色毒泡的泉眼（兩張輪流，中間的毒水一鼓一鼓地往上湧）、[2] 淨化後清澈的泉眼
+  S.source = [0, 1, 2].map(k => sprite(96, 80, { rk: ['#6e6a7c', 6, 0.32], ms: ['#5e8a3a', 4, 0.32], lq: k < 2 ? ['#8a48b4', 6, 0.42] : ['#4aa8d8', 6, 0.4], bb: k < 2 ? ['#b8e868', 4, 0.32] : ['#e8f8ff', 3, 0.2] }, (g, M) => {
+    const cx = 48, cy = 46;
+    for (let y = 0; y < 80; y++) for (let x = 0; x < 96; x++) {
+      const u = (x + 0.5 - cx) / 46, v = (y + 0.5 - cy) / 32, r = u * u + v * v; if (r > 1) continue;
+      if (r > 0.5) { // 石頭圈：一塊一塊的圓石，上緣長青苔
+        const ang = Math.atan2(v, u), blk = Math.floor((ang + Math.PI) / (Math.PI * 2) * 14), edge = Math.abs(((ang + Math.PI) / (Math.PI * 2) * 14) % 1 - 0.5) > 0.44;
+        const b = 0.78 - v * 0.35 - (r - 0.5) * 0.5 - (hs(blk, 1, 7) - 0.5) * 0.25;
+        set(g, x, y, edge ? M.rk[M.rk.length - 1] : v < -0.2 && hs(Math.floor(x / 3), Math.floor(y / 3), 5) > 0.45 ? pk(M.ms, b, x, y) : pk(M.rk, b, x, y));
+      } else set(g, x, y, pk(M.lq, 0.7 - v * 0.3 - r * 0.4 + Math.sin(x * 0.4 + y * 0.7 + k * 2) * 0.06, x, y)); // 泉水：中間亮、外圈暗
+    }
+    if (k < 2) { // 中間往上湧的毒水，一鼓一鼓
+      const R = k ? 11 : 9; ball(g, cx, cy - 2, R, R * 0.75, M.lq, { lift: 0.25 }); set(g, cx - 4, cy - 6, M.bb[0]); set(g, cx - 3, cy - 6, M.bb[0]);
+      const bubs = k === 0 ? [[30, 44, 3.5], [64, 50, 3], [56, 36, 2.5], [38, 54, 2]] : [[34, 38, 3], [62, 42, 3.5], [44, 54, 2.5], [60, 54, 2]];
+      for (const [x0, y0, rr] of bubs) for (let y = Math.floor(y0 - rr); y <= y0 + rr; y++) for (let x = Math.floor(x0 - rr); x <= x0 + rr; x++) { const d = Math.hypot(x - x0, y - y0); if (d <= rr) set(g, x, y, d > rr - 1.2 ? M.bb[1] : (x - x0) + (y - y0) < -rr * 0.6 ? M.bb[0] : M.lq[1]); } // 毒泡（外圈亮綠、裡面透著毒水）
+      for (const [x0, y0] of k ? [[40, 20], [54, 14]] : [[46, 16], [58, 24]]) ball(g, x0, y0, 2.4, 2.4, M.bb); // 飄上來的泡泡
+    } else { // 淨化後：清澈的水面、幾道反光
+      for (const [x0, y0, w] of [[34, 40, 10], [52, 48, 12], [44, 56, 6]]) for (let x = x0; x < x0 + w; x++) set(g, x, y0, M.bb[0]);
+      for (const [x0, y0] of [[40, 34], [60, 42]]) { set(g, x0, y0, M.wht[0]); set(g, x0 + 1, y0, M.wht[0]); set(g, x0, y0 - 1, M.bb[1]); }
+    }
+  }));
+
+  // 巨大毒菇 52x64（毒瘴洞的毒菇林）：一大一小兩朵長在一起，暗綠紫的菌傘、發亮的黃綠斑點，菌柄底下長滿菌絲。擋路，火燒得掉
+  S.bigshroom = sprite(52, 64, { cap: ['#5a8a4a', 6, 0.4], cap2: ['#7a4a9a', 5, 0.4], spot: ['#e0f870', 3, 0.3], stem: ['#d8ccb0', 5, 0.32], gill: ['#4a3058', 3, 0.3] }, (g, M) => {
+    box(g, 30, 36, 39, 60, M.stem, { v: 0.7, gx: 0.5, n: 0.15, test: (x, y) => Math.abs(x - 34.5 + (y - 48) * 0.08) < 4 + (y > 56 ? (y - 56) * 0.9 : 0) }); // 小菇的柄
+    ball(g, 36, 35, 13, 8, M.cap2, { test: (x, y) => y <= 37 }); for (let x = 24; x <= 48; x++) set(g, x, 37, M.gill[1]);
+    for (const [x, y, r] of [[31, 31, 1.6], [38, 29, 1.8], [44, 34, 1.4]]) ball(g, x, y, r, r * 0.8, M.spot);
+    box(g, 12, 24, 25, 62, M.stem, { v: 0.72, gx: 0.5, n: 0.15, test: (x, y) => Math.abs(x - 18.5) < 5.5 + Math.sin((y - 24) / 38 * Math.PI) * 1.2 + (y > 57 ? (y - 57) * 1.1 : 0) }); // 大菇的柄
+    for (let y = 26; y < 58; y += 4) set(g, 15 + (y % 3), y, M.stem[M.stem.length - 1]);
+    ball(g, 19, 20, 19, 15, M.cap, { test: (x, y) => y <= 25, n: 0.12 }); // 大菇的傘
+    for (let x = 1; x <= 37; x++) { set(g, x, 25, M.gill[1]); if (x % 3) set(g, x, 26, M.gill[0]); }
+    for (const [x, y, r] of [[9, 15, 2.6], [19, 9, 2.4], [28, 14, 2.8], [15, 20, 1.8], [25, 21, 1.6], [4, 21, 1.4], [33, 21, 1.4]]) { ball(g, x, y, r, r * 0.85, M.spot); set(g, Math.floor(x - r * 0.4), Math.floor(y - r * 0.4), M.wht[0]); }
+    for (let k = 0; k < 14; k++) { const x = 6 + Math.floor(hs(k, 1, 4) * 42), y = 59 + Math.floor(hs(k, 2, 4) * 4); set(g, x, y, M.cap[1]); set(g, x + 1, y, M.spot[2]); } // 地上的菌絲、小孢子
+  });
+
   // 踩板 44x44：[light|heavy][0 浮起、1 踩下去]。綠玉踩板踩一下就卡住；紅銅重踩板要一直壓著（四角有鉚釘）
   S.plate = {};
   for (const [k, col] of [['light', '#4fa884'], ['heavy', '#b0583a']]) S.plate[k] = [0, 1].map(dn => sprite(44, 44, { pl: [col, 6, 0.38], rim: ['#5e5a6c', 5, 0.28], rv: ['#f0c890', 1], rvd: ['#6a3a2a', 1] }, (g, M) => {
