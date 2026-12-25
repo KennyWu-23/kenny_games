@@ -88,7 +88,10 @@
     { bob: -1, leg: [0, -2], arm: [1, -1], near: 3, far: -3, nearY: 0, farY: 0, armX: -2 },
     { bob: 1, leg: [0, 0], arm: [0, 1], near: -3, far: 2, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: 0, bk: 0, sd: -1 }, hand: { fb: [19, 54], bk: [41, 40], sd: [17, 47] } },
     { bob: 0, leg: [0, 0], arm: [0, -1], near: -1, far: 1, nearY: 0, farY: 0, armX: 1, atk: true, legX: [-1, 1], tw: { fb: 1, bk: -1, sd: 1 }, hand: { fb: [37, 51], bk: [13, 42], sd: [19, 39] }, under: true },
-    { bob: 1, leg: [0, 0], arm: [0, 1], near: -4, far: 3, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: -1, bk: 1, sd: -1 }, hand: { fb: [9, 50], bk: [47, 45], sd: [19, 52] } }
+    { bob: 1, leg: [0, 0], arm: [0, 1], near: -4, far: 3, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: -1, bk: 1, sd: -1 }, hand: { fb: [9, 50], bk: [47, 45], sd: [19, 52] } },
+    // 推東西：兩手往前頂、身體往前傾，兩格輪流踏步（影格 7、8）；push 是兩隻手的位置（側面：[前面那隻, 後面那隻]）
+    { bob: 1, leg: [-1, 0], arm: [0, 0], near: -2, far: 4, nearY: 0, farY: 0, armX: 0, tw: { fb: 0, bk: 0, sd: -2 }, push: { fb: [[21, 46], [35, 46]], bk: [[17, 38], [39, 38]], sd: [[10, 45], [12, 43]] } },
+    { bob: 1, leg: [0, -1], arm: [0, 0], near: 1, far: 1, nearY: -1, farY: 0, armX: 0, tw: { fb: 0, bk: 0, sd: -2 }, push: { fb: [[21, 45], [35, 45]], bk: [[17, 37], [39, 37]], sd: [[11, 45], [13, 43]] } }
   ];
 
   // ═════════════ 孫悟空：人的臉（2026-12-24 定案：設計稿 B「小猴耳少年」＋F 的紅眼線），金箍、小猴耳、尾巴，紅色短衫，綁腿布鞋 ═════════════
@@ -143,6 +146,7 @@
       tone(t, '7', M.sash, 2);
     });
     if (hand) { idle(); if (!(back && P.under)) hold(); }
+    else if (P.push) { const ph = P.push[back ? 'bk' : 'fb']; lay(g, 0, b, t => mArm(t, M, 15.5, ph[0], back)); lay(g, 0, b, t => mArm(t, M, 40.5, ph[1], back)); }
     else { lay(g, 0, b + P.arm[0], t => mArm(t, M, 15.5, null, back)); lay(g, 0, b + P.arm[1], t => mArm(t, M, 40.5, null, back)); }
     lay(g, tw, b, t => {
       sE(t, 17.5, 23, 4, 4.6, '0'); tone(t, '0', M.hair, 3); if (!back) sE(t, 17.4, 23.4, 2.2, 2.8, M.face[1]); // 小猴耳
@@ -171,13 +175,15 @@
     lay(g, 0, b, t => { path(t, [[34, 55], [42, 58], [47, 53], [47, 46], [43, 43], [41, 46]], 2, 1.3, '@'); tone(t, '@', M.fur.slice(1, 5)); });
     lay(g, P.far, P.farY, t => mLeg(t, M, 28, 33, 26, 6, 68.4, 2));
     lay(g, P.near, P.nearY, t => mLeg(t, M, 23, 28, 21, 6, 68.4, 3));
+    const push = P.push && P.push.sd;
+    if (push) lay(g, 0, b, t => reach(t, M, [31, 44], push[1], 1)); // 推東西：後面那隻手畫在身體後面，只露出往前伸的手
     lay(g, 0, b, t => {
       spans(t, 52, 59, y => [20 - (y - 52) * 0.15, 36 + (y - 52) * 0.1], '3'); tone(t, '3', M.shorts, 2); stripes(t, M);
       ell(t, 28, 47, 9.5, 9, '4'); tone(t, '4', M.vest, 2);
       line(t, 24, 39, 20, 46, M.gold[2], 1); for (const [x, y] of [[23, 48], [27, 44], [31, 50]]) { set(t, x, y, M.gold[2]); set(t, x + 1, y, M.gold[1]); }
       spans(t, 52, 54, () => [19, 37], '6'); tone(t, '6', M.sash); path(t, [[37, 54], [40, 60]], 1.2, 0.8, M.sash[1]);
     });
-    const hand = P.hand && P.hand.sd, lean = P.tw ? P.tw.sd : 0; // 揮棍時頭往前傾（起手時往後仰）
+    const hand = (P.hand && P.hand.sd) || (push && push[0]), lean = P.tw ? P.tw.sd : 0; // 揮棍時頭往前傾（起手時往後仰）；推東西時也往前傾
     const arm = () => lay(g, hand ? 0 : P.armX, b, t => {
       if (hand) reach(t, M, [28, 45], hand, 2);
       else { ell(t, 28, 47.5, 3.4, 6, '8'); tone(t, '8', M.face, 3); ell(t, 27, 54, 3, 2.6, '9'); tone(t, '9', M.face); }
@@ -253,6 +259,7 @@
       }
     });
     if (hand) { idle(); if (!(back && P.under)) hold(); }
+    else if (P.push) { const ph = P.push[back ? 'bk' : 'fb']; lay(g, 0, b, t => gArm(t, M, 16, ph[0], back)); lay(g, 0, b, t => gArm(t, M, 40, ph[1], back)); }
     else { lay(g, 0, b + P.arm[0], t => gArm(t, M, 16, null, false)); lay(g, 0, b + P.arm[1], t => gArm(t, M, 40, null, true)); }
     if (back) lay(g, tw, b, t => { // 背上的劍鞘＋劍柄
       line(t, 18, 54, 38, 37, M.sheath[1], 3); line(t, 18, 55, 38, 38, M.sheath[0], 1); set(t, 18, 55, M.gold[1]); set(t, 19, 55, M.gold[1]);
@@ -274,10 +281,11 @@
     return { g, pal };
   }
   function girlS(P) { // 面向左
-    const { pal, M } = mkG(), g = blank(), b = P.bob, hand = P.hand && P.hand.sd, lean = P.tw ? P.tw.sd : 0;
+    const { pal, M } = mkG(), g = blank(), b = P.bob, push = P.push && P.push.sd, hand = (P.hand && P.hand.sd) || (push && push[0]), lean = P.tw ? P.tw.sd : 0;
     lay(g, lean, b, t => { path(t, [[40, 10], [45, 15], [45, 21]], 1.3, 0.8, M.sash[1]); ell(t, 36, 6.5, 5.6, 5.2, '#'); hairTone(t, M, 30); sword(t, M, [[36, 38], [44, 29]], P.atk); });
     lay(g, P.far, P.farY, t => { spans(t, 59, 66, () => [28, 32], '!'); tone(t, '!', M.skin, 1); ell(t, 27, 68.4, 5.2, 2.4, '2'); tone(t, '2', M.shoe, 1); });
     lay(g, P.near, P.nearY, t => { spans(t, 59, 66, () => [22, 26], '1'); tone(t, '1', M.skin, 2); ell(t, 21, 68.4, 5.2, 2.4, '2'); tone(t, '2', M.shoe); });
+    if (push) lay(g, 0, b, t => { gReach(t, M, [30, 43], push[1]); tone(t, '9', M.skin, 1); }); // 推東西：後面那隻手畫在身體後面
     lay(g, 0, b, t => {
       spans(t, 51, 62, y => [19.5 - (y - 51) * 0.45, 36.5 + (y - 51) * 0.45], '3'); tone(t, '3', M.skirt, 2); hem(t, M);
       ell(t, 28, 45.5, 8.4, 8, '4'); tone(t, '4', M.top, 2);

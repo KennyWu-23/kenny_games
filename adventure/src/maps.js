@@ -279,7 +279,7 @@
         m.put(30, 12, '=');                                                                   // 河心小島北邊的小木橋（橋頭的木閂門從島上才拉得開）
         return m;
       },
-      switches: [{ x: 8, y: 14, set: [[8, 12, '='], [8, 13, '=']], msg: '河面上架起了一座橋！' }],
+      switches: [{ x: 8, y: 14, set: [[7, 12, '='], [7, 13, '=']], msg: '河面上架起了一座橋！' }],
       ents: [
         { type: 'turret', x: 18, y: 13 }, { type: 'turret', x: 21, y: 15 }, { type: 'carp', x: 12, y: 14 }, { type: 'carp', x: 27, y: 15 },
         { type: 'archer', x: 10, y: 22 }, { type: 'archer', x: 31, y: 24 }, { type: 'archer', x: 30, y: 6 },

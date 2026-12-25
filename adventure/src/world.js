@@ -1443,7 +1443,7 @@
     return c;
   }
   // 往二樓的樓梯 120x62：木階梯從右下往左上，靠牆那側有扶手
-  function stairs() {
+  function innStairs() {
     const W = 120, H = 62, a = new HArt(W, H), n = 7;
     for (let i = 0; i < n; i++) { const x = 8 + i * 15, y = H - 8 - i * 7.5; a.slab(x, y, 112 - i * 15, 8, LTW, { gy: 0.5, lift: -0.05 * i }); a.rect(x, y, 112 - i * 15, 0.5, LTW[4]); a.rect(x, y + 3, 112 - i * 15, 0.5, LTW[1]); }
     a.slab(0, 4, 8, H - 4, DKW, { gx: 0.6 });
@@ -1472,7 +1472,7 @@
     storeWall: [storeWall, true, 0, -10], storeCounter: [storeCounter, false, 0, -32, null], herbCabinet: [herbCabinet, false, 0, -46, null], sacks: [sacks, false, 0, -28, null],
     clothRack: [clothRack, false, 0, -44, null], jarShelf: [jarShelf, false, 0, -44, null], basketTable: [basketTable, false, 0, -26, [24, 21, 20, 3]], umbrellaJar: [umbrellaJar, false, 0, -38, [12, 21, 8, 3]],
     storeRug: [() => rugArt(144, 72, ramp('#2e4a7a', 5, 0.28)), true, 0, 0], innRug: [() => rugArt(72, 96, ramp('#7a2e3a', 5, 0.28)), true, 0, 0],
-    innWall: [innWall, true, 0, -10], innCounter: [innCounter, false, 0, -32, null], wineJars: [wineJars, false, 0, -44, null], stairs: [stairs, false, 0, -60, null], diningTable: [diningTable, false, 0, -32, [36, 21, 30, 4]]
+    innWall: [innWall, true, 0, -10], innCounter: [innCounter, false, 0, -32, null], wineJars: [wineJars, false, 0, -44, null], stairs: [innStairs, false, 0, -60, null], diningTable: [diningTable, false, 0, -32, [36, 21, 30, 4]]
   };
   const decorCache = {};
   function decorOf(map) {
@@ -2650,7 +2650,7 @@
     const D = DIRS[p.dir], atk = p.atk > 0 || !!p.pole, [ax, ay] = G.spr.heroAnchor;
     // 揮棍／揮劍：身體分三格跟著武器動（起手 → 打出去、往前踏 → 收勢），武器跟著刀光一起掃過去，最後回到正前方
     const sw = p.atk > 0 && !p.pole ? 0.3 - p.atk : -1;
-    const f = sw >= 0 ? (sw < 0.045 ? 5 : sw < 0.12 ? 4 : sw < 0.2 ? 6 : 4) : atk ? 4 : (p.walk ? Math.floor(p.walk) % 4 : 0);
+    const f = sw >= 0 ? (sw < 0.045 ? 5 : sw < 0.12 ? 4 : sw < 0.2 ? 6 : 4) : atk ? 4 : st.t - (p.pushAt || -9) < 0.1 ? 7 + Math.floor(st.t * 3) % 2 : (p.walk ? Math.floor(p.walk) % 4 : 0); // 推東西時兩手往前頂、慢慢踏步
     const lg = sw < 0.045 ? 0 : sw < 0.2 ? 2 : 1; if (sw >= 0) { x += D[0] * lg; y += D[1] * lg; } // 打出去時整個人往前踏一小步
     // 集氣：小龍女的光點拿在手前方；悟空把棍子往面向的方向伸出去拿著，光點在棍尖。面向上時都畫在身體後面
     const charging = p.chg && p.atk <= 0;

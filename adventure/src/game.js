@@ -199,9 +199,10 @@
   // 只有這幾張野外地圖會下雨（鳴雷山本來就一直下雷雨；沙漠、雪地、火山、雲海不下雨）；下雨時進迷宮、進屋子就聽不到也看不到
   const RAINY = { hub: 1, forest: 1, river: 1, grave: 1, swamp: 1, gearcity: 1 };
   let rainSnd = null;
+  // 天氣：開始玩 3～5 分鐘後才可能第一次下雨；晴天 4～8 分鐘、雨 40～90 秒輪流（大約一成五的時間在下雨）
   function updateWeather(dt) {
-    const w = st.wx || (st.wx = { on: false, k: 0, t: 60 + Math.random() * 60 });
-    if (st.mode === 'play' && !st.pause) { w.t -= dt; if (w.t <= 0) { w.on = !w.on; w.t = w.on ? 50 + Math.random() * 70 : 80 + Math.random() * 100; } }
+    const w = st.wx || (st.wx = { on: false, k: 0, t: 180 + Math.random() * 120 });
+    if (st.mode === 'play' && !st.pause) { w.t -= dt; if (w.t <= 0) { w.on = !w.on; w.t = w.on ? 40 + Math.random() * 50 : 240 + Math.random() * 240; } }
     w.k = Math.max(0, Math.min(1, w.k + (w.on ? dt : -dt) / 4));
     st.rain = st.mode === 'play' && RAINY[st.map] ? w.k : 0;
     // 雨聲：一直循環的白噪音，濾成沙沙的雨聲，音量跟著雨的大小和音效音量
@@ -562,7 +563,7 @@
   ];
   function openShop() {
     st.list = { title: '雲來鎮雜貨鋪', sel: 0, bye: '謝謝光臨，路上小心啊！',
-      rows: () => SHOP.map(s => ({ label: s.name + (s.id === 'red' ? `（空瓶 ${st.p.gourds.filter(c => c === 'e').length}／${st.p.gourds.length}）` : ''), right: s.id === 'peach' && st.flags.boughtPeach ? '已售完' : s.price + ' 兩', desc: s.desc, dim: !s.ok(st.p) })),
+      rows: () => SHOP.map(s => ({ label: s.name + (s.id === 'red' ? `（空瓶 ${st.p.gourds.filter(c => c === 'e').length}／${st.p.gourds.length}）` : ''), right: s.id === 'peach' && st.flags.boughtPeach ? '已售完' : s.price + ' 兩', desc: s.desc, dim: !s.ok(st.p) || st.p.money < s.price })),
       pick: i => { const s = SHOP[i], p = st.p;
         if (!s.ok(p)) { sfx(120, 0.08); toast(s.id === 'peach' ? '蟠桃碎片已經賣完了。' : p.gourds.length ? '沒有空的葫蘆瓶可以裝了。' : '你還沒有葫蘆瓶，裝不了泉水。', 1.4); return; }
         if (p.money < s.price) { sfx(120, 0.08); toast('銀兩不夠……', 1.4); return; }
@@ -764,8 +765,11 @@
   function hitPots(cx, cy, r, round) { for (const o of st.ents) if (o.pot && !o.dead && (round ? Math.hypot(o.x - cx, o.y - 7 - cy) < r : Math.abs(o.x - cx) < r && Math.abs(o.y - 7 - cy) < r)) breakPot(o); }
   function tryInteract() {
     const p = st.p, D = DIRS[p.dir], fx = p.x + D[0] * 14, fy = p.y - 4 + D[1] * 14;
+    // 面前那格是水、熔岩、毒水溝、雲海缺口：隔著它碰不到對岸的東西（除非東西就在那一格上）
+    const ftx = Math.floor(fx / T), fty = Math.floor(fy / T), fT = tiles[tileAt(ftx, fty)], gap = fT && (fT.water || fT.lava || fT.deep || fT.fall);
     for (const o of st.ents) {
       if (!o.solid || o.hidden || Math.abs(fx - o.x) > 11 || Math.abs(fy - (o.y - 4)) > 11) continue;
+      if (gap && (Math.floor(o.x / T) !== ftx || Math.floor((o.y - 4) / T) !== fty)) continue;
       if (o.type === 'npc') { talkTo(o.id); return true; }
       if (o.type === 'sign') { say([o.text.join('\n'), ...(o.more || [])]); return true; }
       if (o.type === 'chest') { if (o.open) return false; openChest(o); return true; }
@@ -912,6 +916,7 @@
   function pushBlock(p, dx, dy, dt) {
     const b = st.ents.find(o => o.type === 'block' && (dx ? Math.abs(o.y - p.y) < 7 && (o.x - p.x) * dx > 0 && (o.x - p.x) * dx < 15 : Math.abs(o.x - p.x) < 7 && (o.y - p.y) * dy > 0 && (o.y - p.y) * dy < 12));
     if (!b) { p.pushT = 0; return false; }
+    p.pushAt = st.t; // 畫推東西的動作用
     if (b.mv) return true;
     if (st.flags[b.bid]) { p.pushT = 0; return true; } // 機關解開後，石墩就固定在踩板上
     p.pushT = (p.pushT || 0) + dt; if (p.pushT < 0.3) return true; p.pushT = 0;
