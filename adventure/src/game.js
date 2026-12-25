@@ -249,6 +249,9 @@
   const roomOfDef = d => ({ rx: Math.floor(d.x / RW), ry: Math.floor(d.y / RH) });
   const rkey = r => r.rx + ',' + r.ry;
   const clrFlag = r => 'clr_' + st.map + '_' + rkey(r);
+  // 多層迷宮：整座迷宮還是一張地圖，每一層擺在地圖上不同的地方（各層之間只靠樓梯 stairs、掉洞 0 相通）
+  // 地圖的 floors：[{ name: '上層', tag: '上', x, y, w, h }]（房間座標的方框），由上往下排：第 0 個是最高的那層，掉洞會掉到下一個
+  const floorOf = r => { const fl = G.maps[st.map].floors; return fl && r ? fl.findIndex(f => r.rx >= f.x && r.rx < f.x + f.w && r.ry >= f.y && r.ry < f.y + f.h) : -1; };
   const roomCam = r => ({ x: r.rx * RW * T, y: r.ry * RH * T - (H - RH * T) }); // 房間往下貼齊畫面底部：最上面那排牆頂躲在 HUD 底下，上牆的門才看得到
   const roomHasEnemies = r => G.maps[st.map].ents.some(d => ENEMY[d.type] && rkey(roomOfDef(d)) === rkey(r));
   const roomHasUnlit = r => { for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'U') return true; return false; };
@@ -322,6 +325,7 @@
     if (d.type === 'chest' && d.lamp && !e.open && roomHasUnlit(roomOfDef(d))) e.hidden = true; // 燭台寶箱：房間裡的燭台全部點亮才出現
     if (d.type === 'chest' && d.charge && !e.open && roomHasUncharged(roomOfDef(d))) e.hidden = true; // 充電寶箱：房間裡的雷樁全部充飽電才出現
     if (d.type === 'chest' && d.pure && !e.open && roomHasPoison(roomOfDef(d))) e.hidden = true;
+    if (d.type === 'chest' && d.mech != null && !e.open && !st.flags['mk_' + st.map + d.mech]) e.hidden = true; // 機關寶箱：那一組機關（mechs）達成才出現
     if (d.type === 'chest' && d.plates != null && !e.open && !st.flags['pl_' + st.map + d.plates]) e.hidden = true; // 踩板寶箱：那一組踩板全部壓住才出現 // 淨化寶箱：房間裡的毒沼全部淨化乾淨才出現
     if (d.type === 'pick') { e.life = 9999; if (st.flags['pk_' + st.map + d.x + '_' + d.y]) e.dead = true; e.pid = 'pk_' + st.map + d.x + '_' + d.y; }
     if (e.enemy && G.maps[st.map].dungeon) { // 迷宮裡的妖怪記住自己是哪個房間的；鬼魂不能穿牆飄到別的房間
@@ -352,10 +356,12 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'p' && st.flags['pz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 't'; // 已經被淨瓶淨化的毒沼
     (d.plates || []).forEach((g, i) => { if (st.flags['pl_' + name + i]) for (const [x, y, c] of g.set || []) st.grid[y][x] = c; }); st.plOpen = {}; // 解開過的踩板機關
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'a' && st.flags['az_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經化掉的毒瘴
-    buildQuick(); st.sentryT = 0; st.stormT = 1.5; st.flash = 0; st.galeT = 0; st.galeHint2 = false; st.fogClear = 0;
+    for (const s of d.switches || []) if (s.toggle) st.grid[s.y][s.x] = st.flags['rev_' + name] ? 'J' : 'j'; // 來回切換的開關：照存檔的狀態
+    updateMechs(true); if (st.flags['rev_' + name]) swapBelts(); // 機關組合、整座迷宮的方向切換（輸送帶反過來）
+    buildQuick(); st.sentryT = 0; st.stairLock = null; st.stormT = 1.5; st.flash = 0; st.galeT = 0; st.galeHint2 = false; st.fogClear = 0;
     st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
     const bd = d.ents.find(e => e.type === 'boss'); if (bd && name !== 'cloudpalace' && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) { const at = st.flags['peachAt_' + name] || [bd.x * T + 8, bd.y * T + 14]; st.ents.push(peachPick(at[0], at[1])); }
-    const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null; p.leap = null; p.air = 0; p.ivx = 0; p.ivy = 0; p.cloak = 0; p.safe = [p.x, p.y]; p.blow = 0; p.sinkT = 0; p.dash = null; p.psnT = 0; p.psnTick = 0;
+    const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null; p.leap = null; p.air = 0; p.ivx = 0; p.ivy = 0; p.cloak = 0; p.safe = [p.x, p.y]; p.blow = 0; p.sinkT = 0; p.dash = null; p.psnT = 0; p.psnTick = 0; p.hole = null; p.dropY = 0;
     if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); } else keepAway();
     st.flags['vis_' + name] = true; camTarget(true); st.toast = { s: d.name, t: 2.2 };
   }
@@ -1046,7 +1052,7 @@
   }
   function cutAt(px, py) {
     const tx = Math.floor(px / T), ty = Math.floor(py / T), c = tileAt(tx, ty);
-    if (c === 'j') { hitSwitch(tx, ty); return; } // 機關開關：刀棍打得到的話也打得開（通常放在隔著水、熔岩的地方，要用伸縮棍或乾坤圈）
+    if (isSw(tx, ty)) { hitSwitch(tx, ty); return; } // 機關開關：刀棍打得到的話也打得開（通常放在隔著水、熔岩的地方，要用伸縮棍或乾坤圈）
     if (c === '%') { if (!(st.bladeT > st.t)) { st.bladeT = st.t + 0.3; fx_(px, py, 'spark'); sfx(1500, 0.05, 'square', 0.03, -400); if (!st.flags.bladehint) { st.flags.bladehint = true; toast('刀輪轉個不停，刀棍一伸進去就被彈開了！', 2.4); } } return; } // 刀輪閘：刀棍打不動（乾坤圈卡得住）
     if (!c || !tiles[c].cut) return;
     const hid = (G.maps[st.map].hidden || []), i = hid.findIndex(h => h.x === tx && h.y === ty);
@@ -1336,9 +1342,9 @@
     p.x = p.safe[0]; p.y = p.safe[1]; p.kt = 0.35; p.kvx = 0; p.kvy = 0;
   }
   // ── 雲海的缺口（還有散開的浮雲）：一腳踩空掉下去，扣 1 顆心，被雲托回剛才站穩的地方 ──
-  function fallSky(p) {
+  function fallSky(p, hole) {
     fx_(p.x, p.y - 4, 'puff'); sfx(700, 0.5, 'sine', 0.04, -560); setTimeout(() => sfx(520, 0.2, 'triangle', 0.03, 300), 380);
-    if (p.inv <= 0) { hurt(2, p.x, p.y); if (p.hp > 0) toast('一腳踩空，掉下雲海了！', 1.8); }
+    if (p.inv <= 0) { hurt(2, p.x, p.y); if (p.hp > 0) toast(hole ? '一腳踩空，掉進洞裡了！' : '一腳踩空，掉下雲海了！', 1.8); }
     p.x = p.safe[0]; p.y = p.safe[1]; p.kt = 0.35; p.kvx = 0; p.kvy = 0; p.ivx = 0; p.ivy = 0; fx_(p.x, p.y - 2, 'puff');
   }
   function useItem() {
@@ -1357,7 +1363,7 @@
     if (q.grab) { q.grab.x = tx; q.grab.y = ty + 5; }
     if (!q.out) return;
     const stop = () => { q.out = false; };
-    if (tileAt(gx, gy) === 'j') { hitSwitch(gx, gy); return stop(); }
+    if (isSw(gx, gy)) { hitSwitch(gx, gy); return stop(); }
     if (shotBlocked(tx, ty)) { fx_(tx, ty, 'spark'); sfx(1300, 0.04, 'square', 0.03, -400); return stop(); }
     for (const e of st.ents) if (e.enemy && !e.dead && !e.under && reach(e, tx, ty, 7) && !(e.type === 'turret' && !e.up)) { damage(e, 1, p.x, p.y); return stop(); } // 伸縮棍：跟揮棍一樣 1 點（2026-12-25 試玩後從 2 調低）
     for (const o of st.ents) if (o.pot && !o.dead && Math.abs(o.x - tx) < 8 && Math.abs(o.y - 7 - ty) < 9) { breakPot(o); return stop(); }
@@ -1381,14 +1387,84 @@
   }
   function carpStuck(e) { e.state = 'stuck'; e.st = 0; e.under = false; e.air = 0; fx_(e.x, e.y - 6, 'frost'); sfx(1500, 0.3, 'triangle', 0.025, -600); if (!st.flags.carphint3) { st.flags.carphint3 = true; toast('鯉魚精被凍在冰裡，動不了了！', 2.4); } }
   function swReady(map, s) { return (s.need || []).every(([x, y]) => st.flags['sw_' + map + '_' + x + '_' + y]); } // 要好幾個開關都打過
+  // 打得動的開關：還沒打過的 j；或是「來回切換」的開關（toggle），打過變金色的 J 也能再打一次切回來
+  const swAt = (x, y) => (G.maps[st.map].switches || []).find(w => w.x === x && w.y === y);
+  function isSw(x, y) { const c = tileAt(x, y); return c === 'j' || (c === 'J' && !!(swAt(x, y) || {}).toggle); }
   // 機關開關：打中後寶珠變金色，地圖上對應的格子改變（例如架起一座橋）
   function hitSwitch(x, y) {
-    const s = (G.maps[st.map].switches || []).find(w => w.x === x && w.y === y);
+    const s = swAt(x, y);
+    if (s && s.toggle) { // 來回切換的開關：toggle: 'rev' 切換整座迷宮的方向（急流、輸送帶、風）
+      if (st.t - (st.swT || -9) < 0.5) return; st.swT = st.t; // 一次攻擊只算一下
+      const on = !revOn(); setRev(on); st.grid[y][x] = on ? 'J' : 'j'; fx_(x * T + 8, y * T + 2, 'spark'); st.quake = 0.25;
+      [523, 392, 330].forEach((n, i) => setTimeout(() => sfx(on ? n : n * 1.25, 0.14, 'square', 0.03), i * 110));
+      toast((on ? s.msgOn : s.msgOff) || s.msg || '喀啦喀啦……整座迷宮的機關轉向了！', 2.4); return;
+    }
     st.grid[y][x] = 'J'; st.flags['sw_' + st.map + '_' + x + '_' + y] = true; fx_(x * T + 8, y * T + 2, 'spark');
     const ready = s && swReady(st.map, s);
     if (ready) for (const [cx, cy, c] of s.set) { st.grid[cy][cx] = c; fx_(cx * T + 8, cy * T + 8, 'puff'); }
     [784, 988, 1175, 1568].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 90));
     toast(s && !ready ? s.wait : s && s.msg ? s.msg : '機關啟動了！', 2.4);
+  }
+  // ── 整座迷宮的方向切換（rev_地圖）：急流 r 的水流、輸送帶、風向一起反過來；存檔記得 ──
+  const revOn = () => !!st.flags['rev_' + st.map];
+  const flowVec = () => { const fl = G.maps[st.map].flow; return fl && (revOn() ? [-fl[0], -fl[1]] : fl); };
+  G.flowVec = flowVec;
+  const BELT_REV = { '<': '>', '>': '<', '{': '}', '}': '{' };
+  function swapBelts() { for (const row of st.grid) for (let x = 0; x < row.length; x++) if (BELT_REV[row[x]]) row[x] = BELT_REV[row[x]]; }
+  function setRev(on) { if (revOn() === !!on) return; st.flags['rev_' + st.map] = !!on; swapBelts(); }
+  G.setRev = setRev;
+  // ── 機關組合（地圖的 mechs）：need 的條件全部達成，就把 set 的格子一起換掉（可以跨房間、跨樓層；好幾組接著來就是「分階段換圖塊」）──
+  // need 的寫法：['sw', x, y] 開關打過、['lt', x, y] 燭台點亮、['ch', x, y] 雷樁充電、['pz', x, y] 毒沼淨化、['cr', x, y] 裂石炸開、
+  //              ['pl', i] 第 i 組踩板、['lg', i] 燭台組、['pg', i] 雷樁組、['clr', rx, ry] 清房、['f', '旗標名稱'] 任何旗標
+  // 其他欄位：msg 全部達成時的提示；wait 還差幾個時的提示（{n} 已完成幾個、{N} 一共幾個）；寶箱寫 mech: i 的話，這一組達成才出現
+  function needFlag(n) { const m = st.map, [k, a, b] = n; return k === 'f' ? a : k === 'clr' ? 'clr_' + m + '_' + a + ',' + b : 'pl lg pg'.includes(k) ? k + '_' + m + a : k + '_' + m + '_' + a + '_' + b; }
+  function updateMechs(load) {
+    const d = G.maps[st.map]; if (!d.mechs) return; if (load) st.mechN = {};
+    d.mechs.forEach((mc, i) => {
+      const id = 'mk_' + st.map + i, got = mc.need.filter(n => st.flags[needFlag(n)]).length, was = !!st.flags[id], done = was || got >= mc.need.length;
+      if (done && (load || !was)) for (const [x, y, c] of mc.set) st.grid[y][x] = c; // 載入地圖時、剛達成時換一次（之後就不再動，免得蓋掉別的機關改過的格子）
+      if (done && !was) {
+        st.flags[id] = true;
+        if (!load) {
+          const r = st.room; for (const [x, y] of mc.set) if (r && Math.floor(x / RW) === r.rx && Math.floor(y / RH) === r.ry) fx_(x * T + 8, y * T + 8, 'puff');
+          for (const e of st.ents) if (e.type === 'chest' && e.hidden && e.mech === i) { e.hidden = false; fx_(e.x, e.y - 8, 'puff'); fx_(e.x, e.y - 8, 'spark'); }
+          st.quake = 0.3; [392, 523, 659, 784].forEach((n, j) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), j * 100));
+          toast(mc.msg || '遠處傳來一陣機關轉動的聲音……', 2.8); if (mc.set.some(s => 'yO'.includes(s[2]))) buildQuick();
+        }
+      }
+      if (!done && !load && mc.wait && got > (st.mechN[i] || 0)) toast(mc.wait.replace('{n}', got).replace('{N}', mc.need.length), 2.6);
+      st.mechN[i] = got;
+    });
+  }
+  // ── 掉洞（0）：掉到下一層 ──
+  // 落點：下一層對應房間裡、同一個房間內座標（找最近站得住的地方）。地圖的 drop 可以指定「這間 → 底下哪一間」（{ '2,0': '5,1' }），
+  // 沒寫就照 floors：掉到下一層、同一個相對位置的房間。底下沒有樓層的洞就跟雲海的缺口一樣：扣血、回到剛才站穩的地方
+  function holeTarget(tx, ty) {
+    const d = G.maps[st.map], r = { rx: Math.floor(tx / RW), ry: Math.floor(ty / RH) }; let to = d.drop && d.drop[rkey(r)];
+    if (to) { const [a, b] = to.split(',').map(Number); to = { rx: a, ry: b }; }
+    else { const f = floorOf(r), F = f >= 0 && d.floors[f], F2 = F && d.floors[f + 1]; if (!F2) return null; to = { rx: r.rx - F.x + F2.x, ry: r.ry - F.y + F2.y }; if (floorOf(to) !== f + 1) return null; }
+    const lx = tx - r.rx * RW, ly = ty - r.ry * RH; let best = null, bd = 1e9;
+    for (let y = 2; y <= RH - 2; y++) for (let x = 1; x <= RW - 2; x++) {
+      const X = to.rx * RW + x, Y = to.ry * RH + y, c = tileAt(X, Y), q = (x - lx) ** 2 + (y - ly) ** 2;
+      if (q >= bd || !c || tiles[c].solid || tiles[c].water || tiles[c].lava || tiles[c].fall || tiles[c].phase || tiles[c].quick || tiles[c].poison || tiles[c].deep || 'uS'.includes(c)) continue;
+      if (st.ents.some(o => o.solid && !o.dead && Math.abs(o.x - (X * T + 8)) < 14 && Math.abs(o.y - (Y * T + 14)) < 14)) continue;
+      bd = q; best = [X, Y];
+    }
+    return best;
+  }
+  function fallHole(p, tx, ty) {
+    const to = holeTarget(tx, ty); if (!to) return fallSky(p, true);
+    p.hole = { t: 0, to, cx: tx * T + 8, cy: ty * T + 11 }; p.walk = 0; stopCharge(p); p.atk = 0; p.pole = null;
+    sfx(600, 0.55, 'sine', 0.04, -500);
+  }
+  // 瞬間移動到同一座迷宮的另一個地方（樓梯、掉洞、升降台）：換房間、重放妖怪；換了樓層就提示是哪一層
+  function warpTo(tx, ty, dir) {
+    const p = st.p, f0 = floorOf(st.room);
+    p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.safe = [p.x, p.y];
+    p.atk = 0; p.kt = 0; p.whirl = 0; p.spin = 0; p.pole = null; p.leap = null; p.dash = null; p.air = 0; p.ivx = 0; p.ivy = 0; p.sinkT = 0; stopCharge(p);
+    st.ents = st.ents.filter(e => e.type !== 'shot' && e.type !== 'fx' && e.type !== 'thunder' && e.type !== 'flag' && e.type !== 'puddle' && e.type !== 'wave');
+    st.room = roomAt(p.x, p.y); enterRoom(); camTarget(true);
+    const fl = G.maps[st.map].floors, f1 = floorOf(st.room); if (fl && f1 >= 0 && f1 !== f0) toast(`${G.maps[st.map].name}　${fl[f1].name}`, 2);
   }
   // 打得到嗎：一般敵人看身體中心；魔王很高，看「從腳到頭的那條直線」離攻擊點多遠
   function reach(e, cx, cy, r, round) {
@@ -2639,6 +2715,11 @@
     p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, (p.dashCd || 0) - dt); p.spin = Math.max(0, p.spin - dt); p.whirl = Math.max(0, p.whirl - dt); p.cloak = Math.max(0, (p.cloak || 0) - dt); st.flare = Math.max(0, (st.flare || 0) - dt); st.flash = Math.max(0, (st.flash || 0) - dt); st.fogClear = Math.max(0, (st.fogClear || 0) - dt);
     st.eclipse = Math.max(0, Math.min(1, (st.eclipse || 0) + dt * (st.ents.some(e => e.type === 'tiangou' && e.shade && !e.dead) ? 1.6 : -1.2))); // 天狗吞了光：房間慢慢暗下來；光吐出來或天狗被打倒就慢慢亮回去
     if (st.slide) { updateSlide(dt); return; } // 換房間的時候，其他東西都先停住
+    if (p.hole) { // 掉進洞裡：被吸到洞口中間、越縮越小，畫面暗下來後掉到下一層
+      const h = p.hole; h.t += dt; p.walk = 0; p.x += (h.cx - p.x) * Math.min(1, dt * 12); p.y += (h.cy - p.y) * Math.min(1, dt * 12);
+      if (h.t >= 0.45 && !st.fade) startFade(() => { p.hole = null; warpTo(h.to[0], h.to[1], null); p.dropY = 56; });
+      return;
+    }
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
     if (st.shardT > 0 && !st.dialog) { st.shardT -= dt; if (st.shardT <= 0) shardMsg(); }
     cres4Notice(); if (st.dialog) return;
@@ -2650,6 +2731,10 @@
     if (p.blow > 0) { // 被守門石獸的狂沙吹回峽谷口：這段時間不能動
       p.blow -= dt; p.walk = 0; move(p, (p.blowV || 240) * dt, 0);
       if (Math.random() < dt * 24) fx_(p.x - 10 + Math.random() * 20, p.y - 2 - Math.random() * 14, 'sand');
+    }
+    else if (p.dropY > 0) { // 從上一層掉下來：落地前不能動
+      p.walk = 0; p.dropY = Math.max(0, p.dropY - dt * 260);
+      if (!p.dropY) { fx_(p.x, p.y - 2, 'puff'); st.quake = 0.15; sfx(110, 0.18, 'square', 0.05, -40); p.safe = [p.x, p.y]; }
     }
     else if (p.dash) { updateDash(p, dt); p.walk += dt * 14; } // 風火輪：往前猛衝
     else if (p.kt > 0) { p.kt -= dt; move(p, p.kvx * dt, p.kvy * dt); }
@@ -2682,7 +2767,7 @@
     }
     if (onIce && !steered && p.kt <= 0 && !p.leap) slide(p, 0, 0, dt, false); // 在冰面上攻擊、用道具時，身體照樣往前滑
     // 淺灘急流：站在上面會被水流往下游推
-    { const fl = G.maps[st.map].flow; if (fl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'r') move(p, fl[0] * 32 * dt, fl[1] * 32 * dt); }
+    { const fl = flowVec(); if (fl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'r') move(p, fl[0] * 32 * dt, fl[1] * 32 * dt); }
     // 輸送帶：站在上面會被往箭頭的方向送（比走路還快；跳起來、衝刺的時候不會）；帶著避毒珠走在毒水溝裡會冒泡泡
     { const c = tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)), bl = c && tiles[c].belt; if (bl && !p.leap && !p.dash) move(p, bl[0] * 80 * dt, bl[1] * 80 * dt); if (c === '&' && Math.random() < dt * 6) fx_(p.x + (Math.random() - 0.5) * 12, p.y - 1, 'bubble'); }
     // 熔岩：腳踩進去就燙傷、送回剛才站穩的地方（跳在空中時不算）
@@ -2692,7 +2777,7 @@
       if (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'l') burn(p);
       else if (qd && !(p.blow > 0)) { pullQuick(p, dt, qd); if (st.fade) return; }
       else if (!st.flags.poisonpearl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'p') soakPoison(p, dt); // 移動後再看一次腳下（不然踏進毒沼那一格會被記成安全位置）
-      else if (G.tiles[tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T))]?.fall || (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === ':' && !phaseOn(Math.floor(p.x / T), Math.floor((p.y - 3) / T)))) fallSky(p); // 雲海的缺口、散開的浮雲：掉下去
+      else if (G.tiles[tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T))]?.fall || (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === ':' && !phaseOn(Math.floor(p.x / T), Math.floor((p.y - 3) / T)))) { const hx = Math.floor(p.x / T), hy = Math.floor((p.y - 3) / T); if (tileAt(hx, hy) === '0') fallHole(p, hx, hy); else fallSky(p); } // 雲海的缺口、散開的浮雲：掉下去；迷宮地上的洞：掉到下一層
       else { if (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) !== ':') p.safe = [p.x, p.y]; p.sinkT = Math.max(0, (p.sinkT || 0) - dt); p.psnT = 0; p.psnTick = 0; } // 浮雲上不算安全的位置（隨時會散）
     }
     // 守門石獸：沒披隱身衣（也沒有定風珠）就走進峽谷，石獸盯一下就噴沙
@@ -2715,16 +2800,31 @@
       if (d.storms && st.room && d.storms.includes(rkey(st.room))) storm = true;
       if (storm) { st.stormT = (st.stormT == null ? 1.5 : st.stormT) - dt; if (st.stormT <= 0) { st.stormT = 2.4 + Math.random() * 0.8; addThunder(p.x + (Math.random() - 0.5) * 16, p.y + (Math.random() - 0.5) * 10, 0, 0.9); } }
       else st.stormT = 1.5; }
+    // 風（地圖的 wind：{ v: [-1, 0], rooms: ['1,1'], str: 70 }）：在這幾間房間裡一直被往下風處推（方向切換時反過來）；
+    // 往上風處看 2 格內有擋路的東西（石柱、牆）就是背風處，不會被吹；有定風珠就不怕
+    { const wd = G.maps[st.map].wind;
+      if (wd && st.room && wd.rooms.includes(rkey(st.room)) && !st.flags.windpearl && !p.dash && !p.leap && !(p.dropY > 0)) {
+        const v = revOn() ? [-wd.v[0], -wd.v[1]] : wd.v, tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
+        const lee = [1, 2].some(k => { const c = tileAt(tx - v[0] * k, ty - v[1] * k); return c && tiles[c].solid && !tiles[c].door; });
+        if (!lee) { move(p, v[0] * (wd.str || 70) * dt, v[1] * (wd.str || 70) * dt); if (Math.random() < dt * 10) fx_(p.x - v[0] * 10 + (Math.random() - 0.5) * 8, p.y - 4 - Math.random() * 12, 'sand'); }
+      } }
     // 迷宮：走出房門就換房間
     if (dun() && st.room) { const r = roomAt(p.x, p.y); if (r.rx !== st.room.rx || r.ry !== st.room.ry) { startSlide(r); return; } }
     // 出口
     const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
+    // 迷宮裡的樓梯（地圖的 stairs：[[x1, y1, x2, y2]]，兩頭都是樓梯格，互通）：走上去就到另一頭；剛到的那頭要先走開才會再觸發
+    if (st.stairLock && (tx !== st.stairLock[0] || ty !== st.stairLock[1])) st.stairLock = null;
+    if (!st.stairLock && !(p.dropY > 0)) for (const s of G.maps[st.map].stairs || []) {
+      const a = s[0] === tx && s[1] === ty, b = s[2] === tx && s[3] === ty; if (!a && !b) continue;
+      const to = a ? [s[2], s[3]] : [s[0], s[1]]; st.stairLock = to; sfx(330, 0.12, 'triangle', 0.04, -120); sfx(440, 0.1, 'triangle', 0.03, a ? 200 : -200);
+      startFade(() => warpTo(to[0], to[1], null)); return;
+    }
     for (const ex of G.maps[st.map].exits) {
       if (tx < ex.x || ty < ex.y || tx >= ex.x + ex.w || ty >= ex.y + ex.h) continue;
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => { loadMap(ex.to, ex.tx, ex.ty, ex.dir); autoSave(); }); return;
     }
-    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); camTarget(false);
+    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); camTarget(false);
   }
 
   // ───────────── 釣魚 ─────────────
@@ -2906,7 +3006,7 @@
         if (Math.floor(e.t * 12) !== Math.floor((e.t - dt) * 12)) sfx(1600, 0.02, 'triangle', 0.012);
         if (!back) {
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T), c = tileAt(tx, ty);
-          if (c === 'j') { hitSwitch(tx, ty); e.out = 0; }
+          if (isSw(tx, ty)) { hitSwitch(tx, ty); e.out = 0; }
           else if (c === '%') { jamBlades(tx, ty); e.out = 0; }
           else if (shotBlocked(e.x, e.y)) { e.out = 0; fx_(e.x, e.y, 'spark'); sfx(1300, 0.04, 'square', 0.03, -400); }
         }
@@ -3413,6 +3513,8 @@
     }
     if (pz.map) { // 地圖畫面：迷宮裡可以用左右切換「迷宮地圖／世界地圖」
       if (dun() && (pressed.left || pressed.right)) { pz.map.world = !pz.map.world; sfx(660, 0.04); }
+      const fls = G.maps[st.map].floors; // 多層迷宮：上下換樓層（第 0 層在最上面）
+      if (fls && dun() && !pz.map.world && (pressed.up || pressed.down)) { const c = pz.map.fl != null ? pz.map.fl : Math.max(0, floorOf(st.room)), n = Math.max(0, Math.min(fls.length - 1, c + (pressed.up ? -1 : 1))); if (n !== c) { pz.map.fl = n; sfx(660, 0.04); } }
       if (pressed.esc || pressed.act) { pz.map = null; sfx(440, 0.05); }
       return;
     }
@@ -3515,33 +3617,49 @@
     text(dun() ? '← → 切換迷宮地圖　{act}／{esc} 返回' : '{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawDungeonMap() {
-    const d = G.maps[st.map], cols = d.w / RW, rows = d.h / RH, cw = 52, ch = rows > 3 ? 24 : 30, ox = 160 - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    // 多層迷宮：一次畫一層（↑↓ 換層），左邊一排樓層標籤；沒有 floors 的迷宮整張畫
+    const d = G.maps[st.map], fls = d.floors, fi = fls ? Math.max(0, Math.min(fls.length - 1, st.pause.map.fl != null ? st.pause.map.fl : floorOf(st.room))) : -1, F = fls && fls[fi];
+    const X0 = F ? F.x : 0, Y0 = F ? F.y : 0, cols = F ? F.w : d.w / RW, rows = F ? F.h : d.h / RH;
+    const cw = 52, ch = rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
     const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
-    box(14, 10, 292, 180); text(`— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
-    for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
-      const x = ox + rx * cw, y = oy + ry * ch;
+    const inRoomAt = (rx, ry) => e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry;
+    const chestLeft = (rx, ry) => d.ents.some(e => e.type === 'chest' && inRoomAt(rx, ry)(e) && !st.flags[e.id]);
+    box(14, 10, 292, 180); text(F ? `— ${d.name}　${F.name} —` : `— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
+    if (fls) fls.forEach((f, i) => { // 樓層標籤：目前看的這層亮起來；● 主角在這層；◆ 羅盤：這層還有沒開的寶箱
+      const y = 96 - fls.length * 8 + i * 16, on = i === fi, here = i === floorOf(st.room);
+      let left = false; if (hasCmp) for (let ry = f.y; ry < f.y + f.h; ry++) for (let rx = f.x; rx < f.x + f.w; rx++) if (chestLeft(rx, ry)) left = true;
+      bx.fillStyle = on ? '#3a5a90' : '#24223a'; bx.fillRect(22, y, 30, 13); bx.strokeStyle = on ? '#ffe066' : '#4a4868'; bx.lineWidth = 1; bx.strokeRect(22.5, y + 0.5, 29, 12);
+      text(f.tag || f.name, 37, y + 2, { size: 8, align: 'center', color: on ? '#fff' : '#9a9ab8' });
+      if (here) { bx.fillStyle = blink ? '#ffe066' : '#ff5a3a'; bx.beginPath(); bx.arc(56, y + 6.5, 2.5, 0, Math.PI * 2); bx.fill(); }
+      if (left) text('◆', 18, y + 2, { size: 7, align: 'center', color: '#e8b830' });
+    });
+    for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
+      const rx = X0 + lx, ry = Y0 + ly, x = ox + lx * cw, y = oy + ly * ch;
       // 通道：右邊和下面（任一邊的房間去過才畫）
-      if (rx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
-      if (ry < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
+      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
+      if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
-    for (let ry = 0; ry < rows; ry++) for (let rx = 0; rx < cols; rx++) {
-      if (!isRoom(rx, ry)) continue;
-      const x = ox + rx * cw, y = oy + ry * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
+    for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
+      const rx = X0 + lx, ry = Y0 + ly; if (!isRoom(rx, ry)) continue;
+      const x = ox + lx * cw, y = oy + ly * ch, s = seen(rx, ry), cur = st.room && st.room.rx === rx && st.room.ry === ry;
       const kn = known(rx, ry);
       bx.fillStyle = s ? (cur && blink ? '#6a8ad0' : '#3a5a90') : kn ? '#2a3552' : 'rgba(60,60,90,0.35)'; bx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
       bx.strokeStyle = s ? '#a8c0f0' : kn ? '#6a7aa8' : 'rgba(120,120,160,0.3)'; bx.lineWidth = 1; bx.strokeRect(x + 4.5, y + 4.5, cw - 9, ch - 9);
-      const inRoom = e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry, bossHere = d.ents.some(e => e.type === 'boss' && inRoom(e));
-      if (hasCmp && d.ents.some(e => e.type === 'chest' && inRoom(e) && !st.flags[e.id])) { const cx = x + 11, cy = y + ch - 11; bx.fillStyle = blink ? '#ffe066' : '#e8b830'; bx.beginPath(); bx.moveTo(cx, cy - 3.5); bx.lineTo(cx + 3, cy); bx.lineTo(cx, cy + 3.5); bx.lineTo(cx - 3, cy); bx.closePath(); bx.fill(); } // 羅盤：還沒打開的寶箱
+      const inRoom = inRoomAt(rx, ry), bossHere = d.ents.some(e => e.type === 'boss' && inRoom(e));
+      if (hasCmp && chestLeft(rx, ry)) { const cx = x + 11, cy = y + ch - 11; bx.fillStyle = blink ? '#ffe066' : '#e8b830'; bx.beginPath(); bx.moveTo(cx, cy - 3.5); bx.lineTo(cx + 3, cy); bx.lineTo(cx, cy + 3.5); bx.lineTo(cx - 3, cy); bx.closePath(); bx.fill(); } // 羅盤：還沒打開的寶箱
       if (!kn) { if (hasCmp && bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' }); continue; } // 羅盤：魔王房
       if (bossHere) text(st.flags['boss_' + st.map] ? '★' : '王', x + cw / 2, y + 9, { size: 9, align: 'center', color: '#ff8a7a' });
       else if (d.exits.some(e => inRoom(e))) text('出口', x + cw / 2, y + 10, { size: 7, align: 'center', color: '#e6e6f0' });
+      // 樓梯：▲ 往上、▼ 往下（看樓梯格是 u 還是 S）
+      const ups = [], downs = []; for (const sr of d.stairs || []) for (const [sx, sy] of [[sr[0], sr[1]], [sr[2], sr[3]]]) if (inRoom({ x: sx, y: sy })) (d.base[sy][sx] === 'u' ? ups : downs).push(1);
+      if (ups.length || downs.length) text((ups.length ? '▲' : '') + (downs.length ? '▼' : ''), x + cw - 13, y + ch - 15, { size: 7, align: 'center', color: '#c8e0ff' });
       if (cur) { bx.fillStyle = blink ? '#ffe066' : '#ff5a3a'; bx.beginPath(); bx.arc(x + cw - 12, y + 11, 3, 0, Math.PI * 2); bx.fill(); }
     }
     if (hasCmp) text('◆ 還沒打開的寶箱', 160, 152, { size: 7, align: 'center', color: '#e8b830' });
     text(`小鑰匙 ×${st.flags['keys_' + st.map] || 0}　大鑰匙 ${st.flags['bk_' + st.map] ? '✔' : '—'}　地圖 ${hasMap ? '✔' : '—'}　羅盤 ${hasCmp ? '✔' : '—'}`, 160, 164, { size: 8, align: 'center', color: '#e6e6f0' });
-    text('← → 切換世界地圖　{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
+    text(fls ? '↑ ↓ 換樓層　← → 世界地圖　{act}／{esc} 返回' : '← → 切換世界地圖　{act}／{esc} 返回', 160, 178, { size: 8, align: 'center', color: '#c9c9d8' });
   }
   function drawPause() {
     const pz = st.pause, p = st.p;
