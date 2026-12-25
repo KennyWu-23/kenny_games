@@ -985,6 +985,7 @@
     p.pushT = (p.pushT || 0) + dt; if (p.pushT < 0.3) return true; p.pushT = 0;
     const tx = Math.floor(b.x / T) + dx, ty = Math.floor(b.y / T) + dy;
     if (!blockFree(b, tx, ty)) { if (!b.bump || st.t - b.bump > 0.6) { b.bump = st.t; sfx(110, 0.06, 'square', 0.03); } return true; }
+    if (b.key && !b.keyOut && !st.flags['pk_' + b.key]) { b.keyOut = true; st.ents.push({ type: 'pick', kind: 'key', x: b.x, y: b.y - 4, life: 99999, t: 0, pid: 'pk_' + b.key }); fx_(b.x, b.y - 6, 'spark'); toast('棺材底下壓著一把小鑰匙！', 2.2); } // 推開石棺：底下藏的小鑰匙露出來
     b.mv = { x0: b.x, y0: b.y, x1: tx * T + 8, y1: ty * T + 14, t: 0, dx, dy }; sfx(70, 0.3, 'sawtooth', 0.035, 30); fx_(b.x - dx * 8, b.y - 2, 'puff');
     if (!st.flags.blkhint) { st.flags.blkhint = true; toast('石墩推得動！推錯了就走出房間再回來，石墩會回到原位。', 3); }
     return true;
@@ -1507,7 +1508,8 @@
   // 落點：下一層對應房間裡、同一個房間內座標（找最近站得住的地方）。地圖的 drop 可以指定「這間 → 底下哪一間」（{ '2,0': '5,1' }），
   // 沒寫就照 floors：掉到下一層、同一個相對位置的房間。底下沒有樓層的洞就跟雲海的缺口一樣：扣血、回到剛才站穩的地方
   function holeTarget(tx, ty) {
-    const d = G.maps[st.map], r = { rx: Math.floor(tx / RW), ry: Math.floor(ty / RH) }; let to = d.drop && d.drop[rkey(r)];
+    const d = G.maps[st.map], r = { rx: Math.floor(tx / RW), ry: Math.floor(ty / RH) }, hr = (d.holes || []).find(h => tx >= h[0] && ty >= h[1] && tx < h[0] + h[2] && ty < h[1] + h[3]); // holes：[x, y, w, h, '掉到哪一間'] 同一間房間不同的洞掉到不同地方
+    let to = hr ? hr[4] : d.drop && d.drop[rkey(r)];
     if (to) { const [a, b] = to.split(',').map(Number); to = { rx: a, ry: b }; }
     else { const f = floorOf(r), F = f >= 0 && d.floors[f], F2 = F && d.floors[f + 1]; if (!F2) return null; to = { rx: r.rx - F.x + F2.x, ry: r.ry - F.y + F2.y }; if (floorOf(to) !== f + 1) return null; }
     const lx = tx - r.rx * RW, ly = ty - r.ry * RH; let best = null, bd = 1e9;
@@ -1539,7 +1541,7 @@
   const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'keys'];
   function migrateDun(name, d) {
     const f = st.flags; for (const k of Object.keys(f)) if (DUN_FLAGS.some(p => k.startsWith(p + '_' + name))) delete f[k];
-    for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if (e.type === 'pot' && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
+    for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if ((e.type === 'pot' || e.type === 'block') && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
     f['ver_' + name] = d.ver;
   }
   // 瞬間移動到同一座迷宮的另一個地方（樓梯、掉洞、升降台）：換房間、重放妖怪；換了樓層就提示是哪一層

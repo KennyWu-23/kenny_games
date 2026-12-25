@@ -1883,7 +1883,8 @@
       }
     }
     if (G.maps[st.map].fog) fog(st, G.maps[st.map].fog, camX, camY); // 幽影沼澤的濃霧
-    const dk = G.maps[st.map].dark || 0, ecl = (st.eclipse || 0) * 0.94; // ecl：天狗把光吞掉時的黑暗
+    const md0 = G.maps[st.map], fr0 = md0.floors && st.room && md0.floors.find(F => st.room.rx >= F.x && st.room.ry >= F.y && st.room.rx < F.x + F.w && st.room.ry < F.y + F.h); // 多層迷宮：每一層可以有自己的暗度
+    const dk = fr0 && fr0.dark != null ? fr0.dark : md0.dark || 0, ecl = (st.eclipse || 0) * 0.94; // ecl：天狗把光吞掉時的黑暗
     if (dk || ecl > 0.01) darkness(st, Math.max(dk, ecl), at, camX, camY, x0, y0, x1, y1, lavaMap);
     return buf;
   }
@@ -2377,7 +2378,7 @@
         ctx.fillStyle = '#d0302a'; ctx.fillRect(Math.round(sx1 - f * 3) - 1, sy + 1, 2, 3);                                                                     // 紅纓
         put(im, 11 + sq, G.ih(im) - 1); break;
       }
-      case 'block': put(S.block, 12, 27); break;
+      case 'block': put(e.coffin ? S.coffin : S.block, 12, 27); break;
       case 'bargate': put(S.bargate, 12, 28); break;                                          // 木閂門（單向門）                                            // 石墩
       case 'plate': put(S.plate[e.heavy ? 'heavy' : 'light'][e.down ? 1 : 0], 11, 20); break;   // 踩板（踩下去時凹進去）
       case 'mistghost': { // 霧鬼：藏在霧裡時只剩一道若有若無的影子和兩點眼光；現形時一閃一閃（預兆）；撲完喘氣時慢慢上下晃

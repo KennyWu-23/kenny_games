@@ -113,6 +113,17 @@
     for (let i = 0; i < 18; i++) set(g, 4 + hs(i, 3, 93) * 40, 6 + hs(i, 4, 93) * 11, M.top[1]);
   });
 
+  // 石棺 48x60（古墓的棺材房）：灰褐色的石頭棺材，從上面斜看：棺蓋比棺身寬一點、蓋上刻著一道符紋，棺身前面一排雲紋；推得動
+  S.coffin = sprite(48, 60, { cb: ['#7a6e64', 6, 0.32], lid: ['#968a7c', 5, 0.26], cv: ['#3e3630', 1], rune: ['#b04a3a', 1] }, (g, M) => {
+    box(g, 4, 24, 43, 57, M.cb, { gx: 0.3, gy: 0.3, n: 0.1, s: 94 });
+    box(g, 1, 6, 46, 24, M.lid, { v: 0.78, gy: 0.25, n: 0.07, s: 95 });
+    line(g, 1, 24, 46, 24, M.lid[0]); line(g, 4, 25, 43, 25, M.cb[5]); line(g, 1, 6, 46, 6, M.lid[4]);
+    for (let y = 10; y <= 20; y++) set(g, 24, y, M.cv[0]); for (const [a, b] of [[20, 12], [28, 12], [20, 18], [28, 18]]) line(g, 24, (a < 24 ? 14 : 14) + (b > 15 ? 2 : 0), a, b, M.cv[0]); // 棺蓋上的符紋
+    set(g, 24, 9, M.rune[0]); set(g, 23, 10, M.rune[0]); set(g, 25, 10, M.rune[0]);
+    for (let x = 8; x <= 40; x += 8) { for (let k = 0; k < 6; k++) set(g, x + Math.round(Math.cos(k) * 2), 40 + Math.round(Math.sin(k) * 2), M.cv[0]); } // 雲紋
+    for (let x = 6; x < 42; x += 5) set(g, x, 56, M.cb[0]);
+  });
+
   // 踩板 44x44：[light|heavy][0 浮起、1 踩下去]。綠玉踩板踩一下就卡住；紅銅重踩板要一直壓著（四角有鉚釘）
   S.plate = {};
   for (const [k, col] of [['light', '#4fa884'], ['heavy', '#b0583a']]) S.plate[k] = [0, 1].map(dn => sprite(44, 44, { pl: [col, 6, 0.38], rim: ['#5e5a6c', 5, 0.28], rv: ['#f0c890', 1], rvd: ['#6a3a2a', 1] }, (g, M) => {
