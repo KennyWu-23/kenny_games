@@ -78,7 +78,19 @@
     if (mode) { set(g, 5, 5, M.wht[0]); set(g, 6, 4, M.wht[0]); set(g, 5, 6, M.pink[0]); set(g, 7, 4, M.pink[0]); set(g, 4, 7, M.pink[0]); }
     else { set(g, 6, 5, M.empty[2]); set(g, 7, 5, M.empty[2]); }
   }));
-  S.hpick = S.heart[2];
+  // 掉落的回血藥瓶：小紅水回半顆心、大紅水回一顆心（圓肚玻璃瓶裝紅色的水、木塞封口；大紅水瓶子大一圈、瓶頸多一圈金色束帶）
+  const redVial = big => { const w = big ? 18 : 18, h = big ? 27 : 22, cx = w / 2 - 0.5, rx = big ? 6.2 : 7, ry = big ? 8 : 6.4, by = h - ry - 1.4, n0 = Math.round(cx - (big ? 2.5 : 1.5)), n1 = Math.round(cx + (big ? 2.5 : 1.5)), ny = big ? 5 : 4, cy = Math.round(by - ry + 1);
+    return sprite(w, h, { red: ['#e0283a', 5, 0.44], glass: ['#d4e6f4', 3, 0.22], wood: ['#9a5a26', 2, 0.3], gold: ['#e8b028', 3, 0.4], pink: ['#ffb8c0', 1] }, (g, M) => {
+      for (let y = ny; y <= cy; y++) for (let x = n0; x <= n1; x++) set(g, x, y, '#');
+      ell(g, cx, by, rx, ry, '@');
+      tone(g, '@', M.red, 2, { shine: (x, y) => Math.hypot(x - (cx - rx * 0.45), y - (by - ry * 0.4)) < (big ? 2.4 : 1.8) }); tone(g, '#', M.glass, 1);
+      for (let x = n0; x <= n1; x++) set(g, x, cy, M.red[1]); // 瓶頸底下已經裝到紅水
+      if (big) for (let x = n0 - 1; x <= n1 + 1; x++) { set(g, x, ny + 2, M.gold[1]); set(g, x, ny + 3, M.gold[2]); } // 金色束帶
+      for (let y = 1; y < ny; y++) for (let x = n0 - 1; x <= n1 + 1; x++) set(g, x, y, M.wood[x < cx ? 1 : 0]);
+      const sx = Math.round(cx - rx * 0.62), sy = Math.round(by - ry * 0.2); set(g, sx, sy, M.wht[0]); set(g, sx, sy + 1, M.wht[0]); set(g, sx + 1, sy - 1, M.wht[0]); if (big) { set(g, sx, sy + 2, M.wht[0]); set(g, sx + 1, sy - 2, M.wht[0]); }
+      set(g, Math.round(cx), ny + (big ? 5 : 1), M.wht[0]); set(g, Math.round(cx + rx * 0.5), Math.round(by + ry * 0.55), M.pink[0]);
+    }); };
+  S.hsmall = redVial(false); S.hpick = redVial(true);
   // 土地公令牌：紅框、金色內板，板上紅色的「令」字紋，上面兩顆金釘
   S.token = sprite(36, 42, { red: ['#c8302a', 5, 0.42], gold: ['#e8b028', 5, 0.42] }, (g, M) => {
     spans(g, 1, 40, y => { const c = y < 4 ? 4 - y : 0, hw = y >= 31 ? 16 - (y - 31) * 1.75 : 16 - c; return [18 - hw, 17 + hw]; }, '@'); tone(g, '@', M.red, 2);
@@ -175,12 +187,6 @@
   const stick = (g, x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let k = 0; k <= n; k++) { const t = k / n; ell(g, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r, c(t)); } };
   const ICON = { red: ['#d0362c', 5, 0.44], gold: ['#e8b028', 5, 0.44], wood: ['#9a5a26', 4, 0.34] };
 
-  // 旋風棍：一根斜放的金箍棒，外面繞著一圈旋風（32x36）
-  S.itemWhirl = sprite(32, 36, Object.assign({ wind: ['#7ad8f4', 3, 0.4] }, ICON), (g, M) => {
-    stick(g, 5, 32, 26, 4, 1.9, t => t < 0.17 || t > 0.83 ? '%' : '@'); tone(g, '@', M.red, 2); tone(g, '%', M.gold, 2);
-    for (const t of [0.17, 0.83]) { const x = Math.round(5 + 21 * t), y = Math.round(32 - 28 * t); set(g, x - 1, y, M.gold[4]); set(g, x, y - 1, M.gold[4]); }
-    const N = 60; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 3.3, r = 3 + k * 0.21, x = 16 + Math.cos(a) * r, y = 18 + Math.sin(a) * r * 0.66; set(g, x, y, k < 18 ? M.wht[0] : k < 38 ? M.wind[2] : M.wind[1]); set(g, x, y + 1, k < 20 ? M.wind[2] : k < 40 ? M.wind[1] : M.wind[0]); if (k > 30) set(g, x + 1, y, M.wind[1]); }
-  });
   // 水龍珠：藍色寶珠，裡面一道白浪
   S.itemWater = sprite(32, 32, { blue: ['#3a8ee8', 5, 0.5], foam: ['#d8f4ff', 2, 0.2] }, (g, M) => {
     ell(g, 16, 16, 13.4, 13.4, '@'); tone(g, '@', M.blue, 2, { shine: (x, y) => Math.hypot(x - 10, y - 9) < 3.4 });
@@ -206,13 +212,19 @@
     tri(g, [4.5, 20], [8.5, 22], [5, 14.5], '@'); tone(g, '@', M.gold, 2, { shine: (x, y) => x === 18 && y > 8 && y < 18 });
     for (let y = 8; y <= 19; y++) set(g, 18, y, M.gold[4]);
   });
-  // 火葫蘆：紅色葫蘆、金色腰帶、木塞，塞口冒出一小團火
-  S.itemFire = sprite(32, 32, Object.assign({ fl: ['#ff8a1c', 3, 0.4], core: ['#fff0a0', 1] }, ICON), (g, M) => {
-    ell(g, 16, 22.5, 10.2, 8.2, '@'); ell(g, 16, 13.5, 6, 5.2, '@'); tone(g, '@', M.red, 3, { shine: (x, y) => Math.hypot(x - 10.5, y - 19) < 2.4 || Math.hypot(x - 13, y - 11) < 1.5 });
+  // 火葫蘆：深黑漆的葫蘆（跟裝紅色泉水的紅葫蘆分得開），瓶身畫著往上竄的橘紅火焰紋，金色腰帶、木塞，塞口冒出一大團火
+  S.itemFire = sprite(32, 32, Object.assign({ lac: ['#3a2a34', 4, 0.36], fl: ['#ff8a1c', 3, 0.4], flr: ['#e8402a', 2, 0.3], core: ['#fff0a0', 1] }, ICON), (g, M) => {
+    ell(g, 16, 23, 10.2, 8.2, '@'); ell(g, 16, 14, 6, 5.2, '@'); tone(g, '@', M.lac, 3, { shine: (x, y) => Math.hypot(x - 10.5, y - 19.5) < 2.2 || Math.hypot(x - 13, y - 11.5) < 1.4 });
+    // 瓶身下半的火焰紋：幾道從底部往上竄的火舌（外圈紅、內圈橘）
+    const inT = (A, B, C, x, y) => { const p = [x + 0.5, y + 0.5], s = (P, Q, R) => (P[0] - R[0]) * (Q[1] - R[1]) - (Q[0] - R[0]) * (P[1] - R[1]), d1 = s(p, A, B), d2 = s(p, B, C), d3 = s(p, C, A); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
+    for (let y = 18; y < 32; y++) for (let x = 0; x < 32; x++) { if (get(g, x, y) === '.') continue;
+      for (const [bx, top, lean] of [[10, 20, -1.2], [16, 17.5, 0.8], [22, 20, 1.4]]) { // 三道火舌：外圈紅、中間橘、底部黃
+        if (!inT([bx - 4, 31], [bx + 4, 31], [bx + lean, top], x, y)) continue;
+        set(g, x, y, inT([bx - 2, 31], [bx + 2, 31], [bx + lean * 0.6, top + 4], x, y) ? (y > 27 ? M.core[0] : M.fl[1]) : M.flr[1]); } }
     for (let x = 6; x <= 26; x++) { onto(g, x, 17, M.gold[x < 15 ? 3 : 2]); onto(g, x, 18, M.gold[x < 15 ? 2 : 1]); }
-    spans(g, 6, 8, () => [14, 18], '%'); tone(g, '%', M.wood, 1);
-    tri(g, [12, 6], [20, 6], [16, 0], '^'); tri(g, [11, 6], [15, 6], [12, 2], '^'); tri(g, [17, 6], [21, 6], [20.5, 2.5], '^'); tone(g, '^', M.fl, 1);
-    tri(g, [14, 6], [18, 6], [16, 2.5], M.core[0]);
+    spans(g, 7, 9, () => [14, 18], '%'); tone(g, '%', M.wood, 1);
+    tri(g, [10.5, 7], [21.5, 7], [16, -1], '^'); tri(g, [9.5, 7], [15, 7], [10.5, 1], '^'); tri(g, [17, 7], [22.5, 7], [22, 1.5], '^'); tone(g, '^', M.fl, 1);
+    tri(g, [13.5, 7], [18.5, 7], [16, 1.5], M.core[0]);
   });
   // 飛雲履：一隻鞋尖翹起來的紅布鞋，踩在一朵白雲上
   S.itemCloud = sprite(32, 32, Object.assign({ cloud: ['#dce8fa', 3, 0.26] }, ICON), (g, M) => {

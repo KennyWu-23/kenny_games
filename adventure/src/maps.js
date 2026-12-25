@@ -154,10 +154,10 @@
     },
 
     // ── 第 1 座迷宮：竹林地窖（3x3 的房間格，用了 8 間）──
-    //   (0,0) 大鑰匙房   (1,0) 魔王房（大門）  (2,0) 寶物房（旋風棍）
+    //   (0,0) 大鑰匙房   (1,0) 魔王房（大門）  (2,0) 寶物房（霹靂彈）
     //   (0,1) 西廂       (1,1) 中央大廳        (2,1) 東廂
     //   (0,2) 遊魂房     (1,2) 入口            (2,2) 罐子房
-    // 流程：遊魂房清房得小鑰匙①、罐子房打破藍罐得小鑰匙② → 大廳兩側的鎖門 → 西廂：踩綠踩板、把石墩推上紅踩板，打開往北的石閘門 → 西邊拿大鑰匙、東邊拿旋風棍 → 大廳北邊的魔王大門
+    // 流程：遊魂房清房得小鑰匙①、罐子房打破藍罐得小鑰匙② → 大廳兩側的鎖門 → 西廂：踩綠踩板、把石墩推上紅踩板，打開往北的石閘門 → 西邊拿大鑰匙、東邊拿霹靂彈 → 大廳北邊的魔王大門
     cellar: {
       name: '竹林地窖', indoor: true, dungeon: true, tier: 0, bossHp: 16,
       build() {
@@ -216,14 +216,13 @@
         // 東廂
         R(2, 1, 6, 2, { type: 'archer' }), R(2, 1, 10, 6, { type: 'ghost' }), R(2, 1, 17, 7, { type: 'ghost' }),
         R(2, 1, 17, 2, { type: 'pot' }), R(2, 1, 2, 2, { type: 'pot' }), R(2, 1, 2, 10, { type: 'pot' }),
-        // 寶物房：清房後出現寶箱（旋風棍）
+        // 寶物房：清房後出現寶箱（霹靂彈；2026-12-25 拿掉跟集氣斬重複的旋風棍，霹靂彈從魔王房移過來）
         R(2, 0, 4, 4, { type: 'turret' }), R(2, 0, 15, 5, { type: 'turret' }),
         R(2, 0, 2, 8, { type: 'archer' }), R(2, 0, 17, 9, { type: 'archer' }), R(2, 0, 9, 3, { type: 'ghost' }),
-        R(2, 0, 9, 7, { type: 'chest', id: 'c_cel_whirl', item: 'whirl', clear: true }),
-        // 魔王房：青竹妖守著土地公令牌；打倒牠會掉下蟠桃，並出現兩個寶箱（令牌、霹靂彈）
+        R(2, 0, 9, 7, { type: 'chest', id: 'c_cel_bomb', item: 'bomb', clear: true }), // id 沿用原本魔王房那個，舊存檔拿過的不會再拿一次
+        // 魔王房：青竹妖守著土地公令牌；打倒牠會掉下蟠桃，並出現令牌的寶箱
         R(1, 0, 10, 6, { type: 'boss', name: '青竹妖' }),
-        R(1, 0, 7, 4, { type: 'chest', id: 'c_token', item: 'token', clear: true }),
-        R(1, 0, 12, 4, { type: 'chest', id: 'c_cel_bomb', item: 'bomb', clear: true })
+        R(1, 0, 10, 3, { type: 'chest', id: 'c_token', item: 'token', clear: true })
       ],
       exits: [{ x: 30, y: 34, w: 1, h: 1, to: 'forest', tx: 34, ty: 22, dir: 0 }]
     },
@@ -1457,6 +1456,22 @@
   };
   // 回復點：每座迷宮的入口房（樓梯右上方）都有一座靈泉
   for (const d of Object.values(G.maps)) if (d.dungeon) d.ents.push(R(1, 2, 13, 9, { type: 'spring' }));
-  // 迷宮專屬道具：中央大廳（右上角）的寶箱是迷宮地圖、東廂（右下角，要開第一道鎖門）的寶箱是羅盤
-  for (const [k, d] of Object.entries(G.maps)) if (d.dungeon) d.ents.push(R(1, 1, 17, 2, { type: 'chest', id: 'c_' + k + '_dmap', item: 'dmap' }), R(2, 1, 17, 10, { type: 'chest', id: 'c_' + k + '_cmp', item: 'compass' }));
+  // 迷宮專屬道具：每座迷宮的地圖、羅盤放在不同的房間（[房間 x, 房間 y, 房間內 x, 房間內 y, 清房才出現]）
+  //   地圖通常在入口附近或前段的房間；羅盤在要開鎖、清房或解機關才到得了的房間。寶箱 id 不變，舊存檔開過的照樣算開過
+  const DUN_ITEMS = {
+    cellar: { dmap: [2, 2, 17, 5], compass: [0, 1, 3, 7, true] },        // 地圖：入口東邊的罐子房；羅盤：西廂踩板房（清房）
+    palace: { dmap: [0, 2, 3, 9], compass: [2, 1, 1, 3, true] },         // 地圖：入口西邊的水母房；羅盤：東廂（清房）
+    lavacave: { dmap: [0, 1, 1, 3], compass: [2, 0, 7, 9, true] },      // 地圖：西廂；羅盤：東北的火蝠房、熔岩溝這一側（清房）
+    icepalace: { dmap: [2, 1, 8, 9, true], compass: [0, 1, 2, 6] },     // 地圖：東廂（清房）；羅盤：西廂（水道南邊）
+    tomb: { dmap: [2, 2, 16, 7], compass: [3, 1, 3, 4] },                // 地圖：東南的殭屍房；羅盤：最東邊的骷髏房（水道西邊、進門那一側）
+    sandcity: { dmap: [0, 1, 2, 7], compass: [3, 0, 16, 8] },            // 地圖：西廂；羅盤：東北角（踩板石閘門後面）
+    tower: { dmap: [4, 1, 16, 10], compass: [0, 1, 4, 3, true] },        // 地圖：最東邊的石像兵房；羅盤：西廂（清房）
+    bogcave: { dmap: [0, 2, 1, 3], compass: [3, 1, 1, 2] },             // 地圖：入口西邊；羅盤：東邊的毒沼房（進門那一側的角落）
+    gearworks: { dmap: [0, 2, 15, 10, true], compass: [4, 1, 2, 4] },    // 地圖：入口西邊的木人房（清房）；羅盤：最東邊
+    cloudpalace: { dmap: [2, 2, 16, 3], compass: [4, 1, 8, 7, true] }    // 地圖：入口東邊；羅盤：最東邊的照妖童子房（清房）
+  };
+  for (const [k, d] of Object.entries(G.maps)) if (d.dungeon) {
+    const o = DUN_ITEMS[k] || { dmap: [1, 1, 17, 2], compass: [2, 1, 17, 10] };
+    for (const [item, id] of [['dmap', 'dmap'], ['compass', 'cmp']]) { const [rx, ry, x, y, clear] = o[item]; d.ents.push(R(rx, ry, x, y, Object.assign({ type: 'chest', id: 'c_' + k + '_' + id, item }, clear ? { clear: true } : {}))); }
+  }
 })();

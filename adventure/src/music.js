@@ -78,7 +78,7 @@
   }
 
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const VOL = 2.5; // 音樂整體音量（2026-12-25 試玩後 0.55→1→2.5；玩家可以在設定裡自己調小）
+  const VOL = 2; // 音樂整體音量（2026-12-25 試玩後 0.55→1→2.5→2；玩家可以在設定裡自己調小）
   let ac = null, master = null, noise = null, cur = null, want = null, jingle = null, step = 0, nextT = 0;
   let vol = 1; // 設定裡的音樂音量（0～1，0 就是關），由 game.js 依設定告訴這裡
 

@@ -526,7 +526,7 @@
   // 問問題：choices 是選項（直排，上下選）；沒給就是「是／否」，回呼拿到 true／false，有給就拿到選了第幾個
   function ask(pages, cb, choices, o) { say(pages, cb, Object.assign({ choices: choices || ['是', '否'], yesNo: !choices }, o)); }
   function talkTo(id) { st.talker = id; try { TALK[id](); } finally { st.talker = null; } }
-  G.dev = { say, ask, talkTo, pickFish, loadMap, enterRoom, roomAt }; // 測試用：直接開對話、抽一條魚、換地圖、進房間
+  G.dev = { say, ask, talkTo, pickFish, loadMap, enterRoom, roomAt, loadSlot }; // 測試用：直接開對話、抽一條魚、換地圖、進房間
   function updateDialog(dt) {
     const d = st.dialog, len = d.pg[d.i].join('').length, before = Math.floor(d.n);
     d.n = Math.min(len, d.n + dt * 32);
@@ -736,7 +736,8 @@
   // 拿到時裝滿紅色泉水；喝完變空瓶，到雜貨鋪買紅色（體力全滿）或藍色（法力全滿）泉水裝回去
   function getGourd(first) {
     const p = st.p; p.gourds.push('r'); [523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80));
-    hold('gourdR', [first, '裡面已經裝滿了紅色泉水。按 {red} 喝下去，體力一口氣全部補滿；按 {green} 喝藍色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。' + (p.gourds.length > 1 ? `（現在有 ${p.gourds.length} 個葫蘆瓶）` : '')]);
+    // 用法只在拿到第一個葫蘆瓶時說明，之後只說現在有幾個
+    hold('gourdR', p.gourds.length > 1 ? [first, `裡面裝滿了紅色泉水。（現在有 ${p.gourds.length} 個葫蘆瓶）`] : [first, '裡面已經裝滿了紅色泉水。按 {red} 喝下去，體力一口氣全部補滿；按 {green} 喝藍色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。']);
   }
   function drinkGourd(p, c) {
     const i = p.gourds.indexOf(c), full = c === 'r' ? p.hp >= p.maxHp : p.mp >= 100;
@@ -757,10 +758,11 @@
     if (e.item === 'wheel') { f.wheel = true; hold('itemWheel', ['得到了「風火輪」！', '這是一件寶物，不用裝備：隨時按 {dash} 就能踩著風火輪往前猛衝。', '衝的時候妖怪碰不到你，還會被撞開；熔岩、流沙也衝得過去。']); }
     if (e.item === 'jindou') { f.jindou = true; hold('itemJindou', ['得到了「筋斗雲」！', '一個翻身就能駕著雲飛上天。', '聽說天外雲宮就在雲來鎮的正上方……'] ); }
     if (e.item === 'money') { st.p.money += e.amount; hold('coin', [`得到了 ${e.amount} 兩銀子！`]); }
-    if (e.item === 'key') { f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！', '可以打開這座迷宮裡一扇上了鎖的門。']); }
-    if (e.item === 'dmap') { f['dmap_' + st.map] = true; hold('dmap', ['得到了這座迷宮的「地圖」！', '按 {esc} 打開選單，在「地圖」裡可以看到整座迷宮的房間，還沒去過的房間也會畫出來。']); }
-    if (e.item === 'compass') { f['cmp_' + st.map] = true; hold('compass', ['得到了這座迷宮的「羅盤」！', '地圖上會標出魔王房，還有還沒打開的寶箱藏在哪個房間（◆）。']); }
-    if (e.item === 'bigkey') { f['bk_' + st.map] = true; hold('bigkey', ['得到了「大鑰匙」！', '可以打開這座迷宮深處的大門。']); }
+    if (e.item === 'key') { const first = !Object.keys(f).some(k => k.startsWith('keys_')); f[kk] = (f[kk] || 0) + 1; hold('key', ['得到了一把「小鑰匙」！'].concat(first ? ['可以打開這座迷宮裡一扇上了鎖的門。'] : [])); } // 用法只說明一次
+    // 地圖、羅盤的用法只在第一次拿到時說明（之後的迷宮只說拿到了）
+    if (e.item === 'dmap') { const first = !Object.keys(f).some(k => k.startsWith('dmap_')); f['dmap_' + st.map] = true; hold('dmap', ['得到了這座迷宮的「地圖」！'].concat(first ? ['按 {esc} 打開選單，在「地圖」裡可以看到整座迷宮的房間，還沒去過的房間也會畫出來。'] : [])); }
+    if (e.item === 'compass') { const first = !Object.keys(f).some(k => k.startsWith('cmp_')); f['cmp_' + st.map] = true; hold('compass', ['得到了這座迷宮的「羅盤」！'].concat(first ? ['地圖上會標出魔王房，還有還沒打開的寶箱藏在哪個房間（◆）。'] : [])); }
+    if (e.item === 'bigkey') { const first = !Object.keys(f).some(k => k.startsWith('bk_')); f['bk_' + st.map] = true; hold('bigkey', ['得到了「大鑰匙」！'].concat(first ? ['可以打開這座迷宮深處的大門。'] : [])); } // 用法只說明一次
     if (ITEMS[e.item]) { const it = ITEMS[e.item]; giveItem(e.item); hold(it.icon, [`得到了「${it.name}」！`, it.desc, '按 {esc} 打開選單，在「道具」裡可以切換要裝備的道具。']); }
   }
   // ── 迷宮的門 ──
@@ -834,9 +836,11 @@
   function drop(x, y, rich) {
     const r = Math.random(); let kind = null;
     // 錢：打倒妖怪、打破陶罐都只有 5% 掉錢，免得刷錢太容易
-    // 紅心：打倒妖怪 15%、陶罐 10%（原本另外會掉仙丹，改成葫蘆瓶之後併進紅心，回血的總量差不多）
-    if (rich) kind = r < 0.05 ? 'coin' : r < 0.2 ? 'hpick' : r < 0.3 ? 'orb' : null;
-    else kind = r < 0.05 ? 'coin' : r < 0.15 ? 'hpick' : r < 0.21 ? 'orb' : null;
+    // 回血（2026-12-25 改成小紅水、大紅水）：打倒妖怪 小紅水（半顆心）14%、大紅水（一顆心）8%；陶罐、割草 小紅水 10%、大紅水 5%
+    //   平均回的血跟原本（只掉紅心：妖怪 15%、陶罐 10%）差不多，但比較常掉、每次回得少
+    // 法力珠：打倒妖怪 10%、陶罐 6%
+    if (rich) kind = r < 0.05 ? 'coin' : r < 0.19 ? 'hsmall' : r < 0.27 ? 'hpick' : r < 0.37 ? 'orb' : null;
+    else kind = r < 0.05 ? 'coin' : r < 0.15 ? 'hsmall' : r < 0.2 ? 'hpick' : r < 0.26 ? 'orb' : null;
     if (kind) st.ents.push({ type: 'pick', kind, x, y, life: 8, t: 0 });
   }
   // src：打中的是什麼（投射物的 kind，例如 'bolt' 是水龍珠的水彈）
@@ -1103,7 +1107,7 @@
   const lampOn = (p, k) => lampHas(p, k) && p.hp >= p.maxHp - (k ? 0 : 2);
   // ── 集氣旋轉斬：按住攻擊鍵集氣（可以邊走邊轉身），集滿後放開，月牙繞身一圈 ──
   // 悟空：把棍子舉過頭頂集氣，棍尖發金光；集得比較久、轉得比較慢，但範圍比較大。小龍女：手前青光，出招快
-  const CHARGE = [0.9, 0.75], WHIRL = [0.4, 0.24], WHIRL_R = [34, 30];
+  const CHARGE = [0.75, 0.62], WHIRL = [0.4, 0.24], WHIRL_R = [34, 30];
   function stopCharge(p) { p.chg = false; p.charge = 0; p.chargeK = 0; }
   function updateCharge(p, dt) {
     if (!p.chg) return;
@@ -1169,14 +1173,13 @@
   }
   // ── X 鍵：使用畫面上方中間框框裡的道具 ──
   // 身上沒有裝備道具時，X 完全沒有作用，也不扣法力；只有會消耗法力的道具才會扣
-  // 旋風棍在竹林地窖的寶物房，霹靂彈是打倒青竹妖的獎勵；水龍珠在河底水府的寶物房，伸縮棍是打倒鯰魚大王的獎勵
+  // 霹靂彈在竹林地窖的寶物房（原本的旋風棍跟集氣旋轉斬重複，2026-12-25 拿掉）；水龍珠在河底水府的寶物房，伸縮棍是打倒鯰魚大王的獎勵
   const ITEMS = {
     bomb: { name: '霹靂彈', icon: 'itemBomb', mp: 0, desc: '按 {magic} 把霹靂彈放在腳邊，大約 3 秒後爆炸。炸得開有裂縫的大石頭，連灰色的罐子也炸得破。小心別被自己炸到！不耗法力，畫面上一次只能放一顆。', use(p) {
       if (st.ents.some(e => e.type === 'bomb' && !e.dead)) { sfx(120, 0.08); return; }
       const D = DIRS[p.dir]; st.ents.push({ type: 'bomb', x: p.x + D[0] * 7, y: p.y + D[1] * 5 + 1, t: 0, fuse: 2.8, flash: 0 }); sfx(300, 0.05, 'square', 0.03, -100);
     } },
     pole: { name: '伸縮棍', icon: 'itemPole', mp: 0, desc: '按 {magic} 把棍子往前伸長，打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。不耗法力。', use(p) { if (p.pole) return; p.pole = { dir: p.dir, len: 0, out: true, grab: null }; stopCharge(p); sfx(700, 0.1, 'square', 0.03, 500); } },
-    whirl: { name: '旋風棍', icon: 'itemWhirl', mp: 25, desc: '按 {magic} 使用：揮棍掀起旋風，打擊身邊一圈的妖怪，也能打破罐子。每次消耗一些法力。', use(p) { hitPots(p.x, p.y - 7, 32, true); p.spin = 0.32; sfx(300, 0.3, 'sawtooth', 0.04, 500); for (const e of st.ents) if (e.enemy && reach(e, p.x, p.y - 7, 32, true)) damage(e, 2, p.x, p.y); for (let a = 0; a < 8; a++) cutAt(p.x + Math.cos(a * Math.PI / 4) * 16, p.y - 7 + Math.sin(a * Math.PI / 4) * 16); } },
     water: { name: '水龍珠', icon: 'itemWater', mp: 25, desc: '按 {magic} 使用：往前射出一顆水彈，澆得熄火。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'bolt', friendly: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 170, vy: D[1] * 170, life: 1.2 }); sfx(500, 0.2, 'sine', 0.05, 600); } },
     fire: { name: '火葫蘆', icon: 'itemFire', mp: 20, desc: '按 {magic} 使用：往前噴出一團火球，燒得掉擋路的木柵和草叢，也燒得到妖怪。每次消耗一些法力。', use(p) { const D = DIRS[p.dir]; st.ents.push({ type: 'shot', kind: 'flame', friendly: true, burn: true, dmg: 2, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.9, t: 0 }); sfx(240, 0.25, 'sawtooth', 0.045, -120); } },
     cloud: { name: '飛雲履', icon: 'itemCloud', mp: 0, desc: '按 {magic} 往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。不耗法力。', use(p) { leap(p); } },
@@ -2668,7 +2671,7 @@
         const sp = (dx && dy ? 0.7071 : 1) * hs.speed * (p.chg ? 0.85 : 1) * (inQuick ? 0.55 : 1) * (inPoison ? 0.45 : 1) * (st.t - (st.leechT || -9) < 0.15 ? 0.6 : 1), k = sp * dt; // 水蛭精黏在身上：走得慢
         if (onIce) slide(p, dx * sp, dy * sp, dt, true);
         else { if (!move(p, dx * k, dy * k)) { if (!(dx && dy) && !tryDoor(true) && !tryGate(p, dx, dy) && !pushBlock(p, dx, dy, dt)) nudge(p, dx * k, dy * k); } else p.pushT = 0; p.ivx = dx * sp; p.ivy = dy * sp; } // 撞到上鎖的門：有鑰匙就打開；記住速度，走上冰面時會帶著滑過去
-        p.walk += dt * 8;
+        if (!p.walk) p.walk = 1; p.walk += dt * hs.speed / 6; // 步頻跟著速度（悟空每秒 12 格、小龍女 14 格）；一起步就直接跨出第一步
       } else { p.walk = 0; if (onIce) slide(p, 0, 0, dt, false); else { p.ivx = 0; p.ivy = 0; } }
       if (pressed.act) { if (!tryInteract()) attack(); }
       else if (pressed.magic) useItem();
@@ -2839,6 +2842,7 @@
           e.dead = true; if (e.pid) st.flags[e.pid] = true;
           if (e.kind === 'coin') { p.money += 5; sfx(988, 0.06); setTimeout(() => sfx(1319, 0.1), 60); } // 打怪、打罐子掉的錢：每次 5 兩
           if (e.kind === 'hpick') { p.hp = Math.min(p.maxHp, p.hp + 2); sfx(660, 0.12, 'triangle', 0.05, 200); }
+          if (e.kind === 'hsmall') { p.hp = Math.min(p.maxHp, p.hp + 1); sfx(740, 0.08, 'triangle', 0.045, 160); } // 小紅水：回半顆心
           if (e.kind === 'orb') { p.mp = Math.min(100, p.mp + 20); sfx(880, 0.12, 'sine', 0.05, 300); }
           if (e.kind === 'peach') eatPeach();
           if (e.kind === 'key') { const kk = 'keys_' + st.map; st.flags[kk] = (st.flags[kk] || 0) + 1; toast('得到了一把小鑰匙！'); [784, 988, 1319].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80)); }
@@ -3293,6 +3297,7 @@
     if (!st.p.gourds) { const n = ['c_river_gold', 'q4', 'q6', 'q8'].filter(k => st.flags[k]).length; st.p.gourds = Array.from({ length: n }, (_, i) => i < (s.pill || 0) ? 'r' : 'e'); } // 舊存檔：仙丹改成葫蘆瓶，依拿過的地方給瓶子，原本的仙丹換成紅色泉水
     if (st.flags.pbits == null) st.flags.pbits = PEACH_CHESTS.filter(c => st.flags[c]).length + (st.flags.boughtPeach ? 1 : 0); // 舊存檔：野外的蟠桃改成碎片，體力上限重新算
     st.p.maxHp = heartMax(); st.p.hp = Math.min(st.p.hp, st.p.maxHp);
+    { const p = st.p; p.items = p.items.filter(id => ITEMS[id]); if (p.item && !ITEMS[p.item]) p.item = p.items[0] || null; } // 舊存檔：拿掉已經移除的道具（旋風棍）
     { const q = st.p, w = q.items.indexOf('wheel'); if (w >= 0) { q.items.splice(w, 1); st.flags.wheel = true; if (q.item === 'wheel') q.item = q.items[q.items.length - 1] || null; } } // 舊存檔：風火輪從道具改成寶物
     loadMap(s.map, 0, 0, s.dir); st.p.x = s.x; st.p.y = s.y; camTarget(true); st.mode = 'play'; return true;
   }
@@ -3430,7 +3435,7 @@
   // ── 寶物畫面（原作規則：另外一個畫面列出所有寶物）──
   // 第一排是主道具（還沒拿到的顯示「？」），第二排是重要物品；右邊是蟠桃、魔王、圖鑑的統計
   const TREASURE = [
-    ['bomb', 'pole', 'whirl', 'water', 'fire', 'cloud', 'ice', 'mirror', 'lamp', 'cloak', 'fan', 'flag', 'vase', 'ring'],
+    ['bomb', 'pole', 'water', 'fire', 'cloud', 'ice', 'mirror', 'lamp', 'cloak', 'fan', 'flag', 'vase', 'ring'],
     ['token', 'peachbit', 'windpearl', 'wheel', 'poisonpearl', 'jindou', 'rod', 'goldHook']
   ];
   const KEYITEM = {
