@@ -194,6 +194,28 @@
     } catch (e) { /* 沒有音效也能玩 */ }
   }
 
+  // ───────────── 天氣：野外偶爾下一陣雨 ─────────────
+  // 晴一陣、雨一陣輪流（晴 80～180 秒、雨 50～120 秒，開新遊戲後頭一兩分鐘不下雨），雨慢慢變大、慢慢停
+  // 只有這幾張野外地圖會下雨（鳴雷山本來就一直下雷雨；沙漠、雪地、火山、雲海不下雨）；下雨時進迷宮、進屋子就聽不到也看不到
+  const RAINY = { hub: 1, forest: 1, river: 1, grave: 1, swamp: 1, gearcity: 1 };
+  let rainSnd = null;
+  function updateWeather(dt) {
+    const w = st.wx || (st.wx = { on: false, k: 0, t: 60 + Math.random() * 60 });
+    if (st.mode === 'play' && !st.pause) { w.t -= dt; if (w.t <= 0) { w.on = !w.on; w.t = w.on ? 50 + Math.random() * 70 : 80 + Math.random() * 100; } }
+    w.k = Math.max(0, Math.min(1, w.k + (w.on ? dt : -dt) / 4));
+    st.rain = st.mode === 'play' && RAINY[st.map] ? w.k : 0;
+    // 雨聲：一直循環的白噪音，濾成沙沙的雨聲，音量跟著雨的大小和音效音量
+    const v = st.rain * 0.05 * CFG.sfx / 10;
+    if (!rainSnd && v > 0 && ac) try {
+      const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = b; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 900; lp.type = 'lowpass'; lp.frequency.value = 5200; g.gain.value = 0;
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ac.destination); src.start(); rainSnd = g;
+    } catch (e) { rainSnd = null; }
+    if (rainSnd && Math.abs(rainSnd.gain.value - v) > 0.0005) rainSnd.gain.setTargetAtTime(v, ac.currentTime, 0.25);
+  }
+  const raining = () => (st.rain || 0) > 0.5;
+
   // ───────────── 狀態 ─────────────
   const st = { mode: 'title', menu: 0, heroSel: 0, p: null, map: null, grid: null, mw: 0, mh: 0, ents: [], cam: { x: 0, y: 0 }, dialog: null, fade: null, flags: {}, pause: null, slots: null, mini: null, t: 0, toast: null, help: false, fishing: null, book: false };
   G.st = st;
@@ -639,7 +661,7 @@
           f.goldHook = true; sfx(523, 0.1); setTimeout(() => sfx(659, 0.1), 100); setTimeout(() => sfx(988, 0.25), 200);
           say(['這一帶的魚你全都釣過一輪了！老夫佩服。', '這只「金魚鉤」送你。魚比較好上鉤，稀有的魚也更常出現，線也沒那麼容易斷。']);
         } else {
-          const tips = ['赤沙河的赤鱗鯉力氣奇大，收線要有耐心，牠一掙扎就先放手。', '錦鯉很少見，常常要等上好一陣子才肯咬鉤。', '浮標輕輕抖一下只是魚在試探，別急著拉。', '聽說有人從池塘裡釣起過草鞋，哈哈。'];
+          const tips = ['赤沙河的赤鱗鯉力氣奇大，收線要有耐心，牠一掙扎就先放手。', '錦鯉很少見，常常要等上好一陣子才肯咬鉤。', '浮標輕輕抖一下只是魚在試探，別急著拉。', '聽說有人從池塘裡釣起過草鞋，哈哈。', '下雨天的魚特別愛咬鉤，稀有的魚也比較常露臉。'];
           say([`魚類圖鑑：${n}／${kinds.length} 種。按 {esc} 打開選單可以看圖鑑。`, tips[Math.floor(Math.random() * tips.length)]]);
         }
       };
@@ -2672,7 +2694,7 @@
   function endFishing(msg) { st.fishing = null; toast(msg, 2.2); sfx(260, 0.12, 'triangle', 0.03, -120); }
   function pickFish() {
     const spot = G.maps[st.map].fishSpot, gold = st.flags.goldHook, list = Object.keys(G.fish).filter(k => G.fish[k].spot === spot);
-    const w = list.map(k => G.fish[k].w * (gold && G.fish[k].rare ? 1.8 : 1)), tot = w.reduce((a, b) => a + b, 0);
+    const w = list.map(k => G.fish[k].w * (gold && G.fish[k].rare ? 1.8 : 1) * (raining() && G.fish[k].rare ? 1.6 : 1)), tot = w.reduce((a, b) => a + b, 0);
     let r = Math.random() * tot; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; }
     return list[0];
   }
@@ -2691,7 +2713,7 @@
     f.t += dt;
     switch (f.phase) {
       case 'cast':
-        if (f.t >= 0.45) { f.phase = 'wait'; f.t = 0; f.wait = (gold ? 1.2 : 1.6) + Math.random() * 3.4; sfx(300, 0.08, 'sine', 0.05, -150); }
+        if (f.t >= 0.45) { f.phase = 'wait'; f.t = 0; f.wait = ((gold ? 1.2 : 1.6) + Math.random() * 3.4) * (raining() ? 0.65 : 1); sfx(300, 0.08, 'sine', 0.05, -150); }
         break;
       case 'wait':
         if (f.nib > 0) f.nib -= dt;
@@ -3694,7 +3716,7 @@
       G.music.want(bgmName());
       if (pressed.bgm && !keyWait) { if (CFG.bgm > 0) { CFG.lastBgm = CFG.bgm; CFG.bgm = 0; } else CFG.bgm = CFG.lastBgm || 10; saveCfg(); toast(CFG.bgm ? '音樂：開' : '音樂：關', 1.2); }
     }
-    st.t += dt; if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; } if (st.asNote) { st.asNote.t -= dt; if (st.asNote.t <= 0) st.asNote = null; }
+    st.t += dt; updateWeather(dt); if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; } if (st.asNote) { st.asNote.t -= dt; if (st.asNote.t <= 0) st.asNote = null; }
     if (st.banner && !st.dialog && !st.pause) { st.banner.t -= dt; if (st.banner.t <= 0) st.banner = null; } st.quake = Math.max(0, (st.quake || 0) - dt); st.hurtFx = Math.max(0, (st.hurtFx || 0) - dt);
     if (st.fade) { const f = st.fade; f.t += dt; if (f.phase === 0 && f.t >= 0.3) { f.phase = 1; f.t = 0; f.cb(); } else if (f.phase === 1 && f.t >= 0.3) st.fade = null; return; }
     if (st.cfgUI) return updateCfg();
@@ -3741,7 +3763,7 @@
   const q = new URLSearchParams(location.search);
   if (q.get('map') && G.maps[q.get('map')]) {
     const d = G.maps[q.get('map')], ex = Object.values(G.maps).flatMap(m => m.exits).find(e => e.to === q.get('map'));
-    st.p = newPlayer(+q.get('hero') || 0); st.p.mp = 100; if (q.get('flags')) q.get('flags').split(',').forEach(f => st.flags[f] = true);
+    st.p = newPlayer(+q.get('hero') || 0); st.p.mp = 100; if (q.get('flags')) q.get('flags').split(',').forEach(f => st.flags[f] = true); if (q.get('rain')) st.wx = { on: true, k: 1, t: 999 };
     loadMap(q.get('map'), +(q.get('x') || (ex ? ex.tx : 2)), +(q.get('y') || (ex ? ex.ty : 2)), 0); st.mode = 'play';
     if (q.get('atk')) { st.p.dir = +q.get('atk') - 1; st.p.atk = 0.3; }
     if (q.get('item')) q.get('item').split(',').forEach(giveItem);

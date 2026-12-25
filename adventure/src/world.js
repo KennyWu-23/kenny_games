@@ -922,6 +922,69 @@
 
   // ───────────── 地圖快取 ─────────────
   const maps = {}, mapLRU = []; // 2 倍密度的地面圖很佔記憶體：最多留最近去過的 4 張地圖，其他的下次進去再重畫
+  // ── 河底水府的圖塊 ──
+  // 地板：青綠色的水底石板，上面一片片被水沖來的細沙；牆：深青色、長著一塊塊青苔，牆腳往下垂著海藻
+  // 靠著上面那道牆的地方長海藻和珊瑚，地上零星散著貝殼、海星和小石子（都畫進地面的圖裡，不擋路）
+  const STAMP = {
+    shell: { m: ['..aba..', '.abcba.', 'abcbcba', '.bcbcb.', '..ddd..'], c: { a: [244, 206, 196], b: [222, 162, 150], c: [255, 236, 226], d: [160, 112, 104] } },
+    star: { m: ['...a...', '..aba..', 'aabcbaa', '.abbba.', '.ab.ba.', '.a...a.'], c: { a: [214, 96, 52], b: [246, 146, 70], c: [255, 214, 140] } },
+    coral: { m: ['a..a..a', 'b.ab.ab', 'bb.b.bb', '.bbbbb.', '..bbb..', '...b...', '..cbc..'], c: { a: [255, 196, 186], b: [226, 92, 112], c: [140, 56, 78] } },
+    coral2: { m: ['.a...a.', '.b.a.b.', 'ab.b.ba', '.bbbbb.', '..bbb..', '..cbc..'], c: { a: [255, 232, 150], b: [236, 150, 60], c: [140, 82, 40] } },
+    pebble: { m: ['.ab..', 'abbc.', '.cc.a', '....c'], c: { a: [196, 214, 216], b: [132, 156, 164], c: [82, 102, 112] } }
+  };
+  function palaceArt(g, grid, mw, mh) {
+    const A = g.art.d, D = g.D, W = g.w, T = AT * D, iv = 1 / D;
+    const ch = (tx, ty) => tx >= 0 && ty >= 0 && tx < mw && ty < mh ? grid[ty][tx] : 'w';
+    const sandN = smoothN(g.aw, g.ah, 2, 20, 31), mossN = smoothN(g.aw, g.ah, 2, 8, 32);
+    const mix = (i, c, k) => { A[i] += (c[0] - A[i]) * k; A[i + 1] += (c[1] - A[i + 1]) * k; A[i + 2] += (c[2] - A[i + 2]) * k; };
+    for (let py = 0; py < g.h; py++) for (let px = 0; px < W; px++) {
+      const i = (py * W + px) * 4; if (!A[i + 3]) continue;
+      const X = px * iv, Y = py * iv, wall = ch(px / T | 0, py / T | 0) === 'w', l = A[i] * 0.3 + A[i + 1] * 0.55 + A[i + 2] * 0.15;
+      if (wall) { // 牆：深青色，一塊塊青苔
+        A[i] = l * 0.34 + 4; A[i + 1] = l * 0.68 + 16; A[i + 2] = l * 0.84 + 34;
+        const m = mossN(X, Y); if (m > 0.66) mix(i, [46 + l * 0.15, 118 + l * 0.2, 92 + l * 0.1], Math.min(0.5, (m - 0.66) * 4));
+      } else { // 地板：青綠色石板，沙子蓋住的地方偏米黃（石板的縫還隱約看得到）
+        A[i] = l * 0.4 + 10; A[i + 1] = l * 0.8 + 26; A[i + 2] = l * 0.82 + 40;
+        const sd = sandN(X, Y); if (sd > 0.64) mix(i, [118 + l * 0.34, 130 + l * 0.32, 108 + l * 0.26], Math.min(0.5, (sd - 0.64) * 2.6));
+      }
+    }
+    const put = (ax, ay, c) => { // 在美術單位 (ax, ay) 畫一點（D×D 個像素）
+      if (ax < 0 || ay < 0 || ax >= g.aw || ay >= g.ah) return;
+      for (let j = 0; j < D; j++) for (let k = 0; k < D; k++) { const i = ((ay * D + j) * W + ax * D + k) * 4; A[i] = c[0]; A[i + 1] = c[1]; A[i + 2] = c[2]; A[i + 3] = 255; }
+    };
+    const stamp = (name, ax, ay, z = 1) => { const S = STAMP[name]; S.m.forEach((row, j) => { for (let k = 0; k < row.length; k++) if (S.c[row[k]]) for (let b = 0; b < z * z; b++) put(ax + k * z + (b % z), ay + j * z + (b / z | 0), S.c[row[k]]); }); };
+    const weed = (ax, ay, h, sd) => { // 海藻：從底下往上長，左右彎來彎去，兩點粗、一邊深一邊亮，尖端細
+      for (let j = 0; j < h; j++) { const x = ax + Math.round(Math.sin(j * 0.32 + sd * 6) * 2.4 * (j / h)), tip = j > h - 3;
+        put(x, ay - j, [30, 92 + j * 2, 64]); if (!tip) put(x + 1, ay - j, [64, 150 + j, 88]); if (!tip && j > 2) put(x + 2, ay - j, [104, 190, 112]); if (j % 4 === 3 && !tip) put(x - 1, ay - j, [46, 124, 76]); }
+    };
+    for (let ty = 1; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
+      if (ch(tx, ty) !== 'k') continue; const ox = tx * AT, oy = ty * AT, r = hash2(tx, ty, 61);
+      if (ch(tx, ty - 1) === 'w' && ch(tx, ty - 2) === 'w' && ch(tx - 1, ty) === 'k' && ch(tx + 1, ty) === 'k') { // 靠著上面的牆（不是門口）
+        if (r < 0.34) { weed(ox + 3 + (hash2(tx, ty, 62) * 6 | 0), oy + 18, 16 + (hash2(tx, ty, 63) * 6 | 0), r); weed(ox + 12 + (hash2(tx, ty, 64) * 6 | 0), oy + 15, 11 + (hash2(tx, ty, 65) * 5 | 0), r + 0.3); }
+        else if (r < 0.52) stamp(r < 0.43 ? 'coral' : 'coral2', ox + 3 + (hash2(tx, ty, 66) * 6 | 0), oy + 2, 2);
+      } else if (r < 0.035) stamp('shell', ox + 4 + (hash2(tx, ty, 67) * 12 | 0), oy + 6 + (hash2(tx, ty, 68) * 10 | 0));
+      else if (r < 0.055) stamp('star', ox + 4 + (hash2(tx, ty, 69) * 12 | 0), oy + 6 + (hash2(tx, ty, 70) * 10 | 0));
+      else if (r < 0.1) stamp('pebble', ox + 4 + (hash2(tx, ty, 71) * 14 | 0), oy + 6 + (hash2(tx, ty, 72) * 12 | 0));
+    }
+  }
+  // 水府的水波光紋：兩層彎彎曲曲的亮網，往不同方向慢慢飄，疊起來像陽光從水面照下來（96 點無縫拼接）
+  const CAUSTIC = (() => {
+    const N = 96 * R, a = new Art(N, N), T2 = Math.PI * 2;
+    for (let sy = 0; sy < N; sy++) for (let sx = 0; sx < N; sx++) {
+      const x = sx / R / 96, y = sy / R / 96;
+      const u = Math.sin(T2 * (2 * x + 0.35 * Math.sin(T2 * 2 * y) + 0.12 * Math.sin(T2 * 3 * y + 1))), v = Math.sin(T2 * (2 * y + 0.35 * Math.sin(T2 * 2 * x + 2) + 0.12 * Math.sin(T2 * 3 * x)));
+      const k = Math.max(0, 1 - Math.abs(u) * 4.5, 1 - Math.abs(v) * 4.5); if (k > 0) a.px(sx, sy, [190, 250, 255], Math.round(k * k * 255));
+    }
+    return G.hd(a.canvas(), R);
+  })();
+  function caustics(t, camX, camY) {
+    ctx.globalCompositeOperation = 'lighter';
+    [[0.09, 9, 5], [0.08, -7, 8]].forEach(([al, vx, vy], n) => {
+      ctx.globalAlpha = al; const ox = (((-camX + t * vx + n * 40) % 96) + 96) % 96 - 96, oy = (((-camY + t * vy + n * 23) % 96) + 96) % 96 - 96;
+      for (let y = oy; y < VH; y += 96) for (let x = ox; x < VW; x += 96) ctx.drawImage(CAUSTIC, x, y);
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
   function mapOf(name) {
     if (maps[name]) { if (mapLRU[mapLRU.length - 1] !== name) { mapLRU.splice(mapLRU.indexOf(name), 1); mapLRU.push(name); } return maps[name]; }
     mapLRU.push(name); while (mapLRU.length > 4) delete maps[mapLRU.shift()];
@@ -956,9 +1019,7 @@
     if (d.theme === 'ice') { // 冰晶宮：石頭偏冰藍、帶一點白
       const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.62 + D[i] * 0.1 + 22; D[i + 1] = l * 0.8 + D[i + 1] * 0.1 + 34; D[i + 2] = Math.min(255, l * 0.95 + D[i + 2] * 0.1 + 62); }
     }
-    if (d.theme === 'water') { // 河底水府：整張地面和牆偏青藍色，像泡在水裡
-      const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.55 + D[i] * 0.2; D[i + 1] = l * 0.85 + D[i + 1] * 0.15 + 6; D[i + 2] = Math.min(255, l * 1.05 + D[i + 2] * 0.15 + 20); }
-    }
+    if (d.theme === 'water') palaceArt(g, grid, mw, mh); // 河底水府：水底的青綠石板、沙堆、貝殼、海藻和珊瑚
     if (d.theme === 'ash' || d.theme === 'lava') { // 赤焰谷：草地變成焦褐色的火山土、沙路偏紅；熔岩窟：石頭偏暗紅
       const D = g.art.d, cave = d.theme === 'lava';
       for (let i = 0; i < D.length; i += 4) {
@@ -1522,12 +1583,53 @@
   function streak(x, y, a, len, head, tail) { const n = Math.max(1, Math.round(len * R)); for (let i = 0; i < n; i++) { const s = i * FP; dot(x + Math.cos(a) * s, y + Math.sin(a) * s, FP, FP, i > n * 0.55 ? head : tail); } }
   // ───────────── 飄落的粒子 ─────────────
   const parts = [];
+  // ── 野外的陣雨（st.rain 0～1：雨的大小，慢慢變大、慢慢停）──
+  // 地上：每一點水花只閃一下，換個地方再濺；落在水面上是一圈往外擴的漣漪，落在地上是一小圈水花加兩滴往上彈的水珠
+  function rainSplash(st, wet, at, camX, camY) {
+    const n = Math.round(70 * wet), P = 0.42;
+    for (let i = 0; i < n; i++) {
+      const u = st.t / P + i * 0.618, slot = Math.floor(u), age = u - slot;
+      const sx = hash2(slot, i, 91) * (VW + 20) - 10, sy = hash2(slot, i, 92) * (VH + 20) - 10, c = at(Math.floor((sx + camX) / AT), Math.floor((sy + camY) / AT));
+      if ('~=rt'.includes(c || '#')) { // 水面：一圈漣漪
+        ctx.globalAlpha = (1 - age) * 0.8; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = FP * 2; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), 1.5 + age * 8, 0.8 + age * 3.4, 0, 0, 6.29); ctx.stroke();
+        if (age > 0.3) { ctx.globalAlpha = (1 - age) * 0.5; ctx.lineWidth = FP; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), (age - 0.3) * 8, (age - 0.3) * 3.4, 0, 0, 6.29); ctx.stroke(); }
+      } else if (age < 0.5) { // 地上：小水花
+        const k = age / 0.5; ctx.globalAlpha = (1 - k) * 0.85; ctx.strokeStyle = '#e4f0ff'; ctx.lineWidth = FP * 2; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), 1 + k * 3, 0.5 + k * 1.2, 0, 0, 6.29); ctx.stroke();
+        dot(sx - 1 - k * 2, sy - 1 - k * 3 + k * k * 3, FP * 2, FP * 2, '#f0f8ff'); dot(sx + 1 + k * 2, sy - 1 - k * 2.4 + k * k * 2.4, FP * 2, FP * 2, '#f0f8ff');
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // 空中：斜斜落下的雨絲（比鳴雷山的雷雨密，有遠有近：遠的細短、淡，近的長、亮）＋整個畫面暗一點、偏藍
+  function rainFx(st, wet, camX, camY) {
+    ctx.fillStyle = `rgba(18,26,56,${0.36 * wet})`; ctx.fillRect(0, 0, VW, VH);
+    const n = Math.round(170 * wet);
+    for (const [far, col, sp, len] of [[1, 'rgba(190,208,240,0.5)', 260, 10], [0, 'rgba(232,240,255,0.78)', 380, 17]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = far ? FP : FP * 2; ctx.beginPath();
+      for (let i = far; i < n; i += 2) {
+        const v = sp * (0.85 + hash2(i, 0, 93) * 0.3), x0 = hash2(i, 1, 93) * VW, y0 = hash2(i, 2, 93) * VH;
+        let x = x0 - st.t * v * 0.26 - camX * (far ? 0.1 : 0.25), y = y0 + st.t * v - camY * (far ? 0.1 : 0.25);
+        x = snap(((x % VW) + VW) % VW) + FP / 2; y = snap(((y % VH) + VH) % VH);
+        ctx.moveTo(x, y); ctx.lineTo(x - len * 0.26, y + len);
+      }
+      ctx.stroke();
+    }
+  }
   function particles(st, kind, camX, camY) {
     if (!kind) return;
     while (parts.length < 26) parts.push({ x: Math.random() * VW, y: Math.random() * VH, p: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
     if (kind === 'rain') { // 鳴雷山的雨：斜斜落下的細長雨絲（一個像素寬，前端比較亮）
       const seg = (c, a, b) => { ctx.strokeStyle = c; ctx.lineWidth = FP; ctx.beginPath(); parts.forEach((q, i) => { const t = st.t * (0.9 + q.s * 0.3); let x = q.x - t * 90 - camX * 0.2 + i * 37, y = q.y + t * 300 - camY * 0.2; x = ((x % VW) + VW) % VW; y = ((y % VH) + VH) % VH; x = snap(x) + FP / 2; y = snap(y); ctx.moveTo(x - 4 * a, y + 13 * a); ctx.lineTo(x - 4 * b, y + 13 * b); }); ctx.stroke(); };
       seg('rgba(190,210,240,0.42)', 0, 0.75); seg('rgba(235,242,255,0.7)', 0.75, 1); return;
+    }
+    if (kind === 'bubble') { // 河底水府：一顆顆往上冒的小氣泡，左右輕輕晃，大小不一
+      parts.forEach((q, i) => {
+        const t = st.t * q.s; let x = q.x + Math.sin(t * 2.2 + q.p) * 4 - camX * 0.1, y = q.y - t * 22 - camY * 0.1;
+        x = snap(((x % VW) + VW) % VW); y = snap(((y % VH) + VH) % VH); const big = i % 4 === 0;
+        ctx.globalAlpha = 0.55; ctx.strokeStyle = '#c8f4ff'; ctx.lineWidth = FP; ctx.beginPath(); ctx.arc(x, y, big ? 2.5 : 1.5, 0, 6.29); ctx.stroke();
+        ctx.globalAlpha = 0.9; dot(x - (big ? 1 : 0.5), y - (big ? 1 : 0.5), FP, FP, '#ffffff');
+      });
+      ctx.globalAlpha = 1; return;
     }
     const col = kind === 'petal' ? ['#ffb4c8', '#fff0f4', '#ff90b0'] : kind === 'leaf' ? ['#9ad860', '#6ab040', '#c8e890'] : kind === 'ember' ? ['#ffb040', '#ff7020', '#ffe080'] : kind === 'spirit' ? ['#8affc8', '#c8ffe8', '#5ad8a8'] : kind === 'snow' ? ['#ffffff', '#e8f2ff', '#d0e4f8'] : kind === 'sand' ? ['#f0d8a0', '#d8b070', '#fff0c8'] : kind === 'spore' ? ['#c8f080', '#a8d060', '#d8b0f0'] : kind === 'gleam' ? ['#fff0b0', '#ffe066', '#ffffff'] : ['#fff6d8', '#e8e0ff'];
     const ember = kind === 'ember' || kind === 'spirit' || kind === 'spore' || kind === 'gleam', snow = kind === 'snow', sand = kind === 'sand', leafy = kind === 'leaf' || kind === 'petal'; // 鬼火般的青綠光點（荒墳坡、古墓）跟火星一樣往上飄 // 火星：慢慢往上飄，一閃一閃；雪花：慢慢往下飄、左右晃；沙漠：細沙被風颳著橫著飛
@@ -1606,6 +1708,8 @@
     if (M.foam) { ctx.globalAlpha = 0.75; ctx.drawImage(M.foam.imgs[Math.floor(st.t * 2.2) % 2], M.foam.x - camX, M.foam.y - camY); ctx.globalAlpha = 1; }
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const f = flatAt(at(tx, ty), tx, ty, at); if (f) ctx.drawImage(f, tx * AT - camX + ((AT - G.iw(f)) >> 1), ty * AT - camY + ((AT - G.ih(f)) >> 1)); }
     const DEC = decorOf(st.map); for (const f of DEC.flat) ctx.drawImage(f.img, f.x - camX, f.y - camY); // 室內擺設：貼地的
+    if (theme === 'water') caustics(st.t, camX, camY); // 河底水府：地上晃動的水波光紋
+    const wet = st.rain || 0; if (wet > 0.02) rainSplash(st, wet, at, camX, camY); // 下雨：地上濺起的水花、水面的漣漪
     if (G.maps[st.map].gallery && !st.mini && G.spr.lantern) { const im = G.spr.lantern; for (const lx of [60, 160, 250]) ctx.drawImage(im, A(lx - 6) - camX, A(32) - camY, G.iw(im) * K, G.ih(im) * K); } // 彈弓屋：沒在玩的時候，三盞燈籠靶掛在銅桿上
     // 淺灘急流：比深水淺、透出一點河底的顏色，再加上順著水流方向一直移動的白色水紋
     const flow = G.maps[st.map].flow || [1, 0];
@@ -1706,7 +1810,7 @@
       }
     }
     ctx.globalCompositeOperation = 'source-over';
-    particles(st, lavaMap ? 'ember' : theme === 'grave' || theme === 'tomb' ? 'spirit' : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'desert' ? 'sand' : theme === 'storm' ? 'rain' : theme === 'swamp' || theme === 'bog' ? 'spore' : theme === 'mech' || theme === 'works' ? 'ember' : theme === 'sky' || theme === 'heaven' ? 'gleam' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
+    if (wet > 0.02) rainFx(st, wet, camX, camY); else particles(st, lavaMap ? 'ember' : theme === 'grave' || theme === 'tomb' ? 'spirit' : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'desert' ? 'sand' : theme === 'storm' ? 'rain' : theme === 'swamp' || theme === 'bog' ? 'spore' : theme === 'mech' || theme === 'works' ? 'ember' : theme === 'sky' || theme === 'heaven' ? 'gleam' : theme === 'water' ? 'bubble' : indoor ? 'dust' : st.map === 'forest' ? 'leaf' : 'petal', camX, camY);
     if (theme === 'storm') { ctx.fillStyle = 'rgba(16,20,44,0.22)'; ctx.fillRect(0, 0, VW, VH); } // 烏雲罩頂：整個畫面暗一點
     const gale = G.maps[st.map].gale; // 山口的狂風：一道道往下吹的白色氣流
     if (gale) { ctx.fillStyle = st.flags.windpearl ? 'rgba(230,240,255,0.25)' : 'rgba(230,240,255,0.55)'; for (let i = 0; i < 26; i++) { const gx = (gale.x0 * G.T + ((i * 53) % ((gale.x1 - gale.x0 + 1) * G.T))) * K - camX, len = 10 + (i % 4) * 5, span = (gale.y1 - gale.y0 + 2) * G.T * K, gy = gale.y0 * G.T * K - camY + ((st.t * (220 + (i % 5) * 30) + i * 41) % span); ctx.fillRect(gx | 0, gy | 0, 1, len); } }
