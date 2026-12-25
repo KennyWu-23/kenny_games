@@ -124,6 +124,26 @@
     for (let x = 6; x < 42; x += 5) set(g, x, 56, M.cb[0]);
   });
 
+  // 大風車 80x132（流沙古城的風車塔）：[0..3] 扇葉轉到不同角度（四片扇葉，轉 90 度就一樣，所以四張就夠）。下面是土黃色的石塔、上面一頂紅瓦尖頂，正面中間一個木頭軸心
+  S.mill = [0, 1, 2, 3].map(k => sprite(80, 132, { st: ['#c8a676', 6, 0.3], rf: ['#a8503c', 5, 0.32], wd: ['#7a5432', 5, 0.3], sl: ['#ecdcb8', 5, 0.22], dk: ['#3a2a20', 1] }, (g, M) => {
+    const tw = (y) => 14 + (y - 52) / 78 * 10; // 石塔的半寬：往下越來越寬
+    box(g, 16, 52, 63, 130, M.st, { test: (x, y) => Math.abs(x + 0.5 - 40) <= tw(y), gx: 0.35, gy: 0.2, n: 0.12, s: 41 });
+    for (let y = 60; y < 130; y += 9) for (let x = 14; x < 66; x++) if (Math.abs(x + 0.5 - 40) <= tw(y) && hs(x, y, 5) > 0.35) set(g, x, y, M.st[5]); // 石塊的縫
+    for (let y = 108; y <= 130; y++) for (let x = 33; x <= 46; x++) if ((x - 39.5) ** 2 / 42 + ((y - 114) < 0 ? (y - 114) ** 2 / 36 : 0) <= 1) set(g, x, y, M.dk[0]); // 拱門
+    for (const wy of [74, 92]) for (let y = wy; y < wy + 7; y++) for (let x = 38; x <= 41; x++) set(g, x, y, M.dk[0]); // 小窗
+    for (let y = 24; y <= 54; y++) { const h = (y - 24) / 30 * 21; for (let x = Math.floor(40 - h); x <= Math.ceil(39 + h); x++) set(g, x, y, pk(M.rf, 0.75 - (x - 40 + h) / (2 * h + 1) * 0.5 + ((y & 3) === 0 ? -0.15 : 0), x, y)); } // 紅瓦尖頂
+    const hx = 40, hy = 46;
+    for (let b = 0; b < 4; b++) {
+      const a = k * Math.PI / 8 + b * Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+      for (let r = 5; r <= 39; r += 0.5) for (let q = 1; q <= 10; q += 0.5) { // 帆布：骨架的一側
+        if (r < 11 && q > 3) continue; const x = Math.round(hx + ux * r + px * q), y = Math.round(hy + uy * r + py * q);
+        const lat = (Math.round(r) % 7 === 0) || Math.round(q) === 10; set(g, x, y, lat ? M.wd[1] : pk(M.sl, 0.7 - q / 24 - r / 100, x, y));
+      }
+      thick(g, hx, hy, hx + ux * 40, hy + uy * 40, M.wd[2], 2); // 骨架
+    }
+    ball(g, hx, hy, 5, 5, M.wd, { lift: 0.1 }); set(g, hx - 1, hy - 2, M.sl[0]);
+  }));
+
   // 踩板 44x44：[light|heavy][0 浮起、1 踩下去]。綠玉踩板踩一下就卡住；紅銅重踩板要一直壓著（四角有鉚釘）
   S.plate = {};
   for (const [k, col] of [['light', '#4fa884'], ['heavy', '#b0583a']]) S.plate[k] = [0, 1].map(dn => sprite(44, 44, { pl: [col, 6, 0.38], rim: ['#5e5a6c', 5, 0.28], rv: ['#f0c890', 1], rvd: ['#6a3a2a', 1] }, (g, M) => {

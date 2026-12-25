@@ -1527,7 +1527,8 @@
       case '4': { if (at(tx, ty - 1) === '4') return null; const f = Math.floor(NOW * 8) % 4; return [G.spr.wheel[G.st.flags['rev_' + G.st.map] ? 3 - f : f], 16, 22, 0, 0]; } // 水車：上下兩格一組，順著水流的方向轉
       case '1': return [G.spr.shoot, 10, 22, 8, 2];                                                   // 竹筍
       case '3': return [G.spr.rootClump, 13, 37, 12, 3];
-      case '8': case '9': return [G.spr.crystal[c === '9' ? 1 : 0], 10, 33, 10, 3];                  // 冰晶（亮／還沒亮）                                              // 竹根叢                                                    // 墓門的石板
+      case '8': case '9': return [G.spr.crystal[c === '9' ? 1 : 0], 10, 33, 10, 3];
+      case '@': { const rv = G.st && G.st.flags['rev_' + G.st.map] ? -1 : 1, f = ((Math.floor(NOW * 7) * rv) % 4 + 4) % 4; return [G.spr.mill[f], 20, 63, 15, 4]; } // 大風車：扇葉一直轉，方向切換後倒著轉                  // 冰晶（亮／還沒亮）                                              // 竹根叢                                                    // 墓門的石板
       case 'A': return [G.spr.sandpile, 12, 21, 0, 0];                                                // 沙堆
       case 'C': return [G.spr.cactus[v * 2 | 0], 11, 33, 8, 3];                                       // 仙人掌
       case 'x': return [G.spr.pillar[v * 2 | 0], 9, 35, 9, 3];                                        // 斷掉的石柱
@@ -1867,12 +1868,14 @@
     if (theme === 'storm') { ctx.fillStyle = 'rgba(16,20,44,0.22)'; ctx.fillRect(0, 0, VW, VH); } // 烏雲罩頂：整個畫面暗一點
     const gale = G.maps[st.map].gale; // 山口的狂風：一道道往下吹的白色氣流
     if (gale) { ctx.fillStyle = st.flags.windpearl ? 'rgba(230,240,255,0.25)' : 'rgba(230,240,255,0.55)'; for (let i = 0; i < 26; i++) { const gx = (gale.x0 * G.T + ((i * 53) % ((gale.x1 - gale.x0 + 1) * G.T))) * K - camX, len = 10 + (i % 4) * 5, span = (gale.y1 - gale.y0 + 2) * G.T * K, gy = gale.y0 * G.T * K - camY + ((st.t * (220 + (i % 5) * 30) + i * 41) % span); ctx.fillRect(gx | 0, gy | 0, 1, len); } }
-    { const wd = G.maps[st.map].wind, r = st.room; // 迷宮裡的風（沙暴）：一道道順著風向吹過房間的沙塵（有定風珠就淡淡的）
-      if (wd && r && wd.rooms.includes(r.rx + ',' + r.ry)) {
-        const rev = st.flags['rev_' + st.map], vx = rev ? -wd.v[0] : wd.v[0], vy = rev ? -wd.v[1] : wd.v[1], RWp = G.ROOM.w * AT, RHp = G.ROOM.h * AT, ox = r.rx * RWp - camX, oy = r.ry * RHp - camY;
-        ctx.fillStyle = st.flags.windpearl ? 'rgba(230,200,140,0.22)' : 'rgba(236,206,146,0.6)';
-        for (let i = 0; i < 34; i++) { const sp = 260 + (i % 5) * 50, len = 8 + (i % 4) * 5, a = (i * 0.618 % 1) * (vx ? RHp : RWp), b = ((st.t * sp * K / 2 + i * 97) % ((vx ? RWp : RHp) + 40)) - 20, along = (vx || vy) > 0 ? b : (vx ? RWp : RHp) - b;
-          if (vx) ctx.fillRect(ox + along | 0, oy + a | 0, len, 1); else ctx.fillRect(ox + a | 0, oy + along | 0, 1, len); }
+    { const r = st.room; // 迷宮裡的風（沙暴）：一道道順著風向吹過房間的沙塵（有定風珠就淡淡的；一陣一陣吹的風，快吹之前先飄幾道淡淡的沙）
+      for (const wd of (r && G.windList ? G.windList(G.maps[st.map]) : [])) {
+        if (!wd.rooms.includes(r.rx + ',' + r.ry)) continue; const w = G.windLive(wd, st.t); if (!w.on && !w.warn) continue;
+        const vx = w.v[0], vy = w.v[1], rc = wd.rect, RWp = rc ? rc[2] * AT : G.ROOM.w * AT, RHp = rc ? rc[3] * AT : G.ROOM.h * AT, ox = (rc ? rc[0] * AT : r.rx * G.ROOM.w * AT) - camX, oy = (rc ? rc[1] * AT : r.ry * G.ROOM.h * AT) - camY;
+        if (w.on && !st.flags.windpearl) { ctx.fillStyle = 'rgba(214,170,100,0.16)'; ctx.fillRect(ox, oy, RWp, RHp); } // 吹風的地方蒙上一層沙塵
+        ctx.fillStyle = st.flags.windpearl ? 'rgba(230,200,140,0.22)' : w.on ? 'rgba(244,218,160,0.78)' : 'rgba(236,206,146,0.3)';
+        for (let i = 0; i < (w.on ? 64 : 12); i++) { const sp = 260 + (i % 5) * 50, len = (8 + (i % 4) * 5) * 2, a = (i * 0.618 % 1) * (vx ? RHp : RWp), b = ((st.t * sp * K / 2 + i * 97) % ((vx ? RWp : RHp) + 40)) - 20, along = (vx || vy) > 0 ? b : (vx ? RWp : RHp) - b;
+          if (vx) ctx.fillRect(ox + along | 0, oy + a | 0, len, 2); else ctx.fillRect(ox + a | 0, oy + along | 0, 2, len); }
       } }
     if (st.flash > 0) { ctx.fillStyle = `rgba(235,240,255,${Math.min(0.75, st.flash * 2.2)})`; ctx.fillRect(0, 0, VW, VH); } // 打雷時整個畫面一閃
     if (st.hurtFx > 0) { const a = Math.min(0.62, st.hurtFx * 1.7), g = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.22, VW / 2, VH / 2, VW * 0.5); g.addColorStop(0, 'rgba(220,16,24,0)'); g.addColorStop(0.6, `rgba(220,16,24,${a * 0.45})`); g.addColorStop(1, `rgba(220,16,24,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); } // 主角受傷：畫面四周泛紅
@@ -1884,7 +1887,8 @@
     }
     if (G.maps[st.map].fog) fog(st, G.maps[st.map].fog, camX, camY); // 幽影沼澤的濃霧
     const md0 = G.maps[st.map], fr0 = md0.floors && st.room && md0.floors.find(F => st.room.rx >= F.x && st.room.ry >= F.y && st.room.rx < F.x + F.w && st.room.ry < F.y + F.h); // 多層迷宮：每一層可以有自己的暗度
-    const dk = fr0 && fr0.dark != null ? fr0.dark : md0.dark || 0, ecl = (st.eclipse || 0) * 0.94; // ecl：天狗把光吞掉時的黑暗
+    const dr0 = md0.darkRooms && st.room && md0.darkRooms[st.room.rx + ',' + st.room.ry]; // darkRooms：只有某幾間房間是黑的（例如地下水道）
+    const dk = dr0 != null ? dr0 : fr0 && fr0.dark != null ? fr0.dark : md0.dark || 0, ecl = (st.eclipse || 0) * 0.94; // ecl：天狗把光吞掉時的黑暗
     if (dk || ecl > 0.01) darkness(st, Math.max(dk, ecl), at, camX, camY, x0, y0, x1, y1, lavaMap);
     return buf;
   }

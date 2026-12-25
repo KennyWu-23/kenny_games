@@ -1244,7 +1244,7 @@
       if (p.cloak > 0) { p.mp += 30; sfx(120, 0.08); return; } // 已經穿著：不重複扣法力
       p.cloak = 6; stopCharge(p); fx_(p.x, p.y - 8, 'puff'); sfx(700, 0.4, 'sine', 0.035, -500); toast('披上了隱身衣，妖怪看不見你了！', 1.6);
     } },
-    fan: { name: '芭蕉扇', icon: 'itemFan', mp: 10, desc: '按 {magic} 搧出一陣大風：吹得開擋路的沙堆，把妖怪吹退，也吹得散飛過來的東西；鑽在沙裡的妖怪會被吹出來。每次消耗一些法力。', use(p) {
+    fan: { name: '芭蕉扇', icon: 'itemFan', mp: 10, desc: '按 {magic} 搧出一陣大風：吹得開擋路的沙堆、搧得動大風車，把妖怪吹退，也吹得散飛過來的東西；鑽在沙裡的妖怪會被吹出來。每次消耗一些法力。', use(p) {
       const D = DIRS[p.dir]; stopCharge(p);
       st.ents.push({ type: 'shot', kind: 'gust', friendly: true, gust: true, x: p.x + D[0] * 8, y: p.y - 7 + D[1] * 8, vx: D[0] * 150, vy: D[1] * 150, life: 0.65, t: 0, hit: [] });
       sfx(500, 0.35, 'sawtooth', 0.02, -380); sfx(180, 0.3, 'triangle', 0.03, 120);
@@ -1270,6 +1270,7 @@
   function updateGust(g) {
     const tx = Math.floor(g.x / T), ty = Math.floor(g.y / T), c = tileAt(tx, ty);
     if (c === 'A') { blowSand(tx, ty); g.dead = true; return; }
+    if (c && tiles[c].mill) { hitMill(tx, ty); g.dead = true; return; }
     if (g.life <= 0 || !c || tiles[c].shot) { g.dead = true; fx_(g.x, g.y, 'puff'); return; }
     for (const o of st.ents) if (o.type === 'shot' && !o.friendly && !o.dead && Math.hypot(o.x - g.x, o.y - g.y) < 14) { o.dead = true; fx_(o.x, o.y, 'puff'); } // 吹散飛過來的東西
     for (const o of st.ents) {
@@ -1477,6 +1478,23 @@
     const on = !revOn(); setRev(on); st.quake = 0.35; sfx(180, 0.5, 'sawtooth', 0.04, -60); [392, 330, 262].forEach((n, i) => setTimeout(() => sfx(on ? n : n * 1.5, 0.16, 'triangle', 0.04), 150 + i * 120));
     const d = G.maps[st.map]; toast((on ? d.wheelOn : d.wheelOff) || '水車換了個方向轉——整座迷宮的水流倒過來了！', 2.8);
   }
+  // 風車（@）：芭蕉扇的風吹中就換一個方向轉，整座迷宮的方向切換（沙暴轉向，有 revOff 的風口停下來）
+  function hitMill(tx, ty) {
+    fx_(tx * T + 8, ty * T - 10, 'puff'); if (st.t - (st.swT || -9) < 0.6) return; st.swT = st.t;
+    const on = !revOn(); setRev(on); st.quake = 0.35; sfx(160, 0.6, 'sawtooth', 0.035, 80); [392, 494, 587].forEach((n, i) => setTimeout(() => sfx(on ? n : n * 0.75, 0.16, 'triangle', 0.04), 150 + i * 120));
+    const d = G.maps[st.map]; toast((on ? d.millOn : d.millOff) || '大風車換了個方向轉——沙暴轉向了！', 2.8);
+  }
+  // 風：地圖的 wind 可以是一道或一串；windLive 算這一刻吹不吹（beat 一陣一陣吹、快吹之前 0.8 秒 warn）、往哪吹
+  const windList = d => !d.wind ? [] : Array.isArray(d.wind) ? d.wind : [d.wind];
+  function windLive(s, t) {
+    const rv = revOn(); if (s.revOff && rv) return { on: false, warn: false, v: s.v };
+    const v = rv && !s.revOff ? [-s.v[0], -s.v[1]] : s.v;
+    if (!s.beat) return { on: true, warn: false, v };
+    const [P, W, o] = s.beat, ph = (((t + (o || 0)) % P) + P) % P;
+    return { on: ph < W, warn: ph >= P - 0.8, v };
+  }
+  const inWind = (s, r, tx, ty) => s.rooms.includes(rkey(r)) && (!s.rect || (tx >= s.rect[0] && ty >= s.rect[1] && tx < s.rect[0] + s.rect[2] && ty < s.rect[1] + s.rect[3]));
+  G.windList = windList; G.windLive = windLive;
   const BELT_REV = { '<': '>', '>': '<', '{': '}', '}': '{' };
   function swapBelts() { for (const row of st.grid) for (let x = 0; x < row.length; x++) if (BELT_REV[row[x]]) row[x] = BELT_REV[row[x]]; }
   function setRev(on) { if (revOn() === !!on) return; st.flags['rev_' + st.map] = !!on; swapBelts(); }
@@ -2891,14 +2909,14 @@
       if (d.storms && st.room && d.storms.includes(rkey(st.room))) storm = true;
       if (storm) { st.stormT = (st.stormT == null ? 1.5 : st.stormT) - dt; if (st.stormT <= 0) { st.stormT = 2.4 + Math.random() * 0.8; addThunder(p.x + (Math.random() - 0.5) * 16, p.y + (Math.random() - 0.5) * 10, 0, 0.9); } }
       else st.stormT = 1.5; }
-    // 風（地圖的 wind：{ v: [-1, 0], rooms: ['1,1'], str: 70 }）：在這幾間房間裡一直被往下風處推（方向切換時反過來）；
-    // 往上風處看 2 格內有擋路的東西（石柱、牆）就是背風處，不會被吹；有定風珠就不怕
-    { const wd = G.maps[st.map].wind;
-      if (wd && st.room && wd.rooms.includes(rkey(st.room)) && !st.flags.windpearl && !p.dash && !p.leap && !(p.dropY > 0)) {
-        const v = revOn() ? [-wd.v[0], -wd.v[1]] : wd.v, tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
-        const lee = [1, 2].some(k => { const c = tileAt(tx - v[0] * k, ty - v[1] * k); return c && tiles[c].solid && !tiles[c].door; });
-        if (!lee) { move(p, v[0] * (wd.str || 70) * dt, v[1] * (wd.str || 70) * dt); if (Math.random() < dt * 10) fx_(p.x - v[0] * 10 + (Math.random() - 0.5) * 8, p.y - 4 - Math.random() * 12, 'sand'); }
-      } }
+    // 風（地圖的 wind：一道或一串 { v: [-1, 0], rooms: ['1,1'], rect, str: 70, beat, revOff }）：在這幾間房間（rect 只吹房間裡的一塊）一直被往下風處推（方向切換時反過來）；
+    // 往上風處看 2 格內有擋路的東西（石柱、牆）就是背風處，不會被吹；有定風珠就不怕。beat：[一輪幾秒, 吹幾秒, 起始偏移] 一陣一陣吹；revOff：方向切換後這道風就停了
+    if (st.room && !st.flags.windpearl && !p.dash && !p.leap && !(p.dropY > 0)) for (const wd of windList(G.maps[st.map])) {
+      const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T); if (!inWind(wd, st.room, tx, ty)) continue;
+      const w = windLive(wd, st.t); if (!w.on) continue; const v = w.v;
+      const lee = [1, 2].some(k => { const c = tileAt(tx - v[0] * k, ty - v[1] * k); return c && tiles[c].solid && !tiles[c].door; });
+      if (!lee) { move(p, v[0] * (wd.str || 70) * dt, v[1] * (wd.str || 70) * dt); if (Math.random() < dt * 10) fx_(p.x - v[0] * 10 + (Math.random() - 0.5) * 8, p.y - 4 - Math.random() * 12, 'sand'); }
+    }
     // 迷宮：走出房門就換房間
     if (dun() && st.room) { const r = roomAt(p.x, p.y); if (r.rx !== st.room.rx || r.ry !== st.room.ry) { startSlide(r); return; } }
     // 出口
@@ -3713,7 +3731,7 @@
     // 多層迷宮：一次畫一層（↑↓ 換層），左邊一排樓層標籤；沒有 floors 的迷宮整張畫
     const d = G.maps[st.map], fls = d.floors, fi = fls ? Math.max(0, Math.min(fls.length - 1, st.pause.map.fl != null ? st.pause.map.fl : floorOf(st.room))) : -1, F = fls && fls[fi];
     const X0 = F ? F.x : 0, Y0 = F ? F.y : 0, cols = F ? F.w : d.w / RW, rows = F ? F.h : d.h / RH;
-    const cw = 52, ch = rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
+    const cw = cols > 5 ? 46 : 52, ch = rows > 3 ? 24 : 30, ox = 160 + (fls ? 14 : 0) - cols * cw / 2, oy = (rows > 3 ? 96 : 104) - rows * ch / 2, blink = Math.floor(st.t * 3) % 2;
     const hasMap = st.flags['dmap_' + st.map], hasCmp = st.flags['cmp_' + st.map];
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
