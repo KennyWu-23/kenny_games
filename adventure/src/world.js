@@ -734,6 +734,16 @@
     }
     return a.canvas();
   }
+  // 升降台：一塊銅板，四角鉚釘、中間刻著一圈雷紋（充飽電時雷紋發藍光）
+  function liftTile(on) {
+    const a = new HArt(AT, AT), B = ramp('#a07a44', 5, 0.3), L = on ? '#8fe0ff' : '#4a3a2a';
+    a.rect(0, 0, AT, AT, PAL.stone[0]); a.slab(1, 1, AT - 2, AT - 2, B, { lift: 0.12, noise: 0.05, seed: 7 });
+    a.rect(1, AT - 2, AT - 2, 1, B[0]); a.rect(AT - 2, 1, 1, AT - 2, B[0]); a.rect(1, 1, AT - 2, 0.5, B[4]);
+    for (const [x, y] of [[3, 3], [AT - 4.5, 3], [3, AT - 4.5], [AT - 4.5, AT - 4.5]]) { a.rect(x, y, 1.5, 1.5, B[4]); a.rect(x + 0.5, y + 1, 1, 0.5, B[0]); } // 鉚釘
+    const c = AT / 2; for (const [x0, y0, w, h] of [[6, 6, AT - 12, 1], [6, AT - 7, AT - 12, 1], [6, 6, 1, AT - 12], [AT - 7, 6, 1, AT - 12]]) a.rect(x0, y0, w, h, L); // 雷紋框
+    for (const [x, y] of [[c + 1, 8], [c - 1, 10.5], [c + 1, 12.5], [c - 1, 14.5]]) a.rect(x - 1, y, 2, 2, L); // 中間一道閃電
+    return a.canvas();
+  }
   function rug() {
     const a = new HArt(AT, AT), Gd = PAL.gold;
     for (let x = 2.5; x < 22; x += 1) { a.rect(x, 2, 0.5, 1, PAL.paper[1]); a.rect(x, 21, 0.5, 1, PAL.paper[1]); } // 流蘇
@@ -1552,6 +1562,7 @@
       case 'S': return once('stairsDown', () => stairs(false));
       case 'u': return once('stairsUp', () => stairs(true));
       case 's': return once('stump', stump);
+      case '[': case ']': return once('lift' + c, () => liftTile(c === ']'));
       case '2': return G.spr.shootCut;                                                                // 割掉的竹筍
       case '^': return once('rug', rug);
       case 'o': case 'i': case '7': { // 冰面（湖面上凍住的石頭，底下也畫冰面）；鏡冰也先畫成冰面，上面再疊一層亮光
@@ -1845,6 +1856,7 @@
     ctx.globalCompositeOperation = 'lighter';
     for (let ty = y0 - 1; ty <= y1 + 1; ty++) for (let tx = x0 - 1; tx <= x1 + 1; tx++) {
       const c = at(tx, ty); if (c === 'V') { const gx = tx * AT + 12 - camX, gy = ty * AT - 4 - camY, r = 22 + Math.sin(st.t * 9 + tx) * 2; const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,170,80,0.42)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2); continue; } // 點著的燭台
+      if (c === ']') { const gx = tx * AT + AT / 2 - camX, gy = ty * AT + AT / 2 - camY, r = 20 + Math.sin(st.t * 6 + tx) * 3; const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(120,200,255,0.4)'); g.addColorStop(1, 'rgba(80,160,255,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2); continue; } // 充飽電的升降台
       if (c !== 'L') continue; const gx = tx * AT + 15 - camX, gy = ty * AT + 2 - camY, r = 16 + Math.sin(st.t * 3 + tx) * 1.5;
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,150,70,0.35)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
     }

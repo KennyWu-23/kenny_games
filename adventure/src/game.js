@@ -355,6 +355,7 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'O' && st.flags['oz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'y'; // 已經被照妖鏡照破的海市蜃樓
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'e' && st.flags['ch_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'g'; // 充過電的雷樁
     (d.posts || []).forEach((g, i) => { if (st.flags['pg_' + name + i]) for (const [x, y, c] of g.set) st.grid[y][x] = c; }); // 雷樁組全部充電後打開的雷門
+    (d.lifts || []).forEach((l, i) => { if (st.flags['lf_' + name + i]) { st.grid[l[1]][l[0]] = ']'; st.grid[l[3]][l[2]] = ']'; } }); // 充過電的升降台
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'p' && st.flags['pz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 't'; // 已經被淨瓶淨化的毒沼
     (d.plates || []).forEach((g, i) => { if (st.flags['pl_' + name + i]) for (const [x, y, c] of g.set || []) st.grid[y][x] = c; }); st.plOpen = {}; // 解開過的踩板機關
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'a' && st.flags['az_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經化掉的毒瘴
@@ -1250,7 +1251,7 @@
       sfx(500, 0.35, 'sawtooth', 0.02, -380); sfx(180, 0.3, 'triangle', 0.03, 120);
       if (G.maps[st.map].fog) { if (!(st.fogClear > 0)) toast('一陣大風把濃霧吹散了！', 1.8); st.fogClear = 12; } // 起霧的地方：把霧吹散一陣子
     } },
-    flag: { name: '雷令旗', icon: 'itemFlag', mp: 15, desc: '按 {magic} 在面前插下一支令旗，過一下天上就會打下一道雷劈在旗子上：打傷旁邊的妖怪，也能讓雷樁充電。附近的雷也會被旗子引過去。每次消耗一些法力，一次只能插一支。', use(p) {
+    flag: { name: '雷令旗', icon: 'itemFlag', mp: 15, desc: '按 {magic} 在面前插下一支令旗，過一下天上就會打下一道雷劈在旗子上：打傷旁邊的妖怪，也能讓雷樁、升降台充電。附近的雷也會被旗子引過去。每次消耗一些法力，一次只能插一支。', use(p) {
       if (st.ents.some(e => e.type === 'flag' && !e.dead)) { p.mp += 15; sfx(120, 0.08); return; } // 已經插著一支：不重複扣法力
       plantFlag(p);
     } },
@@ -1556,7 +1557,7 @@
     });
   }
   // 迷宮重做過（地圖的 ver 比存檔記的新）：這座迷宮的房間、門、機關、小鑰匙全部重來；拿過的道具、大鑰匙、地圖、羅盤、打倒的魔王照樣算
-  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'keys'];
+  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'lf', 'keys'];
   function migrateDun(name, d) {
     const f = st.flags; for (const k of Object.keys(f)) if (DUN_FLAGS.some(p => k.startsWith(p + '_' + name))) delete f[k];
     for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if ((e.type === 'pot' || e.type === 'block') && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
@@ -1613,19 +1614,27 @@
     if (fl) { e.x = fl.x; e.y = fl.y; fl.dead = true; }
     let best = null, bd = 30;
     for (let ty = Math.floor(e.y / T) - 3; ty <= Math.floor(e.y / T) + 3; ty++) for (let tx = Math.floor(e.x / T) - 3; tx <= Math.floor(e.x / T) + 3; tx++) {
-      const c = tileAt(tx, ty); if (c !== 'e' && c !== 'g') continue;
+      const c = tileAt(tx, ty); if (c !== 'e' && c !== 'g' && c !== '[') continue; // 還沒充電的升降台也會把雷吸過去
       const d = Math.hypot(tx * T + 8 - e.x, ty * T + 15 - e.y); if (d < bd) { bd = d; best = [tx, ty]; }
     }
     if (best) { e.x = best[0] * T + 8; e.y = best[1] * T + 15; post = true; }
     e.hit = true; st.flash = 0.3; st.quake = Math.max(st.quake || 0, 0.2); fx_(e.x, e.y - 4, 'zap');
     sfx(55, 0.7, 'sawtooth', 0.08, -25); sfx(1900, 0.12, 'square', 0.035, -1700); setTimeout(() => sfx(70, 0.5, 'sawtooth', 0.05, -30), 90);
-    if (post) { chargePost(best[0], best[1]); return; }
+    if (post) { if (tileAt(best[0], best[1]) === '[') chargeLift(best[0], best[1]); else chargePost(best[0], best[1]); return; }
     if (Math.hypot(p.x - e.x, p.y - e.y) < 12 && !p.dash) hurt(2, e.x, e.y + 6);
     for (const o of st.ents) if (o.enemy && !o.dead && !o.boss && !o.under && Math.hypot(o.x - e.x, o.y - e.y) < 26) damage(o, 3, e.x, e.y, 'thunder');
     const b = st.ents.find(o => o.boss && o.kind === 'drum' && !o.dead && !o.dying);
     if (b && ['walk', 'beat', 'swipe', 'charge', 'bonk', 'recover'].includes(b.state) && Math.hypot(b.x - e.x, (b.y - e.y) * 1.2) < 38) drumShock(b);
     hitPots(e.x, e.y - 7, 16, true);
     for (let ty = Math.floor(e.y / T) - 1; ty <= Math.floor(e.y / T) + 1; ty++) for (let tx = Math.floor(e.x / T) - 1; tx <= Math.floor(e.x / T) + 1; tx++) if (tileAt(tx, ty) === 'U') lightBrazier(tx, ty);
+  }
+  // 升降台（地圖的 lifts：[[x1, y1, x2, y2]]，兩頭都是升降台）：還沒電時（[）動不了；被雷打中就充飽電（]，兩頭一起，記在 flags），之後站上去就到另一頭（跟樓梯一樣）
+  function chargeLift(tx, ty) {
+    const d = G.maps[st.map], i = (d.lifts || []).findIndex(l => (l[0] === tx && l[1] === ty) || (l[2] === tx && l[3] === ty)); if (i < 0) return;
+    const l = d.lifts[i]; st.grid[l[1]][l[0]] = ']'; st.grid[l[3]][l[2]] = ']'; st.flags['lf_' + st.map + i] = true;
+    fx_(tx * T + 8, ty * T + 4, 'zap'); fx_(tx * T + 8, ty * T - 4, 'spark'); sfx(880, 0.3, 'square', 0.03, 600);
+    [523, 659, 784, 1047].forEach((n, k) => setTimeout(() => sfx(n, k === 3 ? 0.3 : 0.1, 'triangle', 0.045), 250 + k * 110));
+    toast(d.liftMsg || '升降台充飽了電，嗡嗡作響——站上去就動了！', 2.6);
   }
   // 雷樁充電（e → g，記在 flags）；同一組的雷樁全部充飽 → 打開那一組的雷門；迷宮房間裡的雷樁全部充飽 → 充電寶箱出現
   const roomHasUncharged = r => { for (let y = r.ry * RH; y < (r.ry + 1) * RH; y++) for (let x = r.rx * RW; x < (r.rx + 1) * RW; x++) if (tileAt(x, y) === 'e') return true; return false; };
@@ -2923,7 +2932,7 @@
     const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
     // 迷宮裡的樓梯（地圖的 stairs：[[x1, y1, x2, y2]]，兩頭都是樓梯格，互通）：走上去就到另一頭；剛到的那頭要先走開才會再觸發
     if (st.stairLock && (tx !== st.stairLock[0] || ty !== st.stairLock[1])) st.stairLock = null;
-    if (!st.stairLock && !(p.dropY > 0) && !st.ents.some(e => e.boss && !e.dead && st.room && rkey(roomAt(e.x, e.y)) === rkey(st.room))) for (const s of G.maps[st.map].stairs || []) { // 魔王還在的房間：樓梯走不了
+    if (!st.stairLock && !(p.dropY > 0) && !st.ents.some(e => e.boss && !e.dead && st.room && rkey(roomAt(e.x, e.y)) === rkey(st.room))) for (const s of (G.maps[st.map].stairs || []).concat((G.maps[st.map].lifts || []).filter((l, i) => st.flags['lf_' + st.map + i]))) { // 魔王還在的房間：樓梯走不了；充過電的升降台跟樓梯一樣
       const a = s[0] === tx && s[1] === ty, b = s[2] === tx && s[3] === ty; if (!a && !b) continue;
       const to = a ? [s[2], s[3]] : [s[0], s[1]]; st.stairLock = to; sfx(330, 0.12, 'triangle', 0.04, -120); sfx(440, 0.1, 'triangle', 0.03, a ? 200 : -200);
       startFade(() => warpTo(to[0], to[1], null)); return;
