@@ -388,6 +388,25 @@
     ball(g, cx, cy, 5, 5, M.ir, { lift: 0.1 }); set(g, cx - 2, cy - 2, M.wht[0]); // 輪軸
   }));
 
+  // 冰晶 40x72（冰晶宮）：石台上長出三根六角冰柱，中間那根最高；[0] 還沒亮（灰藍、霧霧的），[1] 亮起來（青白色、透著光）
+  S.crystal = [0, 1].map(lit => sprite(40, 72, { st: ['#8c90a4', 6, 0.32], cr: lit ? ['#6fdcf4', 6, 0.4] : ['#8aa0b4', 6, 0.3] }, (g, M) => {
+    box(g, 5, 57, 34, 70, M.st, { v: 0.6, gy: 0.4 }); line(g, 5, 57, 34, 57, M.st[5]); line(g, 5, 61, 34, 61, M.st[1]); // 石台
+    for (const [cx, top, w, tilt] of [[11, 24, 9, -0.16], [29, 28, 9, 0.16], [20, 5, 13, 0]]) {
+      const hw = w / 2, tipH = hw * 1.3;
+      for (let y = top; y <= 58; y++) {
+        const c = cx + tilt * (58 - y), h = y < top + tipH ? hw * (y - top) / tipH : hw;
+        for (let x = Math.floor(c - h); x <= Math.ceil(c + h); x++) {
+          const u = (x + 0.5 - c) / Math.max(0.5, h); if (Math.abs(u) > 1) continue;
+          let v = 0.78 - u * 0.4 - (y - top) / 60 * 0.15 + (hs(x, y, 31) - 0.5) * 0.08;
+          if (Math.abs(x + 0.5 - c) < 0.8) v = 1; // 中間的稜線
+          if (Math.abs(u) > 0.85) v = 0.12;       // 外框
+          set(g, x, y, pk(M.cr, v, x, y));
+        }
+      }
+    }
+    if (lit) for (const [x, y] of [[19, 12], [18, 20], [10, 34], [28, 38], [21, 30]]) { set(g, x, y, M.wht[0]); set(g, x + 1, y, M.wht[0]); set(g, x, y + 1, M.wht[0]); } // 閃光點
+  }));
+
   // 煙囪 40x88：鐵鏽色的磚砌煙囪，頂上一圈鐵帽，中間一道黃銅箍，帽子下沾著煤灰
   S.chimney = sprite(40, 88, { rust: ['#9a4a2a', 6, 0.34], ir: IRON, kd: ['#1c1420', 1], brass: BRASS, soot: ['#3a2a2a', 2, 0.1] }, (g, M) => {
     for (let y = 12; y <= 87; y++) for (let x = 6; x <= 33; x++) {

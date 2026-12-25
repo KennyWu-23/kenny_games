@@ -1526,7 +1526,8 @@
       case 'Z': return [G.spr.slab, 12, 24, 0, 0];
       case '4': { if (at(tx, ty - 1) === '4') return null; const f = Math.floor(NOW * 8) % 4; return [G.spr.wheel[G.st.flags['rev_' + G.st.map] ? 3 - f : f], 16, 22, 0, 0]; } // 水車：上下兩格一組，順著水流的方向轉
       case '1': return [G.spr.shoot, 10, 22, 8, 2];                                                   // 竹筍
-      case '3': return [G.spr.rootClump, 13, 37, 12, 3];                                              // 竹根叢                                                    // 墓門的石板
+      case '3': return [G.spr.rootClump, 13, 37, 12, 3];
+      case '8': case '9': return [G.spr.crystal[c === '9' ? 1 : 0], 10, 33, 10, 3];                  // 冰晶（亮／還沒亮）                                              // 竹根叢                                                    // 墓門的石板
       case 'A': return [G.spr.sandpile, 12, 21, 0, 0];                                                // 沙堆
       case 'C': return [G.spr.cactus[v * 2 | 0], 11, 33, 8, 3];                                       // 仙人掌
       case 'x': return [G.spr.pillar[v * 2 | 0], 9, 35, 9, 3];                                        // 斷掉的石柱
@@ -1552,8 +1553,8 @@
       case 's': return once('stump', stump);
       case '2': return G.spr.shootCut;                                                                // 割掉的竹筍
       case '^': return once('rug', rug);
-      case 'o': case 'i': { // 冰面（湖面上凍住的石頭，底下也畫冰面）
-        const ic = (x, y) => { const q = at(x, y); return q === 'i' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };
+      case 'o': case 'i': case '7': { // 冰面（湖面上凍住的石頭，底下也畫冰面）；鏡冰也先畫成冰面，上面再疊一層亮光
+        const ic = (x, y) => { const q = at(x, y); return q === 'i' || q === '7' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };
         if (!ic(tx, ty)) return null;
         const m = (ic(tx, ty - 1) ? 0 : 1) | (ic(tx, ty + 1) ? 0 : 2) | (ic(tx - 1, ty) ? 0 : 4) | (ic(tx + 1, ty) ? 0 : 8), v = hash2(tx, ty, 41) * 3 | 0; return once('ice' + m + '_' + v, () => iceTile(m, v));
       }
@@ -1767,6 +1768,19 @@
         const b = (st.t * 2.4 + r) % 1, bx = X + 4 + (hash2(tx, ty, 92 + Math.floor(st.t * 2.4 + r)) * (AT - 8) | 0), by = Y + 4 + (hash2(tx, ty, 93 + Math.floor(st.t * 2.4 + r)) * (AT - 8) | 0);
         ctx.fillStyle = `rgba(255,220,120,${(1 - b) * k})`; ctx.fillRect(bx - 1, by - 1, 3 + (b * 3 | 0), 3 + (b * 3 | 0));
       } else if (s === 2) { const a = Math.min(1, k * 8, (1 - k) * 5); ctx.globalAlpha = Math.max(0.35, a); ctx.drawImage(LAVA[lf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, X, Y, AT, AT); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,140,50,0.12)'; ctx.fillRect(X, Y, AT, AT); }
+    }
+    // 鏡冰：比一般冰面更亮更藍，表面一道道斜斜的反光，偶爾閃一下
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (at(tx, ty) !== '7') continue; const X = tx * AT - camX, Y = ty * AT - camY, r = hash2(tx, ty, 141);
+      ctx.fillStyle = 'rgba(190,240,255,0.28)'; ctx.fillRect(X, Y, AT, AT);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; const o = (r * 10 | 0);
+      for (let i = 0; i < 6; i++) { ctx.fillRect(X + o + i, Y + 4 + 6 - i, 1, 1); ctx.fillRect(X + o + 8 + i, Y + 14 + 6 - i, 1, 1); }
+      const tw = (st.t * 0.7 + r * 5) % 5; if (tw < 0.25) { const k = Math.sin(tw / 0.25 * Math.PI), sx = X + 4 + (hash2(tx, ty, 142) * (AT - 8) | 0), sy = Y + 4 + (hash2(tx, ty, 143) * (AT - 8) | 0); ctx.fillStyle = `rgba(255,255,255,${k})`; ctx.fillRect(sx - 2, sy, 5, 1); ctx.fillRect(sx, sy - 2, 1, 5); }
+    }
+    // 亮起來的冰晶：四周一圈淡淡的青光，一明一暗
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (at(tx, ty) !== '9') continue; const X = tx * AT + AT / 2 - camX, Y = ty * AT - camY, a = 0.16 + Math.sin(st.t * 3 + tx) * 0.06;
+      const gr = ctx.createRadialGradient(X, Y, 2, X, Y, AT * 1.6); gr.addColorStop(0, `rgba(150,240,255,${a * 2})`); gr.addColorStop(1, 'rgba(150,240,255,0)'); ctx.fillStyle = gr; ctx.fillRect(X - AT * 1.6, Y - AT * 1.6, AT * 3.2, AT * 3.2);
     }
     // 輸送帶：深色的皮帶、兩邊鐵軌，上面一排黃銅色的箭頭一直往前跑
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {

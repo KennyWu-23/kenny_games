@@ -346,6 +346,8 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'Q' && st.flags['qz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經被照妖鏡照破的障眼法
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'M' && st.flags['mz_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經被長明燈驅散的陰氣
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'U' && st.flags['lt_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'V'; // 點亮過的燭台
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === '8' && st.flags['sw_' + name + '_' + x + '_' + y]) st.grid[y][x] = '9'; // 打亮過的冰晶
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'q' && st.flags['clr_' + name + '_' + Math.floor(x / RW) + ',' + Math.floor(y / RH)]) st.grid[y][x] = 'h'; // 清房才開的柵門（一開始就關著的）
     (d.lamps || []).forEach((g, i) => { if (st.flags['lg_' + name + i]) for (const [x, y, c] of g.set) st.grid[y][x] = c; }); // 燭台組全部點亮後打開的東西（例如墓門）
     for (const s of d.switches || []) if (st.flags['sw_' + name + '_' + s.x + '_' + s.y]) { st.grid[s.y][s.x] = 'J'; if (swReady(name, s)) for (const [x, y, c] of s.set) st.grid[y][x] = c; } // 打過的機關開關（要好幾個開關一起打開的，全部打過才算）
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === '%' && st.flags['gb_' + name + '_' + x + '_' + y]) st.grid[y][x] = d.indoor ? 'k' : '_'; // 已經被乾坤圈卡住的刀輪閘
@@ -974,7 +976,8 @@
   }
   // ── 推石墩：正對著石墩推 0.3 秒，石墩往前滑一格（前面是牆、水、流沙、別的東西，或會推出房間，就推不動）──
   function pushBlock(p, dx, dy, dt) {
-    const b = st.ents.find(o => o.type === 'block' && (dx ? Math.abs(o.y - p.y) < 7 && (o.x - p.x) * dx > 0 && (o.x - p.x) * dx < 15 : Math.abs(o.x - p.x) < 7 && (o.y - p.y) * dy > 0 && (o.y - p.y) * dy < 12));
+    const far = tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === '7' ? 19 : 0; // 站在鏡冰上（對齊格子）：石墩在隔壁格就推得到
+    const b = st.ents.find(o => o.type === 'block' && (dx ? Math.abs(o.y - p.y) < 7 && (o.x - p.x) * dx > 0 && (o.x - p.x) * dx < (far || 15) : Math.abs(o.x - p.x) < 7 && (o.y - p.y) * dy > 0 && (o.y - p.y) * dy < (far || 12)));
     if (!b) { p.pushT = 0; return false; }
     p.pushAt = st.t; // 畫推東西的動作用
     if (b.mv) return true;
@@ -982,7 +985,7 @@
     p.pushT = (p.pushT || 0) + dt; if (p.pushT < 0.3) return true; p.pushT = 0;
     const tx = Math.floor(b.x / T) + dx, ty = Math.floor(b.y / T) + dy;
     if (!blockFree(b, tx, ty)) { if (!b.bump || st.t - b.bump > 0.6) { b.bump = st.t; sfx(110, 0.06, 'square', 0.03); } return true; }
-    b.mv = { x0: b.x, y0: b.y, x1: tx * T + 8, y1: ty * T + 14, t: 0 }; sfx(70, 0.3, 'sawtooth', 0.035, 30); fx_(b.x - dx * 8, b.y - 2, 'puff');
+    b.mv = { x0: b.x, y0: b.y, x1: tx * T + 8, y1: ty * T + 14, t: 0, dx, dy }; sfx(70, 0.3, 'sawtooth', 0.035, 30); fx_(b.x - dx * 8, b.y - 2, 'puff');
     if (!st.flags.blkhint) { st.flags.blkhint = true; toast('石墩推得動！推錯了就走出房間再回來，石墩會回到原位。', 3); }
     return true;
   }
@@ -991,6 +994,7 @@
     if (!c || tiles[c].solid || tiles[c].lava || tiles[c].tide || tiles[c].cool || tiles[c].quick || tiles[c].poison || tiles[c].deep || tiles[c].fall || tiles[c].phase || tiles[c].flow || 'uS'.includes(c)) return false;
     if (dun()) { const r = roomAt(b.x, b.y), lx = tx - r.rx * RW, ly = ty - r.ry * RH; if (lx < 1 || lx > RW - 2 || ly < 2 || ly > RH - 2) return false; } // 不能推到門口或推出房間
     for (const o of st.ents) if (o !== b && !o.dead && !o.hidden && (o.solid || o.enemy) && !o.under && !o.ghost && Math.abs(o.x - X) < 12 && Math.abs(o.y - Y) < 12) return false;
+    if (st.p && Math.abs(st.p.x - X) < 12 && Math.abs(st.p.y - Y) < 12) return false; // 不會撞進主角站的那一格
     return true;
   }
   // ── 踩板：綠玉踩板踩一下就卡住；紅銅重踩板要一直有東西壓著（主角站著或石墩壓著）──
@@ -1187,6 +1191,26 @@
     st.flags.cres4 = true; say(p.hero === 0 ? ['打倒了 5 隻魔王，悟空覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一道月牙！', '體力旁邊多了一盞青色的燈籠：血全滿時它會亮，亮著才射得出去。'] : ['打倒了 5 隻魔王，小龍女覺得全身充滿了力量！', '從現在起，集氣放開時會往上下左右各射出一顆光點！', '體力旁邊多了一盞青色的燈籠：血全滿時它會亮，亮著才射得出去。']);
   }
   // 冰面：速度慢慢追上想走的方向（放開方向鍵時幾乎不減速），撞到東西那個方向的速度歸零
+  // ── 鏡冰（7）：一踩上去就順著方向一直滑（對齊格子），撞到東西才停；滑到不是鏡冰的地面就停在那一格 ──
+  const GLIDE = 150, DIRI = (dx, dy) => dx ? (dx < 0 ? 2 : 3) : (dy > 0 ? 0 : 1);
+  function glideStart(p, dx, dy) {
+    const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
+    if (!canStand(p, (tx + dx) * T + 8, (ty + dy) * T + 12) || !canStand(p, tx * T + 8, ty * T + 12)) return false;
+    p.x = tx * T + 8; p.y = ty * T + 12; p.glide = { dx, dy, tx: tx + dx, ty: ty + dy }; p.dir = DIRI(dx, dy); p.ivx = 0; p.ivy = 0;
+    sfx(1400, 0.12, 'sine', 0.02, -500); return true;
+  }
+  function updateGlide(p, dt) {
+    let s = GLIDE * dt; p.walk = 0;
+    while (s > 0 && p.glide) {
+      const g = p.glide, X = g.tx * T + 8, Y = g.ty * T + 12, ex = X - p.x, ey = Y - p.y, d = Math.abs(ex) + Math.abs(ey);
+      if (d > s) { p.x += Math.sign(ex) * s; p.y += Math.sign(ey) * s; break; }
+      p.x = X; p.y = Y; s -= d;
+      if (tileAt(g.tx, g.ty) !== '7') { p.glide = null; break; } // 滑到別的地面：停在這一格
+      if (!canStand(p, (g.tx + g.dx) * T + 8, (g.ty + g.dy) * T + 12)) { p.glide = null; sfx(200, 0.06, 'square', 0.025); fx_(p.x + g.dx * 7, p.y - 4 + g.dy * 5, 'frost'); break; } // 撞到東西
+      g.tx += g.dx; g.ty += g.dy;
+    }
+    if (Math.random() < dt * 14) fx_(p.x + (Math.random() - 0.5) * 8, p.y - 1, 'frost');
+  }
   function slide(p, wx, wy, dt, input) {
     const a = Math.min(1, dt * (input ? 3 : 1)); p.ivx = (p.ivx || 0) + (wx - (p.ivx || 0)) * a; p.ivy = (p.ivy || 0) + (wy - (p.ivy || 0)) * a;
     if (!input && Math.hypot(p.ivx, p.ivy) < 4) { p.ivx = 0; p.ivy = 0; }
@@ -1412,9 +1436,15 @@
   function swReady(map, s) { return (s.need || []).every(([x, y]) => st.flags['sw_' + map + '_' + x + '_' + y]); } // 要好幾個開關都打過
   // 打得動的開關：還沒打過的 j；或是「來回切換」的開關（toggle），打過變金色的 J 也能再打一次切回來
   const swAt = (x, y) => (G.maps[st.map].switches || []).find(w => w.x === x && w.y === y);
-  function isSw(x, y) { const c = tileAt(x, y); return c === 'j' || (c === 'J' && !!(swAt(x, y) || {}).toggle); }
+  const isStand = (x, y) => (G.maps[st.map].stands || []).some(s => s[0] === x && s[1] === y); // 冰晶台：跟著冰晶亮，自己打不亮
+  function isSw(x, y) { const c = tileAt(x, y); return c === 'j' || (c === 'J' && !!(swAt(x, y) || {}).toggle) || (c === '8' && !isStand(x, y)); }
   // 機關開關：打中後寶珠變金色，地圖上對應的格子改變（例如架起一座橋）
   function hitSwitch(x, y) {
+    if (tileAt(x, y) === '8') { // 冰晶：打一下就亮起來（記成開關打過，機關組合用 ['sw', x, y]）
+      st.grid[y][x] = '9'; st.flags['sw_' + st.map + '_' + x + '_' + y] = true; st.flash = 0.25;
+      for (let i = 0; i < 3; i++) fx_(x * T + 8 + (i - 1) * 6, y * T - 4 - i * 4, 'spark');
+      [1047, 1319, 1568, 2093].forEach((n, i) => setTimeout(() => sfx(n, 0.16, 'sine', 0.04), i * 90)); toast('冰晶亮起來了！', 2); return;
+    }
     const s = swAt(x, y);
     if (s && s.toggle) { // 來回切換的開關：toggle: 'rev' 切換整座迷宮的方向（急流、輸送帶、風）
       if (st.t - (st.swT || -9) < 0.5) return; st.swT = st.t; // 一次攻擊只算一下
@@ -2792,7 +2822,8 @@
       if (!p.dropY) { fx_(p.x, p.y - 2, 'puff'); st.quake = 0.15; sfx(110, 0.18, 'square', 0.05, -40); p.safe = [p.x, p.y]; }
     }
     else if (p.dash) { updateDash(p, dt); p.walk += dt * 14; } // 風火輪：往前猛衝
-    else if (p.kt > 0) { p.kt -= dt; move(p, p.kvx * dt, p.kvy * dt); }
+    else if (p.kt > 0) { p.kt -= dt; p.glide = null; move(p, p.kvx * dt, p.kvy * dt); }
+    else if (p.glide) updateGlide(p, dt); // 在鏡冰上滑：不能轉向
     else if (p.leap) { // 飛雲履：沿著拋物線跳過去（這段時間不會被熔岩燙到）
       const L = p.leap; L.t += dt; const k = Math.min(1, L.t / L.dur);
       p.x = L.x0 + (L.x1 - L.x0) * k; p.y = L.y0 + (L.y1 - L.y0) * k; p.air = Math.sin(k * Math.PI) * 14;
@@ -2809,7 +2840,8 @@
         const want = []; if (dy > 0) want.push(0); if (dy < 0) want.push(1); if (dx < 0) want.push(2); if (dx > 0) want.push(3);
         if (!want.includes(p.dir)) p.dir = dx ? (dx < 0 ? 2 : 3) : (dy > 0 ? 0 : 1);
         const sp = (dx && dy ? 0.7071 : 1) * hs.speed * (p.chg ? 0.85 : 1) * (inQuick ? 0.55 : 1) * (inPoison ? 0.45 : 1) * (st.t - (st.leechT || -9) < 0.15 ? 0.6 : 1), k = sp * dt; // 水蛭精黏在身上：走得慢
-        if (onIce) slide(p, dx * sp, dy * sp, dt, true);
+        if (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === '7') { const D = DIRS[p.dir]; if (!glideStart(p, D[0], D[1]) && !tryDoor(true)) pushBlock(p, D[0], D[1], dt); } // 站在鏡冰上：往哪邊按就往哪邊一路滑；前面擋著石墩就推
+        else if (onIce) slide(p, dx * sp, dy * sp, dt, true);
         else { if (!move(p, dx * k, dy * k)) { if (!(dx && dy) && !tryDoor(true) && !tryGate(p, dx, dy) && !pushBlock(p, dx, dy, dt)) nudge(p, dx * k, dy * k); } else p.pushT = 0; p.ivx = dx * sp; p.ivy = dy * sp; } // 撞到上鎖的門：有鑰匙就打開；記住速度，走上冰面時會帶著滑過去
         if (!p.walk) p.walk = 1; p.walk += dt * hs.speed / 6; // 步頻跟著速度（悟空每秒 12 格、小龍女 14 格）；一起步就直接跨出第一步
       } else { p.walk = 0; if (onIce) slide(p, 0, 0, dt, false); else { p.ivx = 0; p.ivy = 0; } }
@@ -2821,6 +2853,8 @@
       else if (pressed.green) drinkGourd(p, 'g');
     }
     if (onIce && !steered && p.kt <= 0 && !p.leap) slide(p, 0, 0, dt, false); // 在冰面上攻擊、用道具時，身體照樣往前滑
+    { const sl = tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === '7', was = p.onSlick; p.onSlick = sl; // 從別的地面走上鏡冰：順著走的方向滑出去
+      if (sl && !was && !p.glide && !p.leap && !p.dash && p.kt <= 0) { const D = DIRS[p.dir]; glideStart(p, D[0], D[1]); } }
     // 淺灘急流：站在上面會被水流往下游推
     { const fx = Math.floor(p.x / T), fy = Math.floor((p.y - 3) / T); if (tileAt(fx, fy) === 'r' && !p.leap && !(p.dropY > 0)) { const fl = flowAt(fx, fy); move(p, fl[0] * fl[2] * dt, fl[1] * fl[2] * dt); } }
     // 輸送帶：站在上面會被往箭頭的方向送（比走路還快；跳起來、衝刺的時候不會）；帶著避毒珠走在毒水溝裡會冒泡泡
@@ -2869,7 +2903,7 @@
     const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
     // 迷宮裡的樓梯（地圖的 stairs：[[x1, y1, x2, y2]]，兩頭都是樓梯格，互通）：走上去就到另一頭；剛到的那頭要先走開才會再觸發
     if (st.stairLock && (tx !== st.stairLock[0] || ty !== st.stairLock[1])) st.stairLock = null;
-    if (!st.stairLock && !(p.dropY > 0)) for (const s of G.maps[st.map].stairs || []) {
+    if (!st.stairLock && !(p.dropY > 0) && !st.ents.some(e => e.boss && !e.dead && st.room && rkey(roomAt(e.x, e.y)) === rkey(st.room))) for (const s of G.maps[st.map].stairs || []) { // 魔王還在的房間：樓梯走不了
       const a = s[0] === tx && s[1] === ty, b = s[2] === tx && s[3] === ty; if (!a && !b) continue;
       const to = a ? [s[2], s[3]] : [s[0], s[1]]; st.stairLock = to; sfx(330, 0.12, 'triangle', 0.04, -120); sfx(440, 0.1, 'triangle', 0.03, a ? 200 : -200);
       startFade(() => warpTo(to[0], to[1], null)); return;
@@ -2989,7 +3023,7 @@
     for (const e of st.ents) {
       e.t += dt; if (e.flash > 0) e.flash -= dt;
       if (e.type === 'fx') { if (e.t > (e.life || 0.45)) e.dead = true; continue; }
-      if (e.type === 'block') { const m = e.mv; if (m) { m.t = Math.min(1, m.t + dt / 0.28); e.x = m.x0 + (m.x1 - m.x0) * m.t; e.y = m.y0 + (m.y1 - m.y0) * m.t; if (m.t >= 1) { e.mv = null; sfx(80, 0.1, 'square', 0.04, -20); } } continue; } // 石墩：滑一格
+      if (e.type === 'block') { const m = e.mv; if (m) { m.t = Math.min(1, m.t + dt / (m.fast ? 0.1 : 0.28)); e.x = m.x0 + (m.x1 - m.x0) * m.t; e.y = m.y0 + (m.y1 - m.y0) * m.t; if (m.t >= 1) { const bx = Math.floor(e.x / T), by = Math.floor(e.y / T); if (m.dx != null && tileAt(bx, by) === '7' && blockFree(e, bx + m.dx, by + m.dy)) e.mv = { x0: e.x, y0: e.y, x1: (bx + m.dx) * T + 8, y1: (by + m.dy) * T + 14, t: 0, dx: m.dx, dy: m.dy, fast: true }; else { e.mv = null; sfx(80, 0.1, 'square', 0.04, -20); } } } continue; } // 石墩：滑一格（在鏡冰上會一路滑到撞到東西）
       if (e.type === 'plate') continue;
       if (e.type === 'pick') {
         e.life -= dt; if (e.life <= 0) e.dead = true;
@@ -3009,7 +3043,7 @@
         if (e.gust) { updateGust(e); continue; } // 芭蕉扇的風
         if (e.freeze) { // 寒冰珠的寒氣：飛過的水面凍成冰（離開這張地圖再回來就融化了）
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
-          if (tileAt(tx, ty) === '~') { st.grid[ty][tx] = 'i'; fx_(tx * T + 8, ty * T + 8, 'frost'); sfx(1500 + Math.random() * 300, 0.05, 'triangle', 0.02); }
+          if (tileAt(tx, ty) === '~' || (tileAt(tx, ty) === 'r' && G.maps[st.map].freezeFlow)) { st.grid[ty][tx] = 'i'; fx_(tx * T + 8, ty * T + 8, 'frost'); sfx(1500 + Math.random() * 300, 0.05, 'triangle', 0.02); }
         }
         if (e.burn) { // 火葫蘆的火球：燒掉木柵、草叢
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T), c = tileAt(tx, ty);
