@@ -356,6 +356,7 @@
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'e' && st.flags['ch_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'g'; // 充過電的雷樁
     (d.posts || []).forEach((g, i) => { if (st.flags['pg_' + name + i]) for (const [x, y, c] of g.set) st.grid[y][x] = c; }); // 雷樁組全部充電後打開的雷門
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === '*' && st.flags['sw_' + name + '_' + x + '_' + y]) st.grid[y][x] = '-'; // 淨化過的毒泉源頭
+    (d.gears || []).forEach((g, i) => { if (st.flags['gr_' + name + i]) setGear(g, true); }); // 轉過的齒輪環
     (d.lifts || []).forEach((l, i) => { if (st.flags['lf_' + name + i]) { st.grid[l[1]][l[0]] = ']'; st.grid[l[3]][l[2]] = ']'; } }); // 充過電的升降台
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'p' && st.flags['pz_' + name + '_' + x + '_' + y]) st.grid[y][x] = 't'; // 已經被淨瓶淨化的毒沼
     (d.plates || []).forEach((g, i) => { if (st.flags['pl_' + name + i]) for (const [x, y, c] of g.set || []) st.grid[y][x] = c; }); st.plOpen = {}; // 解開過的踩板機關
@@ -1441,9 +1442,10 @@
   // 打得動的開關：還沒打過的 j；或是「來回切換」的開關（toggle），打過變金色的 J 也能再打一次切回來
   const swAt = (x, y) => (G.maps[st.map].switches || []).find(w => w.x === x && w.y === y);
   const isStand = (x, y) => (G.maps[st.map].stands || []).some(s => s[0] === x && s[1] === y); // 冰晶台：跟著冰晶亮，自己打不亮
-  function isSw(x, y) { const c = tileAt(x, y); return c === 'j' || (c === 'J' && !!(swAt(x, y) || {}).toggle) || (c === '8' && !isStand(x, y)); }
+  function isSw(x, y) { const c = tileAt(x, y); return c === 'j' || c === '`' || (c === 'J' && !!(swAt(x, y) || {}).toggle) || (c === '8' && !isStand(x, y)); }
   // 機關開關：打中後寶珠變金色，地圖上對應的格子改變（例如架起一座橋）
   function hitSwitch(x, y) {
+    if (tileAt(x, y) === '`') { pullLever(x, y); return; } // 齒輪環的大搖桿
     if (tileAt(x, y) === '8') { // 冰晶：打一下就亮起來（記成開關打過，機關組合用 ['sw', x, y]）
       st.grid[y][x] = '9'; st.flags['sw_' + st.map + '_' + x + '_' + y] = true; st.flash = 0.25;
       for (let i = 0; i < 3; i++) fx_(x * T + 8 + (i - 1) * 6, y * T - 4 - i * 4, 'spark');
@@ -1501,6 +1503,23 @@
   function swapBelts() { for (const row of st.grid) for (let x = 0; x < row.length; x++) if (BELT_REV[row[x]]) row[x] = BELT_REV[row[x]]; }
   function setRev(on) { if (revOn() === !!on) return; st.flags['rev_' + st.map] = !!on; swapBelts(); }
   G.setRev = setRev;
+  // ── 齒輪環（地圖的 gears，機關樓）：每一環一根大搖桿（`），打一下那一環就轉一格：
+  //    on 的閘門轉過之後才打開、off 的閘門一開始開著轉過之後關上（? 關、/ 開），rooms 裡的輸送帶全部反轉；記在 gr_地圖i ──
+  const gearOn = (i, map) => !!st.flags['gr_' + (map || st.map) + i];
+  function setGear(g, on) {
+    for (const [x, y] of g.on || []) st.grid[y][x] = on ? '/' : '?';
+    for (const [x, y] of g.off || []) st.grid[y][x] = on ? '?' : '/';
+    for (const k of g.rooms || []) { const [rx, ry] = k.split(',').map(Number); for (let y = ry * RH; y < (ry + 1) * RH; y++) for (let x = rx * RW; x < (rx + 1) * RW; x++) if (BELT_REV[st.grid[y][x]]) st.grid[y][x] = BELT_REV[st.grid[y][x]]; }
+  }
+  function pullLever(x, y) {
+    const d = G.maps[st.map], i = (d.gears || []).findIndex(g => g.lever[0] === x && g.lever[1] === y); if (i < 0) return;
+    if (st.t - (st.swT || -9) < 0.5) return; st.swT = st.t; // 一次攻擊只算一下
+    const g = d.gears[i], on = !gearOn(i); st.flags['gr_' + st.map + i] = on; setGear(g, on);
+    fx_(x * T + 8, y * T - 6, 'spark'); st.quake = 0.4; sfx(140, 0.5, 'sawtooth', 0.04, -40);
+    [330, 392, 494, 392].forEach((n, j) => setTimeout(() => sfx(on ? n : n * 0.8, 0.12, 'square', 0.03), 150 + j * 120));
+    toast((on ? g.msgOn : g.msgOff) || '喀啦喀啦……齒輪轉了一格！', 2.8);
+  }
+  G.gearOn = gearOn;
   // ── 機關組合（地圖的 mechs）：need 的條件全部達成，就把 set 的格子一起換掉（可以跨房間、跨樓層；好幾組接著來就是「分階段換圖塊」）──
   // need 的寫法：['sw', x, y] 開關打過、['lt', x, y] 燭台點亮、['ch', x, y] 雷樁充電、['pz', x, y] 毒沼淨化、['cr', x, y] 裂石炸開、
   //              ['pl', i] 第 i 組踩板、['lg', i] 燭台組、['pg', i] 雷樁組、['clr', rx, ry] 清房、['f', '旗標名稱'] 任何旗標
@@ -1558,7 +1577,7 @@
     });
   }
   // 迷宮重做過（地圖的 ver 比存檔記的新）：這座迷宮的房間、門、機關、小鑰匙全部重來；拿過的道具、大鑰匙、地圖、羅盤、打倒的魔王照樣算
-  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'lf', 'keys'];
+  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'lf', 'gr', 'keys'];
   function migrateDun(name, d) {
     const f = st.flags; for (const k of Object.keys(f)) if (DUN_FLAGS.some(p => k.startsWith(p + '_' + name))) delete f[k];
     for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if ((e.type === 'pot' || e.type === 'block') && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
@@ -3754,7 +3773,8 @@
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
     const inRoomAt = (rx, ry) => e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry;
-    const doorCol = cs => cs.includes('N') ? '#d8402e' : cs.includes('n') ? '#e8b830' : cs.includes('v') ? '#a89a80' : cs.includes('z') ? '#b8743a' : '#7a8ab0'; // 通道的顏色：魔王門紅、小鑰匙門黃、裂石灰褐、木柵褐
+    const gearRing = pts => (d.gears || []).findIndex(g => [...(g.on || []), ...(g.off || [])].some(q => pts.some(p => p[0] === q[0] && p[1] === q[1]))); // 齒輪閘門屬於哪一環
+    const doorCol = (cs, pts) => (cs.includes('?') || cs.includes('/')) ? (gearRing(pts || []) ? (cs.includes('/') ? '#5aa8ff' : '#2a4670') : (cs.includes('/') ? '#ff6a50' : '#70302a')) : cs.includes('N') ? '#d8402e' : cs.includes('n') ? '#e8b830' : cs.includes('v') ? '#a89a80' : cs.includes('z') ? '#b8743a' : '#7a8ab0'; // 通道的顏色：魔王門紅、小鑰匙門黃、裂石灰褐、木柵褐
     const chestLeft = (rx, ry) => d.ents.some(e => e.type === 'chest' && inRoomAt(rx, ry)(e) && !st.flags[e.id]);
     box(14, 10, 292, 180); text(F ? `— ${d.name}　${F.name} —` : `— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
     if (fls) fls.forEach((f, i) => { // 樓層標籤：目前看的這層亮起來；● 主角在這層；◆ 羅盤：這層還有沒開的寶箱
@@ -3768,7 +3788,7 @@
     for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
       const rx = X0 + lx, ry = Y0 + ly, x = ox + lx * cw, y = oy + ly * ch;
       // 通道：右邊和下面（任一邊的房間去過才畫）
-      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { bx.fillStyle = doorCol([st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]]); bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
+      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { bx.fillStyle = doorCol([st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]], [[rx * RW + 19, ry * RH + 6], [rx * RW + 20, ry * RH + 6]]); bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
       if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { bx.fillStyle = doorCol([11, 12, 13].map(k => st.grid[ry * RH + k][rx * RW + 9])); bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
     for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {

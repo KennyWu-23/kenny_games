@@ -179,6 +179,23 @@
     for (let k = 0; k < 14; k++) { const x = 6 + Math.floor(hs(k, 1, 4) * 42), y = 59 + Math.floor(hs(k, 2, 4) * 4); set(g, x, y, M.cap[1]); set(g, x + 1, y, M.spot[2]); } // 地上的菌絲、小孢子
   });
 
+  // 大搖桿 64x80（機關樓的齒輪環）：[環][0 往左倒、1 往右倒]。地上一個鐵齒輪底座（左環紅、右環藍的色帶），中間一根粗鐵桿，頂上一顆圓頭
+  S.lever = [0, 1].map(ring => [0, 1].map(st => sprite(64, 80, { ir: IRON, br: BRASS, rc: ring ? ['#3a86e0', 5, 0.4] : ['#e0503a', 5, 0.4] }, (g, M) => {
+    const cx = 32, cy = 64;
+    for (let y = 44; y < 80; y++) for (let x = 0; x < 64; x++) { // 齒輪底座：一圈齒、上面一圈色帶
+      const u = (x + 0.5 - cx) / 28, v = (y + 0.5 - cy) / 13, r = Math.hypot(u, v), ang = Math.atan2(v, u), tooth = Math.cos(ang * 12) > 0.3 ? 1.12 : 1;
+      if (r > tooth) continue;
+      if (r > 1) set(g, x, y, M.ir[1]);
+      else if (r > 0.82) set(g, x, y, pk(M.ir, 0.62 - v * 0.3, x, y));
+      else if (r > 0.62) set(g, x, y, pk(M.rc, 0.6 - v * 0.35, x, y));
+      else set(g, x, y, pk(M.ir, 0.45 - v * 0.25, x, y));
+    }
+    const sx = st ? 1 : -1, tx = cx + sx * 20, ty = 14; // 鐵桿：從底座中間斜斜往上
+    for (let k = 0; k <= 60; k++) { const t = k / 60, x = cx + (tx - cx) * t, y = cy - 2 + (ty - cy + 2) * t; for (let w = -2.5; w <= 2.5; w += 0.5) set(g, Math.floor(x + w), Math.floor(y), pk(M.ir, 0.62 - w * 0.12, x, y)); }
+    ball(g, cx, cy - 2, 7, 5, M.br, { lift: 0.1 }); // 轉軸
+    ball(g, tx, ty, 8, 8, M.rc, { lift: 0.15 }); set(g, tx - 3, ty - 4, M.wht[0]); set(g, tx - 2, ty - 4, M.wht[0]); // 圓頭
+  })));
+
   // 踩板 44x44：[light|heavy][0 浮起、1 踩下去]。綠玉踩板踩一下就卡住；紅銅重踩板要一直壓著（四角有鉚釘）
   S.plate = {};
   for (const [k, col] of [['light', '#4fa884'], ['heavy', '#b0583a']]) S.plate[k] = [0, 1].map(dn => sprite(44, 44, { pl: [col, 6, 0.38], rim: ['#5e5a6c', 5, 0.28], rv: ['#f0c890', 1], rvd: ['#6a3a2a', 1] }, (g, M) => {

@@ -1118,10 +1118,15 @@
 
   // 迷宮的門（寬兩格）：n 上鎖的木門（掛金鎖）、N 魔王大門（紅漆金釘）、q 關上的鐵柵、! 石閘門
   // 先畫橫的（嵌在上下牆裡），左右牆上的門把橫的那張轉 90 度
-  function door(kind, vertical) {
-    const W = 48, H = 28, a = new HArt(W, H), dark = rgb('#160e14');
+  function door(kind, vertical, ring) {
+    const W = 48, H = 28, a = new HArt(W, H), dark = rgb('#160e14'), RC = ramp(ring ? '#3a86e0' : '#e0503a', 4, 0.4); // 齒輪閘門的顏色：左環紅、右環藍
     a.each((X, Y, x, y) => {
       if (x < 5 || x >= W - 5 || y < 5) return;
+      if (kind === '/') { if (y < 8) a.P(X, Y, y < 7 ? pick(PAL.rock, 0.5 - (y - 5) * 0.1, X, Y) : PAL.rock[0]); return; } // 打開的齒輪閘門：鐵閘門收到門楣裡，只露出底下一截
+      if (kind === '?') { // 關著的齒輪閘門：一整片橫條紋的鐵閘門
+        const sl = (y - 5) % 4; let c = pick(PAL.rock, 0.55 - (y - 5) / 23 * 0.25 - (sl < 1 ? -0.15 : sl >= 3 ? 0.12 : 0), X, Y); if (sl >= 3.5) c = PAL.rock[0];
+        a.P(X, Y, c); return;
+      }
       if (kind === 'n') { // 木板門：每片木板一個色階、細細的木紋，兩道鐵條、鉚釘
         const pl = (x - 5) % 6, pid = fl((x - 5) / 6), v = 0.52 + (hash2(pid, 0, 81) - 0.5) * 0.25 - (y - 5) / 23 * 0.22;
         const grain = Math.abs(((y * 0.8 + pid * 3 + Math.sin(y * 0.5 + pid) * 0.6) % 3) - 1.5) < 0.2 && pl > 1 && pl < 5;
@@ -1156,6 +1161,9 @@
       a.each((X, Y, x, y) => { const d = Math.hypot(x - 24, y - 13.5); if (d < 3.8 && d > 2.4 && y < 13.5) a.P(X, Y, PAL.rock[d < 3.1 ? 4 : 2]); });
       a.slab(20, 13, 8, 8, PAL.gold, { lift: 0.15 }); a.rect(20, 13, 8, 0.5, PAL.gold[3]); a.rect(27.5, 13, 0.5, 8, PAL.gold[0]);
       a.rect(23, 15, 2, 1.5, dark); a.rect(23.5, 16.5, 1, 2, dark);
+    } else if (kind === '?' || kind === '/') { // 齒輪紋章（關著的門上）／門楣中間一盞燈（打開的門）：左環紅、右環藍
+      const cy = kind === '?' ? 16 : 2.5, R = kind === '?' ? 6 : 2.2;
+      a.each((X, Y, x, y) => { const dx = x - 24, dy = y - cy, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), tooth = kind === '?' && Math.cos(ang * 8) > 0.2 ? 1.6 : 0; if (d >= R + tooth) return; a.P(X, Y, d < R * 0.35 ? dark : pick(RC, 0.75 - dy / R * 0.3 - d / R * 0.2, X, Y)); });
     } else if (kind === 'N') { // 中間的金色圓紋＋大鎖孔
       a.each((X, Y, x, y) => { const d = Math.hypot(x - 24, y - 16.5); if (d >= 7.5) return; let c = pick(PAL.gold, 0.75 - d / 7.5 * 0.4 - (y - 8) / 18 * 0.2, X, Y); if (d < 4.4 && d > 3.4) c = PAL.red[1]; else if (d >= 6.9) c = PAL.gold[0]; a.P(X, Y, c); });
       a.rect(23, 14, 2, 3, dark); a.rect(22, 17, 4, 2, dark);
@@ -1552,10 +1560,12 @@
       case '%': return [G.spr.gearblade[Math.floor(NOW * 12 + tx) % 2], 12, 27, 0, 0];                    // 刀輪閘（一直轉）
       case '$': return [G.spr.crate, 12, 23, 11, 3];                                                     // 木箱
       case '|': return [G.spr.chimney, 10, 41, 9, 3];                                                    // 煙囪
-      case 'n': case 'N': case 'q': case '!': { // 門寬兩格：只在第一格（最左或最上那格）畫整扇門
-        if (at(tx - 1, ty) === c || at(tx + 1, ty) === c) { if (at(tx - 1, ty) === c) return null; return [once('door' + c, () => door(c, false)), 12, 25, 0, 0]; }
-        if (at(tx, ty - 1) === c) return null; return [once('doorV' + c, () => door(c, true)), 14, 21, 0, 0];
+      case 'n': case 'N': case 'q': case '!': case '?': case '/': { // 門寬兩格：只在第一格（最左或最上那格）畫整扇門
+        const ring = '?/'.includes(c) ? Math.max(0, ((G.maps[G.st.map] || {}).gears || []).findIndex(g => [...(g.on || []), ...(g.off || [])].some(q => q[0] === tx && q[1] === ty))) : 0; // 齒輪閘門：哪一環（左環紅、右環藍）
+        if (at(tx - 1, ty) === c || at(tx + 1, ty) === c) { if (at(tx - 1, ty) === c) return null; return [once('door' + c + ring, () => door(c, false, ring)), 12, 25, 0, 0]; }
+        if (at(tx, ty - 1) === c) return null; return [once('doorV' + c + ring, () => door(c, true, ring)), 14, 21, 0, 0];
       }
+      case '`': { const gs = (G.maps[G.st.map] || {}).gears || [], i = Math.max(0, gs.findIndex(g => g.lever[0] === tx && g.lever[1] === ty)); return [G.spr.lever[i % 2][G.gearOn && G.gearOn(i) ? 1 : 0], 16, 37, 13, 4]; } // 大搖桿：往左倒／往右倒
     }
     return null;
   }
