@@ -444,7 +444,7 @@
     const p = st.p, mw = st.mw * T, mh = st.mh * T;
     const tx = mw <= W ? (mw - W) / 2 : Math.max(0, Math.min(mw - W, p.x - W / 2));
     const ty = mh <= H ? (mh - H) / 2 : Math.max(0, Math.min(mh - H, p.y - 8 - H / 2));
-    if (snap) { st.cam.x = tx; st.cam.y = ty; } else { st.cam.x += (tx - st.cam.x) * 0.18; st.cam.y += (ty - st.cam.y) * 0.18; }
+    st.cam.x = tx; st.cam.y = ty; // 鏡頭直接鎖在主角身上（跟原作一樣）：以前每格只追 18%，主角和背景各自取整數像素對不齊，走路時畫面會抖
   }
   function startFade(cb) { st.fade = { t: 0, phase: 0, cb }; }
 

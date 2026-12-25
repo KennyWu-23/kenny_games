@@ -8,6 +8,7 @@
   const R = G.R, buf = G.mk(G.BW, G.BH), bctx = buf.getContext('2d'); let ctx = bctx; // ctx 平常畫在 buf 上；圖鑑的小圖會暫時換掉
   bctx.setTransform(R, 0, 0, R, 0, 0); bctx.imageSmoothingEnabled = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const AP = v => Math.round(v * K * R) / R; // 主角的位置用跟鏡頭一樣的精度（R 倍像素），才會固定在畫面上不抖
 
   // ───────────── 色盤 ─────────────
   const PAL = {
@@ -1731,7 +1732,8 @@
     const M = mapOf(st.map), grid = st.grid, mw = st.mw, mh = st.mh, indoor = !!G.maps[st.map].indoor;
     const theme = G.maps[st.map].theme; SNOWMAP = theme === 'snow'; NOW = st.t;
     const at = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh ? grid[y][x] : null;
-    const camX = Math.round(st.cam.x * K), camY = Math.round(st.cam.y * K), A = v => Math.round(v * K);
+    // 鏡頭對齊到畫面緩衝區的像素（R 倍解析度）：只對齊到 1 倍像素的話，走路時背景一格動 2、一格動 1，看起來一頓一頓的
+    const camX = Math.round(st.cam.x * K * R) / R, camY = Math.round(st.cam.y * K * R) / R, A = v => Math.round(v * K);
     bctx.setTransform(R, 0, 0, R, 0, 0); bctx.imageSmoothingEnabled = false; bctx.globalAlpha = 1; bctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, VW, VH);
     if (G.maps[st.map].sky) skyBack(st, camX, camY); // 雲海：地面的缺口底下看得到天空和慢慢飄過的雲
@@ -1848,7 +1850,7 @@
       if (ex < camX - 40 || ex > camX + VW + 40 || ey < camY - 20 || ey > camY + VH + 60) continue;
       list.push({ y: e.type === 'fx' ? 1e9 : e.type === 'stormlet' ? ey + 60 : e.type === 'leech' && e.state === 'latched' ? ey + 4 : e.type === 'puddle' || e.type === 'wave' || e.type === 'trap' || e.type === 'plate' ? ey - 1e6 : ey, e, ex, ey }); // 毒水窪、震波、地刺機關貼在地上：最先畫
     }
-    if (st.p && !opt.noPlayer) list.push({ y: A(st.p.y), e: st.p, player: true, ex: A(st.p.x), ey: A(st.p.y) });
+    if (st.p && !opt.noPlayer) list.push({ y: A(st.p.y), e: st.p, player: true, ex: AP(st.p.x), ey: AP(st.p.y) });
     list.sort((a, b) => a.y - b.y);
     // 4. 影子先畫（全部在物件底下）
     for (const it of list) {
@@ -1929,7 +1931,7 @@
     dctx.fillStyle = `rgba(5,4,14,${alpha * (1 - fl * 0.8)})`; dctx.fillRect(0, 0, VW, VH);
     dctx.globalCompositeOperation = 'destination-out';
     const light = (x, y, r, k) => { r *= K; if (r <= 1 || k <= 0) return; const g = dctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(0.5, `rgba(0,0,0,${k * 0.8})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(x - r, y - r, r * 2, r * 2); };
-    if (p) light(Math.round(p.x * K) - camX, Math.round((p.y - 8) * K) - camY, (st.eclipse > 0 && !G.maps[st.map].dark ? 46 : (lamp ? 80 : 48) * (out ? 1.3 : 1)) + Math.sin(st.t * 5) * 1.5, 1); // 天狗吞了光：連長明燈也只照得到身邊一小圈
+    if (p) light(AP(p.x) - camX, AP(p.y - 8) - camY, (st.eclipse > 0 && !G.maps[st.map].dark ? 46 : (lamp ? 80 : 48) * (out ? 1.3 : 1)) + Math.sin(st.t * 5) * 1.5, 1); // 天狗吞了光：連長明燈也只照得到身邊一小圈
     for (let ty = y0 - 4; ty <= y1 + 4; ty++) for (let tx = x0 - 4; tx <= x1 + 4; tx++) {
       const c = at(tx, ty), X = tx * AT + 12 - camX, Y = ty * AT + 4 - camY;
       if (c === 'V') light(X, Y, 74 + Math.sin(st.t * 8 + tx) * 2, 1);
@@ -1974,7 +1976,7 @@
       const g = dctx.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, `rgba(${hr},${hg},${hb},${A0 * 0.55})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); dctx.fillStyle = g; dctx.fillRect(mx - r, my - r, r * 2, r * 2);
     }
     dctx.globalCompositeOperation = 'destination-out';
-    if (p) { const X = Math.round(p.x * K) - camX, Y = Math.round((p.y - 8) * K) - camY, r = (md.fogR || 64) * K; const g = dctx.createRadialGradient(X, Y, r * 0.3, X, Y, r); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(X - r, Y - r, r * 2, r * 2); }
+    if (p) { const X = AP(p.x) - camX, Y = AP(p.y - 8) - camY, r = (md.fogR || 64) * K; const g = dctx.createRadialGradient(X, Y, r * 0.3, X, Y, r); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(X - r, Y - r, r * 2, r * 2); }
     dctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(dbuf, 0, 0, VW, VH);
   }
