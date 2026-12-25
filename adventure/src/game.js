@@ -337,7 +337,7 @@
 
   function loadMap(name, tx, ty, dir) {
     const d = G.maps[name]; if (d.ver && (st.flags['ver_' + name] || 1) < d.ver) migrateDun(name, d);
-    st.map = name; st.regrow = []; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0; st.eclipse = 0;
+    st.map = name; st.regrow = []; st.cool = {}; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0; st.eclipse = 0;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
@@ -442,9 +442,30 @@
   // ───────────── 碰撞 ─────────────
   function tileAt(tx, ty) { if (tx < 0 || ty < 0 || tx >= st.mw || ty >= st.mh) return null; return st.grid[ty][tx]; }
   function solidPx(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].solid || (tiles[c].deep && !st.flags.poisonpearl); } // 毒水溝：沒有避毒珠走不進去
-  function lavaOrSolid(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].solid || !!tiles[c].lava || !!tiles[c].quick || !!tiles[c].poison || !!tiles[c].deep || !!tiles[c].fall || !!tiles[c].phase; } // 妖怪不會走進熔岩、流沙、毒沼、毒水溝和雲海的缺口
+  function lavaOrSolid(x, y) { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return !c || tiles[c].solid || !!tiles[c].lava || !!tiles[c].tide || !!tiles[c].cool || !!tiles[c].quick || !!tiles[c].poison || !!tiles[c].deep || !!tiles[c].fall || !!tiles[c].phase; } // 妖怪不會走進熔岩、流沙、毒沼、毒水溝和雲海的缺口
   // 浮雲（:）：每 4 秒一輪，前 2.6 秒凝成雲（最後 0.6 秒會閃）、之後散開；離得越遠的浮雲晚一點凝起來（一波一波的）
   const phaseOn = (tx, ty) => G.phaseT(st.t, tx, ty) < 2.6;
+  // 熔岩潮（5）：每間房間自己的節奏 [一輪幾秒, 漲潮幾秒, 'x'／'y'（往哪個方向一波波推過去）, 預兆幾秒]；先預兆（冒泡發紅）、再漲潮、再退潮
+  // 回傳 [狀態, 這個狀態走了幾成]：0 退潮、1 預兆、2 漲潮
+  function tideAt(tx, ty) {
+    const d = G.maps[st.map], k = Math.floor(tx / RW) + ',' + Math.floor(ty / RH), [P, H, ax, W] = (d.tide && d.tide[k]) || [5, 2, 'x', 0.9];
+    const off = ax === 'y' ? (ty % RH) * 0.07 : (tx % RW) * 0.06, ph = ((st.t - off) % P + P) % P;
+    return ph < W ? [1, ph / W] : ph < W + H ? [2, (ph - W) / H] : [0, (ph - W - H) / (P - W - H)];
+  }
+  G.tideAt = tideAt;
+  const hotAt = (tx, ty) => { const c = tileAt(tx, ty); return c === 'l' || (c === '5' && tideAt(tx, ty)[0] === 2); }; // 這一格現在燙不燙
+  // 水龍珠澆熄熔岩：水彈飛進熔岩，往前 3 格、左右各 1 格的熔岩凝成石頭（6），10 秒後熔回去（最後 2.5 秒裂縫發亮）
+  const COOL_T = 10;
+  function coolLava(tx, ty, vx, vy) {
+    const dx = Math.abs(vx) >= Math.abs(vy) ? Math.sign(vx) : 0, dy = dx ? 0 : Math.sign(vy), px = dy ? 1 : 0, py = dx ? 1 : 0; let n = 0;
+    for (let a = 0; a < 3; a++) for (let b = -1; b <= 1; b++) { const x = tx + dx * a + px * b, y = ty + dy * a + py * b; if (tileAt(x, y) !== 'l') continue; st.grid[y][x] = '6'; st.cool[x + ',' + y] = COOL_T; n++; fx_(x * T + 8, y * T + 6, 'steam'); }
+    if (!n) return; sfx(900, 0.4, 'sine', 0.04, -700); setTimeout(() => sfx(300, 0.3, 'triangle', 0.035, -100), 120);
+    if (!st.flags.coolhint) { st.flags.coolhint = true; toast('水一澆，熔岩凝成了石頭！（過一會兒又會熔掉）', 2.8); }
+  }
+  G.coolLeft = (tx, ty) => st.cool ? st.cool[tx + ',' + ty] : 0;
+  function updateCool(dt) {
+    for (const k in st.cool) { if ((st.cool[k] -= dt) > 0) continue; delete st.cool[k]; const [x, y] = k.split(',').map(Number); if (tileAt(x, y) === '6') { st.grid[y][x] = 'l'; fx_(x * T + 8, y * T + 6, 'steam'); } }
+  }
   // ── 流沙：每一格流沙離「岸邊」（不是流沙的格子）有多深（1 = 最外圈）；相連的流沙算一片 ──
   // 畫面用每一片的中心畫漩渦；地圖的 vortex 那一片（最大的流沙漩渦）被吞下去時會掉進迷宮
   function buildQuick() {
@@ -796,6 +817,7 @@
     if (o.grey) { if (!o.tink || st.t - o.tink > 0.3) { o.tink = st.t; sfx(1500, 0.04, 'square', 0.03, -400); fx_(o.x, o.y - 8, 'spark'); } return; }
     o.dead = true; fx_(o.x, o.y - 6, 'shard'); sfx(620, 0.07, 'square', 0.04, -450); setTimeout(() => sfx(360, 0.08, 'triangle', 0.035, -150), 50);
     if (o.key && !st.flags['pk_' + o.key]) st.ents.push({ type: 'pick', kind: 'key', x: o.x, y: o.y, life: 99999, t: 0, pid: 'pk_' + o.key });
+    else if (o.give) st.ents.push({ type: 'pick', kind: o.give, x: o.x, y: o.y, life: 99999, t: 0 }); // 一定掉這個（例如熔岩池小島上的法力珠，免得法力用完回不去）
     else drop(o.x, o.y, false);
   }
   function hitPots(cx, cy, r, round) { for (const o of st.ents) if (o.pot && !o.dead && (round ? Math.hypot(o.x - cx, o.y - 7 - cy) < r : Math.abs(o.x - cx) < r && Math.abs(o.y - 7 - cy) < r)) breakPot(o); }
@@ -966,7 +988,7 @@
   }
   function blockFree(b, tx, ty) {
     const c = tileAt(tx, ty), X = tx * T + 8, Y = ty * T + 14;
-    if (!c || tiles[c].solid || tiles[c].lava || tiles[c].quick || tiles[c].poison || tiles[c].deep || tiles[c].fall || tiles[c].phase || tiles[c].flow || 'uS'.includes(c)) return false;
+    if (!c || tiles[c].solid || tiles[c].lava || tiles[c].tide || tiles[c].cool || tiles[c].quick || tiles[c].poison || tiles[c].deep || tiles[c].fall || tiles[c].phase || tiles[c].flow || 'uS'.includes(c)) return false;
     if (dun()) { const r = roomAt(b.x, b.y), lx = tx - r.rx * RW, ly = ty - r.ry * RH; if (lx < 1 || lx > RW - 2 || ly < 2 || ly > RH - 2) return false; } // 不能推到門口或推出房間
     for (const o of st.ents) if (o !== b && !o.dead && !o.hidden && (o.solid || o.enemy) && !o.under && !o.ghost && Math.abs(o.x - X) < 12 && Math.abs(o.y - Y) < 12) return false;
     return true;
@@ -1461,7 +1483,7 @@
     const lx = tx - r.rx * RW, ly = ty - r.ry * RH; let best = null, bd = 1e9;
     for (let y = 2; y <= RH - 2; y++) for (let x = 1; x <= RW - 2; x++) {
       const X = to.rx * RW + x, Y = to.ry * RH + y, c = tileAt(X, Y), q = (x - lx) ** 2 + (y - ly) ** 2;
-      if (q >= bd || !c || tiles[c].solid || tiles[c].water || tiles[c].lava || tiles[c].fall || tiles[c].phase || tiles[c].quick || tiles[c].poison || tiles[c].deep || 'uS'.includes(c)) continue;
+      if (q >= bd || !c || tiles[c].solid || tiles[c].water || tiles[c].lava || tiles[c].tide || tiles[c].cool || tiles[c].fall || tiles[c].phase || tiles[c].quick || tiles[c].poison || tiles[c].deep || 'uS'.includes(c)) continue;
       if (st.ents.some(o => o.solid && !o.dead && Math.abs(o.x - (X * T + 8)) < 14 && Math.abs(o.y - (Y * T + 14)) < 14)) continue;
       bd = q; best = [X, Y];
     }
@@ -2807,11 +2829,11 @@
     // 流沙：被往中間拉、慢慢陷下去（見 pullQuick）；站穩的地方才記成「安全的位置」
     if (!p.leap && !p.dash) {
       const qd = quickAt(p.x, p.y - 3);
-      if (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'l') burn(p);
+      if (hotAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T))) burn(p);
       else if (qd && !(p.blow > 0)) { pullQuick(p, dt, qd); if (st.fade) return; }
       else if (!st.flags.poisonpearl && tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'p') soakPoison(p, dt); // 移動後再看一次腳下（不然踏進毒沼那一格會被記成安全位置）
       else if (G.tiles[tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T))]?.fall || (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === ':' && !phaseOn(Math.floor(p.x / T), Math.floor((p.y - 3) / T)))) { const hx = Math.floor(p.x / T), hy = Math.floor((p.y - 3) / T); if (tileAt(hx, hy) === '0') fallHole(p, hx, hy); else fallSky(p); } // 雲海的缺口、散開的浮雲：掉下去；迷宮地上的洞：掉到下一層
-      else { if (tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) !== ':') p.safe = [p.x, p.y]; p.sinkT = Math.max(0, (p.sinkT || 0) - dt); p.psnT = 0; p.psnTick = 0; } // 浮雲上不算安全的位置（隨時會散）
+      else { if (!':56'.includes(tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)))) p.safe = [p.x, p.y]; p.sinkT = Math.max(0, (p.sinkT || 0) - dt); p.psnT = 0; p.psnTick = 0; } // 浮雲上不算安全的位置（隨時會散）
     }
     // 守門石獸：沒披隱身衣（也沒有定風珠）就走進峽谷，石獸盯一下就噴沙
     { const sg = G.maps[st.map].sentry, tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3) / T);
@@ -2857,7 +2879,7 @@
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => { loadMap(ex.to, ex.tx, ex.ty, ex.dir); autoSave(); }); return;
     }
-    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); regrowShoots(dt); camTarget(false);
+    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); regrowShoots(dt); updateCool(dt); camTarget(false);
   }
 
   // ───────────── 釣魚 ─────────────
@@ -3001,6 +3023,7 @@
           purifyAround(tx, Math.floor((e.y + 7) / T));
           for (const o of st.ents) if (o.type === 'puddle' && !o.dead && Math.abs(o.x - e.x) < 16 && Math.abs(o.y - (e.y + 7)) < 10) { o.dead = true; fx_(o.x, o.y - 2, 'purify'); }
         }
+        if (e.kind === 'bolt' && e.friendly && G.maps[st.map].cool && tileAt(Math.floor(e.x / T), Math.floor(e.y / T)) === 'l') { e.dead = true; coolLava(Math.floor(e.x / T), Math.floor(e.y / T), e.vx, e.vy); continue; } // 水龍珠澆熄熔岩（只有熔岩窟）
         if (e.kind === 'bolt' && e.friendly && tileAt(Math.floor(e.x / T), Math.floor(e.y / T)) === '4') { e.dead = true; hitWheel(Math.floor(e.x / T), Math.floor(e.y / T)); continue; } // 水龍珠打中水車
         if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if ((e.kind === 'crescent' && e.life > 0) || e.burn) fx_(e.x, e.y, 'spark'); if (e.bub) toadPuddle(e.x - e.vx * 0.05, e.y - e.vy * 0.05 + 7); if (e.pure) fx_(e.x, e.y, 'splash'); continue; } // 蟾蜍王的毒泡泡破掉：留下一灘毒水
         if (e.kind === 'crescent') { const c = tileAt(Math.floor(e.x / T), Math.floor((e.y + 4) / T)); if (c && tiles[c].cut) { cutAt(e.x, e.y + 4); e.dead = true; continue; } } // 飛行月牙／光點打到野草：割掉野草，月牙也跟著消失

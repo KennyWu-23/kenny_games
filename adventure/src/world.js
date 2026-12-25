@@ -34,7 +34,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩 9 雲海的缺口（地面留空，看得到底下的天空）
-  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&4'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%0123'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&4'.includes(c) ? 7 : c === 'l' || c === '6' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%01235'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2 || m === 9; // 雲的邊緣也彎彎曲曲的
 
   // 地面用 D 倍密度畫（D = G.R，和角色一樣）：每個美術單位裡有 D×D 個像素。
@@ -985,6 +985,16 @@
     });
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
+  // 被水龍珠澆熄的熔岩：一塊黑色的玄武岩，表面幾道裂縫；快要熔回去時裂縫越來越亮、一閃一閃
+  function coolRock(tx, ty, X, Y) {
+    const left = G.coolLeft(tx, ty) || 0, r = hash2(tx, ty, 95), hot = left < 2.5 ? 1 - left / 2.5 : 0;
+    ctx.fillStyle = '#2e2a2c'; ctx.fillRect(X, Y, AT, AT); ctx.fillStyle = '#423b3c'; ctx.fillRect(X + 2, Y + 2, AT - 6, AT - 7); ctx.fillStyle = '#56504e'; ctx.fillRect(X + 3, Y + 3, AT - 10, 2);
+    ctx.fillStyle = '#1e1a1c'; ctx.fillRect(X, Y + AT - 3, AT, 3);
+    const g = hot > 0 ? (Math.floor(NOW * (6 + hot * 10)) % 2 ? 0.5 + hot * 0.5 : 0.3 + hot * 0.4) : 0.22;
+    ctx.fillStyle = `rgba(255,${120 + hot * 80 | 0},40,${g})`;
+    const a = 4 + (r * 8 | 0), b = 6 + (hash2(tx, ty, 96) * 8 | 0), c = 4 + (hash2(tx, ty, 97) * 10 | 0); // 每塊石頭的裂縫都不一樣
+    ctx.fillRect(X + a, Y + b, 7, 1); ctx.fillRect(X + a + 6, Y + b, 1, 5); ctx.fillRect(X + c, Y + 15 + (r * 4 | 0), 6, 1); if (r > 0.5) ctx.fillRect(X + 4, Y + 5, 1, 4);
+  }
   function mapOf(name) {
     // 機關會改地形的（bake：例如放掉一池水、露出水底的地板），達成之後地面要照新的地形重畫一張
     const d0 = G.maps[name], bk = (d0.mechs || []).map((mc, i) => mc.bake && G.st && G.st.flags['mk_' + name + i] ? i : -1).filter(i => i >= 0), key = bk.length ? name + '#' + bk.join(',') : name;
@@ -1705,6 +1715,7 @@
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const c = at(tx, ty);
       if (c === 'l' || (c === '=' && lavaMap)) { ctx.drawImage(LAVA[lf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 熔岩（熔岩地圖的橋底下也是熔岩）
+      if (c === '6') { coolRock(tx, ty, tx * AT - camX, ty * AT - camY); continue; } // 被水澆熄的熔岩
       if (c === 'p') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒沼
       if (c === '&') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); ctx.fillStyle = 'rgba(20,8,28,0.5)'; ctx.fillRect(tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒水溝：比毒沼更深更暗
       if (c !== '~' && c !== '=' && c !== 'r' && c !== 't' && c !== '4') continue;
@@ -1743,6 +1754,19 @@
       if (at(tx, ty) !== ':') continue; const X = tx * AT - camX, Y = ty * AT - camY, ph = G.phaseT(st.t, tx, ty);
       if (ph < 2.6) { const warn = ph > 2.0, fade = ph < 0.25 ? ph / 0.25 : 1; ctx.globalAlpha = fade * (warn ? (Math.floor(st.t * 14) % 2 ? 0.45 : 0.95) : 1); ctx.drawImage(PHASE[(tx + ty) & 1], X, Y); ctx.globalAlpha = 1; }
       else { const k = (ph - 2.6) / 1.4; ctx.strokeStyle = `rgba(240,244,255,${0.16 + k * 0.3})`; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.strokeRect(X + 2.5, Y + 2.5, AT - 5, AT - 5); ctx.setLineDash([]); }
+    }
+    // 熔岩潮：退潮時是焦黑的石地（縫裡透一點紅）；預兆時越來越紅、冒泡泡；漲潮時整格熔岩漫上來，退的時候慢慢淡掉
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (at(tx, ty) !== '5') continue; const X = tx * AT - camX, Y = ty * AT - camY, [s, k] = G.tideAt(tx, ty), r = hash2(tx, ty, 91);
+      ctx.fillStyle = 'rgba(30,12,8,0.42)'; ctx.fillRect(X, Y, AT, AT);
+      ctx.fillStyle = s === 1 ? `rgba(255,${90 + k * 60 | 0},30,${0.25 + k * 0.55})` : 'rgba(200,60,20,0.35)'; // 石地的裂縫
+      for (let i = 0; i < 3; i++) { const a = hash2(tx, ty, 101 + i), b = hash2(tx, ty, 111 + i), L = 3 + (hash2(tx, ty, 121 + i) * 7 | 0), cx = X + 2 + (a * (AT - 6) | 0), cy = Y + 2 + (b * (AT - 6) | 0); // 每格幾道歪歪扭扭的裂縫
+        if (hash2(tx, ty, 131 + i) < 0.5) { ctx.fillRect(cx, cy, Math.min(L, X + AT - cx), 1); ctx.fillRect(cx + (L >> 1), cy + 1, Math.min(3, X + AT - cx), 1); } else { ctx.fillRect(cx, cy, 1, Math.min(L, Y + AT - cy)); ctx.fillRect(cx + 1, cy + (L >> 1), 1, Math.min(3, Y + AT - cy - (L >> 1))); } }
+      if (s === 1) { // 預兆：整格發紅，冒出一顆顆泡泡（最後一下閃）
+        ctx.fillStyle = `rgba(255,110,30,${k * 0.4 * (k > 0.75 && Math.floor(st.t * 14) % 2 ? 0.5 : 1)})`; ctx.fillRect(X, Y, AT, AT);
+        const b = (st.t * 2.4 + r) % 1, bx = X + 4 + (hash2(tx, ty, 92 + Math.floor(st.t * 2.4 + r)) * (AT - 8) | 0), by = Y + 4 + (hash2(tx, ty, 93 + Math.floor(st.t * 2.4 + r)) * (AT - 8) | 0);
+        ctx.fillStyle = `rgba(255,220,120,${(1 - b) * k})`; ctx.fillRect(bx - 1, by - 1, 3 + (b * 3 | 0), 3 + (b * 3 | 0));
+      } else if (s === 2) { const a = Math.min(1, k * 8, (1 - k) * 5); ctx.globalAlpha = Math.max(0.35, a); ctx.drawImage(LAVA[lf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, X, Y, AT, AT); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,140,50,0.12)'; ctx.fillRect(X, Y, AT, AT); }
     }
     // 輸送帶：深色的皮帶、兩邊鐵軌，上面一排黃銅色的箭頭一直往前跑
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
