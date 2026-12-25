@@ -356,8 +356,29 @@
     st.ents = d.ents.filter(e => !(d.dungeon && ENEMY[e.type])).map(spawn).filter(e => !e.dead);
     const bd = d.ents.find(e => e.type === 'boss'); if (bd && name !== 'cloudpalace' && st.flags['boss_' + name] && !st.flags['pk_peach_' + name]) { const at = st.flags['peachAt_' + name] || [bd.x * T + 8, bd.y * T + 14]; st.ents.push(peachPick(at[0], at[1])); }
     const p = st.p; p.x = tx * T + 8; p.y = ty * T + 14; if (dir != null) p.dir = dir; p.atk = 0; p.kt = 0; stopCharge(p); p.whirl = 0; p.pole = null; p.leap = null; p.air = 0; p.ivx = 0; p.ivy = 0; p.cloak = 0; p.safe = [p.x, p.y]; p.blow = 0; p.sinkT = 0; p.dash = null; p.psnT = 0; p.psnTick = 0;
-    if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); }
+    if (d.dungeon) { st.room = roomAt(p.x, p.y); enterRoom(); } else keepAway();
     st.flags['vis_' + name] = true; camTarget(true); st.toast = { s: d.name, t: 2.2 };
+  }
+  // 剛從出入口進來（換地圖、換房間）時，離主角 4 格內的小怪搬到同一種地形、離主角至少 5 格、離原位最近的地方，免得一進來就被打
+  function keepAway() {
+    const p = st.p, dg = dun(), rp = dg && st.room;
+    for (const e of st.ents) {
+      if (!e.enemy || e.boss || e.minion || e.fake || Math.hypot(e.x - p.x, e.y - p.y) >= 4 * T) continue;
+      const tx0 = Math.floor(e.x / T), ty0 = Math.floor(e.y / T), c0 = tileAt(tx0, ty0), chk = !e.ghost && canStand(e, e.x, e.y); // 水裡、土裡的妖怪本來就站在走不上去的格子，只比地形
+      let best = null, bd = 1e9;
+      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+        const tx = tx0 + dx, ty = ty0 + dy, x = tx * T + 8, y = ty * T + 14;
+        if (tileAt(tx, ty) !== c0 || Math.hypot(x - p.x, y - p.y) < 5 * T) continue;
+        if (rp && (Math.floor(tx / RW) !== rp.rx || Math.floor(ty / RH) !== rp.ry)) continue;
+        if (chk && !canStand(e, x, y)) continue;
+        if (e.bounds && !(x > e.bounds[0] && y > e.bounds[1] && x < e.bounds[2] && y < e.bounds[3])) continue;
+        if (st.ents.some(o => o !== e && o.enemy && Math.abs(o.x - x) < 14 && Math.abs(o.y - y) < 14)) continue;
+        const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [x, y]; }
+      }
+      if (!best) continue;
+      const ddx = best[0] - e.x, ddy = best[1] - e.y; e.x = best[0]; e.y = best[1];
+      for (const [kx, ky] of [['hx', 'hy'], ['tx', 'ty']]) if (typeof e[kx] === 'number') { e[kx] += ddx; e[ky] += ddy; } // 巡邏、盤旋的中心點跟著搬
+    }
   }
   // 進入房間：清掉別的房間的妖怪和掉落物，放出這個房間的妖怪；還沒清房的話，柵門關上
   function enterRoom() {
@@ -366,6 +387,7 @@
     for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) { bossIntro(e); bossCheckpoint(); } }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
     for (const b of st.ents) if (b.type === 'block' && !st.flags[b.bid] && rkey(roomAt(b.ox, b.oy)) === k) { b.x = b.ox; b.y = b.oy; b.mv = null; } // 推錯了：走出房間再回來，石墩回到原位
+    keepAway();
   }
   // 房間裡的柵門：close = true 關上（h→q），false 打開（q→h）；回傳有沒有柵門
   function setShutters(r, close) {
@@ -504,7 +526,7 @@
   // 問問題：choices 是選項（直排，上下選）；沒給就是「是／否」，回呼拿到 true／false，有給就拿到選了第幾個
   function ask(pages, cb, choices, o) { say(pages, cb, Object.assign({ choices: choices || ['是', '否'], yesNo: !choices }, o)); }
   function talkTo(id) { st.talker = id; try { TALK[id](); } finally { st.talker = null; } }
-  G.dev = { say, ask, talkTo, pickFish }; // 測試用：直接開對話、抽一條魚
+  G.dev = { say, ask, talkTo, pickFish, loadMap, enterRoom, roomAt }; // 測試用：直接開對話、抽一條魚、換地圖、進房間
   function updateDialog(dt) {
     const d = st.dialog, len = d.pg[d.i].join('').length, before = Math.floor(d.n);
     d.n = Math.min(len, d.n + dt * 32);
@@ -722,7 +744,7 @@
     p.gourds[i] = 'e'; if (c === 'r') p.hp = p.maxHp; else p.mp = 100;
     sfx(c === 'r' ? 660 : 880, 0.25, 'triangle', 0.05, 440); fx_(p.x, p.y - 12, 'spark'); st.quaff = { c, until: st.t + 0.9 }; // 狀態列中間的框閃一下喝下去的葫蘆（照原作）
   }
-  function eatPeach(first) { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', [first || '得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。'].concat(p.maxHp === 10 ? [p.hero === 0 ? '悟空覺得棍子上多了一股力量……體力旁邊亮起了一盞紅燈籠！' : '小龍女覺得劍上多了一股力量……體力旁邊亮起了一盞紅燈籠！', p.hero === 0 ? '紅燈籠亮著的時候（血最多少 1 顆心），揮棍會往前射出一道飛行月牙。' : '紅燈籠亮著的時候（血最多少 1 顆心），揮劍會往前射出一顆光點。'] : [])); }
+  function eatPeach(first) { const p = st.p; p.maxHp += 2; p.hp = p.maxHp; [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.12, 'triangle', 0.045), i * 90)); hold('peach', [first || '得到了「蟠桃」！', '體力上限增加了一顆心，體力也全部回復了。'].concat(p.maxHp === LAMP1_HP ? [p.hero === 0 ? '悟空覺得棍子上多了一股力量……體力旁邊亮起了一盞紅燈籠！' : '小龍女覺得劍上多了一股力量……體力旁邊亮起了一盞紅燈籠！', p.hero === 0 ? '紅燈籠亮著的時候（血最多少 1 顆心），揮棍會往前射出一道飛行月牙。' : '紅燈籠亮著的時候（血最多少 1 顆心），揮劍會往前射出一顆光點。'] : [])); }
   const peachPick = (x, y) => ({ type: 'pick', kind: 'peach', x, y, life: 99999, t: 0, pid: 'pk_peach_' + st.map });
   function openChest(e) {
     const f = st.flags, kk = 'keys_' + st.map;
@@ -1067,16 +1089,17 @@
     hitPots(cx, cy, 13);
     swingPick(cx, cy, 13);
     p.chg = true; p.charge = 0; p.chargeK = 0; // 攻擊鍵按著不放就開始集氣
-    // 飛行月牙（悟空）／光點（小龍女）：狀態列的燈籠一亮著（體力上限 5 顆心以上、血最多少 1 顆心）時，揮擊會往前射出一道，撞牆才消失；畫面上最多同時 2 道
+    // 飛行月牙（悟空）／光點（小龍女）：狀態列的燈籠一亮著（體力上限 7 顆心以上、血最多少 1 顆心）時，揮擊會往前射出一道，撞牆才消失；畫面上最多同時 2 道
     if (lampOn(p, 0) && st.ents.filter(e => e.kind === 'crescent' && !e.dead).length < 2) {
       st.ents.push({ type: 'shot', kind: 'crescent', hero: p.hero, friendly: true, dmg: 1, dir: p.dir, x: p.x + D[0] * 10, y: p.y - 7 + D[1] * 10, vx: D[0] * 230, vy: D[1] * 230, life: 1.6, t: 0 });
       if (p.hero === 0) sfx(1100, 0.12, 'triangle', 0.03, -600); else sfx(1500, 0.1, 'sine', 0.035, 600);
     }
   }
   // 遠距攻擊的兩盞燈籠（照原作：血條旁的燈籠亮著才射得出去，受傷時集氣那盞先熄）。體力以半顆心為單位
-  // 燈籠一：體力上限到 5 顆心後出現，血最多少 1 顆心時亮 → 揮擊射出飛行月牙／光點
+  // 燈籠一：體力上限到 7 顆心後出現（2026-12-25 試玩後從 5 顆心延後，大約打倒 3 隻魔王時），血最多少 1 顆心時亮 → 揮擊射出飛行月牙／光點
   // 燈籠二：打倒 5 隻魔王後出現，血全滿時亮 → 集氣放開往四方射
-  const lampHas = (p, k) => k ? bossesBeaten() >= 5 : p.maxHp >= 10;
+  const LAMP1_HP = 14; // 燈籠一出現的體力上限（半顆心為單位：7 顆心）
+  const lampHas = (p, k) => k ? bossesBeaten() >= 5 : p.maxHp >= LAMP1_HP;
   const lampOn = (p, k) => lampHas(p, k) && p.hp >= p.maxHp - (k ? 0 : 2);
   // ── 集氣旋轉斬：按住攻擊鍵集氣（可以邊走邊轉身），集滿後放開，月牙繞身一圈 ──
   // 悟空：把棍子舉過頭頂集氣，棍尖發金光；集得比較久、轉得比較慢，但範圍比較大。小龍女：手前青光，出招快
@@ -1322,11 +1345,11 @@
   }
   // ── 伸縮棍：往前伸出 80 點再收回來 ──
   // 伸出去的途中：打到機關開關就啟動；碰到牆停下；打到妖怪 2 點傷害；打破罐子；碰到掉在地上的東西就勾回來。可以越過水面
-  const POLE_LEN = 80;
+  const POLE_LEN = 80; // 伸出去 360、收回來 320（每秒幾像素；2026-12-25 試玩後從 480／420 調慢）
   function updatePole(p, dt) {
     const q = p.pole, D = DIRS[q.dir];
-    if (q.out) { q.len = Math.min(POLE_LEN, q.len + 480 * dt); if (q.len >= POLE_LEN) q.out = false; }
-    else { q.len -= 420 * dt; if (q.len <= 0) { if (q.grab) { q.grab.x = p.x; q.grab.y = p.y - 2; } p.pole = null; return; } }
+    if (q.out) { q.len = Math.min(POLE_LEN, q.len + 360 * dt); if (q.len >= POLE_LEN) q.out = false; }
+    else { q.len -= 320 * dt; if (q.len <= 0) { if (q.grab) { q.grab.x = p.x; q.grab.y = p.y - 2; } p.pole = null; return; } }
     const tx = p.x + D[0] * (8 + q.len), ty = p.y - 7 + D[1] * (8 + q.len), gx = Math.floor(tx / T), gy = Math.floor(ty / T);
     if (q.grab) { q.grab.x = tx; q.grab.y = ty + 5; }
     if (!q.out) return;
@@ -2835,6 +2858,7 @@
           for (const o of st.ents) if (o.type === 'puddle' && !o.dead && Math.abs(o.x - e.x) < 16 && Math.abs(o.y - (e.y + 7)) < 10) { o.dead = true; fx_(o.x, o.y - 2, 'purify'); }
         }
         if (e.life <= 0 || shotBlocked(e.x, e.y)) { e.dead = true; if ((e.kind === 'crescent' && e.life > 0) || e.burn) fx_(e.x, e.y, 'spark'); if (e.bub) toadPuddle(e.x - e.vx * 0.05, e.y - e.vy * 0.05 + 7); if (e.pure) fx_(e.x, e.y, 'splash'); continue; } // 蟾蜍王的毒泡泡破掉：留下一灘毒水
+        if (e.kind === 'crescent') { const c = tileAt(Math.floor(e.x / T), Math.floor((e.y + 4) / T)); if (c && tiles[c].cut) { cutAt(e.x, e.y + 4); e.dead = true; continue; } } // 飛行月牙／光點打到野草：割掉野草，月牙也跟著消失
         if (e.friendly) {
           for (const o of st.ents) if (o.pot && !o.dead && Math.abs(o.x - e.x) < 8 && Math.abs(o.y - 7 - e.y) < 9) { breakPot(o); e.dead = true; break; }
           if (e.dead) continue;

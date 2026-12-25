@@ -78,14 +78,16 @@
   }
 
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const VOL = 1; // 音樂整體音量（2026-12-25 試玩後從 0.55 調大）
+  const VOL = 2.5; // 音樂整體音量（2026-12-25 試玩後 0.55→1→2.5；玩家可以在設定裡自己調小）
   let ac = null, master = null, noise = null, cur = null, want = null, jingle = null, step = 0, nextT = 0;
   let vol = 1; // 設定裡的音樂音量（0～1，0 就是關），由 game.js 依設定告訴這裡
 
   function setup() {
     ac = G.audio && G.audio(); if (!ac || ac.state !== 'running') return false;
     if (!master) {
-      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.connect(ac.destination);
+      // 最後接一個壓縮器當限幅：音量調大後，幾個聲部剛好同時很響也不會破音
+      const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2; lim.connect(ac.destination);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.connect(lim);
       master = ac.createGain(); master.gain.value = VOL * vol; master.connect(lp);
       noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
