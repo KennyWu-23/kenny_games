@@ -82,12 +82,12 @@
   // 影格：0 站、1 跨步、2 經過、3 另一腳跨步、4 攻擊（打出去），5 起手、6 收勢
   // 揮棍／揮劍的三格（兩個主角共用；右手從身體內側往外側揮：起手時手在身體另一側，收勢時甩到握棍那一側）：hand 是握棍那隻手的位置（fb 正面、bk 背面、sd 側面，2 倍密度格子座標），tw 是身體跟著扭的方向（fb、bk 畫面左右；sd 頭往前傾）
   const POSE = [
-    // 走路（影格 1～3）：跨步時身體往下沉、重心移到踩地那隻腳（上半身往那邊偏 tw，頭偏得少一點 hw），兩手大幅前後擺（正面看一手抬到肩膀、一手垂下）；
-    // 側面：上半身往前傾（bx 身體、tw.sd 頭），手臂從肩膀往前／往後甩 swing（另一隻手在身體後面反方向甩）；兩腳交錯時身體抬高
+    // 走路（影格 1～3）：頭和上半身完全不動（不下沉、不左右偏、側面不前傾），只有兩腳交錯、手小小地前後擺
+    //   （2026-12-26 參考《逸劍風雲訣》：全身跟著步伐晃，角色又在畫面正中間，看起來像整個畫面在震）
     { bob: 0, leg: [0, 0], arm: [0, 0], near: 0, far: 0, nearY: 0, farY: 0, armX: 0, swing: 0 },
-    { bob: 1, leg: [-3, 0], arm: [3, -4], near: -3, far: 3, nearY: 0, farY: 0, armX: 2, tw: { fb: 2, bk: 2, sd: -2 }, hw: { fb: 1, bk: 1 }, bx: -1, swing: 5 },
-    { bob: -1, leg: [0, 0], arm: [0, 0], near: 0, far: 0, nearY: -2, farY: 0, armX: 0, swing: 0 },
-    { bob: 1, leg: [0, -3], arm: [-4, 3], near: 3, far: -3, nearY: 0, farY: 0, armX: -2, tw: { fb: -2, bk: -2, sd: -2 }, hw: { fb: -1, bk: -1 }, bx: -1, swing: -5 },
+    { bob: 0, leg: [-3, 0], arm: [1, -2], near: -3, far: 3, nearY: 0, farY: 0, armX: 1, swing: 2 },
+    { bob: 0, leg: [0, 0], arm: [0, 0], near: 0, far: 0, nearY: -2, farY: 0, armX: 0, swing: 0 },
+    { bob: 0, leg: [0, -3], arm: [-2, 1], near: 3, far: -3, nearY: 0, farY: 0, armX: -1, swing: -2 },
     { bob: 1, leg: [0, 0], arm: [0, 1], near: -3, far: 2, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: 0, bk: 0, sd: -1 }, hand: { fb: [19, 54], bk: [41, 40], sd: [17, 47] } },
     { bob: 0, leg: [0, 0], arm: [0, -1], near: -1, far: 1, nearY: 0, farY: 0, armX: 1, atk: true, legX: [-1, 1], tw: { fb: 1, bk: -1, sd: 1 }, hand: { fb: [37, 51], bk: [13, 42], sd: [19, 39] }, under: true },
     { bob: 1, leg: [0, 0], arm: [0, 1], near: -4, far: 3, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: -1, bk: 1, sd: -1 }, hand: { fb: [9, 50], bk: [47, 45], sd: [19, 52] } },
