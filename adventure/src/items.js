@@ -34,23 +34,39 @@
     for (let y = 2; y <= 4; y++) for (let x = 10; x <= 13; x++) set(g, x, y, M.wood[x < 12 ? 2 : 1]); set(g, 14, 2, M.wood[0]); set(g, 15, 1, M.wood[1]);
     set(g, 7, 16, M.pink[0]); set(g, 8, 7, M.pink[0]); glint(g, 7, 17, M, M.pink[0]);
   });
-  // 葫蘆瓶（照原作）：紅色泉水補滿體力、綠色泉水補滿法力、喝完變空瓶（淡灰、半透明的瓶身）
-  // gourdR／gourdG／gourdE：拿到時舉過頭頂的大圖（24x30）；gourdS[0 空,1 紅,2 綠]：狀態列上的小圖（14x18）
-  const GOURD = { r: ['#d8382c', 5, 0.44], g: ['#3aa84a', 5, 0.44], e: ['#8a92a6', 4, 0.3] };
-  const gourdBig = c => sprite(24, 30, { body: GOURD[c], gold: ['#e8b028', 4, 0.4], wood: ['#9a5a26', 3, 0.3], pink: [c === 'g' ? '#c8f0b0' : c === 'r' ? '#ffb8a8' : '#e8ecf4', 1] }, (g, M) => {
-    ell(g, 12, 20.5, 9.2, 8.6, '@'); ell(g, 12, 10, 6.2, 5.8, '@'); tone(g, '@', M.body, c === 'e' ? 2 : 3, { shine: (x, y) => Math.hypot(x - 8, y - 17) < 2.2 || Math.hypot(x - 9.5, y - 8) < 1.5 });
-    if (c === 'e') for (let y = 13; y < 30; y++) for (let x = 0; x < 24; x++) if (get(g, x, y) !== '.' && (x + y) % 2 === 0 && y > 22) set(g, x, y, M.body[0]); // 空瓶：底部只剩一點點陰影
+  // 葫蘆瓶（照原作）：紅色泉水補滿體力、藍色泉水補滿法力、喝完變空瓶（透明的玻璃瓶身：看得到後面，只留輪廓和亮光）
+  // gourdR／gourdG（藍色泉水，名字沿用 G）／gourdE：拿到時舉過頭頂的大圖（24x30）；gourdS[0 空,1 紅,2 藍]：狀態列上的小圖（14x18）
+  const GOURD = { r: ['#d8382c', 5, 0.44], g: ['#3a7ae0', 5, 0.44], e: ['#b4d0e4', 4, 0.32] };
+  // 空瓶：照一般的畫法畫完，再把瓶身（body 色階）的像素改成半透明：邊緣（暗的那幾階）比較不透明，看得出圓鼓鼓的玻璃，中間幾乎全透
+  function gourdSprite(c, w, h, pal, draw) {
+    if (c !== 'e') return sprite(w, h, pal, draw);
+    const { pal: P, M } = mats(Object.assign({}, BASE, pal)), g = blank(w, h); draw(g, M); const cv = render(g, P);
+    // 玻璃：貼著瓶子外輪廓的一圈是淡淡的玻璃邊、再往內一圈更淡、中間幾乎全透（深色背景上也看得出是透明的瓶子）
+    const W = cv.width, H = cv.height, x2 = cv.getContext('2d'), im = x2.getImageData(0, 0, W, H), d = im.data, gl = M.body.split('').map(ch => P[ch]);
+    const glass = new Uint8Array(W * H); for (let q = 0; q < W * H; q++) { const i = q * 4; if (d[i] + d[i + 1] + d[i + 2] !== 765 && gl.some(v => v[0] === d[i] && v[1] === d[i + 1] && v[2] === d[i + 2])) glass[q] = 1; }
+    const out = (X, Y) => { if (X < 0 || Y < 0 || X >= W || Y >= H) return true; const i = (Y * W + X) * 4; return !d[i + 3] || !glass[Y * W + X] && d[i] + d[i + 1] + d[i + 2] < 240; }; // 瓶外：透明的地方或深色的輪廓線（束帶、木塞不算）
+    const edge = (q, r) => { const x = q % W, y = q / W | 0; for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) if (Math.abs(j) + Math.abs(k) <= r && out(x + k, y + j)) return true; return false; };
+    const A = new Uint8Array(W * H); for (let q = 0; q < W * H; q++) if (glass[q]) A[q] = edge(q, 1) ? 1 : edge(q, 2) ? 2 : 3;
+    for (let q = 0; q < W * H; q++) { if (!A[q]) continue; const i = q * 4, [r, g, b, a] = [[0], [214, 232, 248, 180], [200, 224, 242, 64], [200, 226, 244, 22]][A[q]]; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a; }
+    x2.putImageData(im, 0, 0); return cv;
+  }
+  const gourdBig = c => gourdSprite(c, 24, 30, { body: GOURD[c], gold: ['#e8b028', 4, 0.4], wood: ['#9a5a26', 3, 0.3], pink: [c === 'g' ? '#c4dcff' : c === 'r' ? '#ffb8a8' : '#e8ecf4', 1] }, (g, M) => {
+    ell(g, 12, 20.5, 9.2, 8.6, '@'); ell(g, 12, 10, 6.2, 5.8, '@'); tone(g, '@', M.body, 3, { shine: (x, y) => Math.hypot(x - 8, y - 17) < 2.2 || Math.hypot(x - 9.5, y - 8) < 1.5 });
+    if (c === 'e') { // 空瓶：玻璃的反光，左邊一道彎彎的亮線、右邊一小道
+      for (let y = 15; y <= 25; y++) set(g, Math.round(5 + ((y - 20.5) / 6) ** 2 * 2), y, M.wht[0]); for (let y = 7; y <= 11; y++) set(g, Math.round(8 + ((y - 9) / 3) ** 2), y, M.wht[0]);
+      for (let y = 21; y <= 25; y++) set(g, Math.round(18 - ((y - 23) / 3) ** 2), y, M.body[3]);
+    }
     for (let x = 5; x <= 18; x++) { onto(g, x, 14, M.gold[x < 11 ? 3 : 2]); onto(g, x, 15, M.gold[x < 11 ? 2 : 1]); }
     set(g, 11, 16, M.gold[2]); set(g, 12, 16, M.gold[2]); set(g, 11, 17, M.gold[1]); set(g, 12, 18, M.gold[1]);
     for (let y = 2; y <= 4; y++) for (let x = 10; x <= 13; x++) set(g, x, y, M.wood[x < 12 ? 2 : 1]); set(g, 14, 2, M.wood[0]); set(g, 15, 1, M.wood[1]);
     set(g, 7, 16, M.pink[0]); set(g, 8, 7, M.pink[0]); glint(g, 7, 17, M, M.pink[0]);
   });
   S.gourdR = gourdBig('r'); S.gourdG = gourdBig('g'); S.gourdE = gourdBig('e');
-  S.gourdS = ['e', 'r', 'g'].map(c => sprite(14, 18, { body: GOURD[c], gold: ['#e8b028', 3, 0.4], wood: ['#9a5a26', 2, 0.3] }, (g, M) => {
+  S.gourdS = ['e', 'r', 'g'].map(c => gourdSprite(c, 14, 18, { body: GOURD[c], gold: ['#e8b028', 3, 0.4], wood: ['#9a5a26', 2, 0.3] }, (g, M) => {
     ell(g, 7, 12.3, 5.4, 5.1, '@'); ell(g, 7, 6, 3.6, 3.4, '@'); tone(g, '@', M.body, 2, { shine: (x, y) => Math.hypot(x - 4.5, y - 10) < 1.4 });
     for (let x = 2; x <= 11; x++) onto(g, x, 8, M.gold[1]);
     set(g, 6, 1, M.wood[1]); set(g, 7, 1, M.wood[0]); set(g, 6, 2, M.wood[1]); set(g, 7, 2, M.wood[0]);
-    if (c !== 'e') set(g, 4, 10, M.wht[0]);
+    if (c !== 'e') set(g, 4, 10, M.wht[0]); else { for (let y = 10; y <= 14; y++) set(g, 3, y, M.wht[0]); set(g, 5, 5, M.wht[0]); set(g, 5, 6, M.wht[0]); } // 空瓶：玻璃的亮線
   }));
   // 愛心 [0] 空、[1] 半顆（左半邊滿）、[2] 滿
   const heartShape = (g, c) => { ell(g, 8, 8.5, 6.5, 6.2, c); ell(g, 18, 8.5, 6.5, 6.2, c); tri(g, [2.2, 10.5], [23.8, 10.5], [13, 22.8], c); };

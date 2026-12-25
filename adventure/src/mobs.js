@@ -143,7 +143,7 @@
   });
   S.arrow = [arrowL, G.flip(arrowL)];
   S.seed = sprite(16, 16, { seed: ['#7ac048', 4, 0.4] }, (g, M) => { ell(g, 8, 8, 5.5, 6, 's'); tone(g, 's', M.seed, 2, { shine: (x, y) => Math.hypot(x - 6, y - 5) < 1.6 }); line(g, 8, 4, 8, 12, M.seed[0]); });
-  S.orb = sprite(28, 28, { orb: ['#9a5ae8', 5, 0.48], glow: ['#e0c8ff', 2, 0.2] }, (g, M) => {
+  S.orb = sprite(28, 28, { orb: ['#3a7ae8', 5, 0.48], glow: ['#c8e4ff', 2, 0.2] }, (g, M) => {
     ell(g, 14, 14, 12.5, 12.5, M.orb[0]); ell(g, 14, 14, 10, 10, 'o'); tone(g, 'o', M.orb, 3, { shine: (x, y) => Math.hypot(x - 10, y - 9) < 4 }); ell(g, 10, 9, 2.4, 2, M.glow[1]); set(g, 9, 8, M.wht[0]);
   });
   S.leafdart = sprite(24, 16, { leaf: ['#6ac048', 4, 0.42] }, (g, M) => {

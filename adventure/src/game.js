@@ -83,7 +83,7 @@
   const down = {}, pressed = {};
   // ── 設定（音樂、音效音量、畫面震動、按鍵）：存在瀏覽器裡，所有存檔共用 ──
   const ACTS = [['up', '上'], ['down', '下'], ['left', '左'], ['right', '右'], ['act', '攻擊／確定'], ['magic', '使用道具'], ['dash', '風火輪衝刺'],
-    ['red', '喝紅葫蘆'], ['green', '喝綠葫蘆'], ['fish', '釣魚'], ['esc', '暫停選單'], ['bgm', '音樂開關']];
+    ['red', '喝紅葫蘆'], ['green', '喝藍葫蘆'], ['fish', '釣魚'], ['esc', '暫停選單'], ['bgm', '音樂開關']];
   const DEF_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', act: 'KeyZ', magic: 'KeyX', dash: 'KeyC', red: 'KeyV', green: 'KeyB', fish: 'KeyF', esc: 'Escape', bgm: 'KeyM' };
   const FIXED = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'act', Escape: 'esc' }; // 固定不能改的鍵（改壞了也還有方向鍵、Enter、Esc 可以用）
   const EXTRA = { Space: 'act', KeyJ: 'act', KeyK: 'magic', KeyL: 'fish' }; // 預設的備用鍵；被指定給別的動作就讓出來
@@ -114,7 +114,7 @@
 
   // ───────────── 手機觸控 ─────────────
   // 觸控裝置（或網址加 ?touch=1）會出現虛擬搖桿和按鈕：左下搖桿移動（8 方向），右下 Z（攻擊／確定，按住集氣）、X（道具）、C（風火輪衝刺），
-  // 上面一排小按鈕是紅葫蘆、綠葫蘆、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
+  // 上面一排小按鈕是紅葫蘆、藍葫蘆、釣魚，右上角是選單（Esc）。直立拿手機時，遊戲畫面在上、按鈕在下
   function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* 沒有音效也能玩 */ } }
   function setKey(k, on) { if (on && !down[k]) pressed[k] = true; down[k] = on; }
   if (TOUCH) {
@@ -135,7 +135,7 @@
       '<div class="b" data-k="magic" style="width:62px;height:62px;right:110px;bottom:22px;font-size:18px">X<small>道具</small></div>' +
       '<div class="b" data-k="dash" style="width:50px;height:50px;right:182px;bottom:92px;font-size:15px">C<small>衝刺</small></div>' +
       '<div class="b" data-k="red" style="width:44px;height:44px;right:78px;bottom:136px;font-size:15px;color:#ff9a8a">紅</div>' +
-      '<div class="b" data-k="green" style="width:44px;height:44px;right:134px;bottom:150px;font-size:15px;color:#9ae89a">綠</div>' +
+      '<div class="b" data-k="green" style="width:44px;height:44px;right:134px;bottom:150px;font-size:15px;color:#8ac8ff">藍</div>' +
       '<div class="b" data-k="fish" style="width:44px;height:44px;right:22px;bottom:140px;font-size:15px">釣</div>' +
       '<div class="b" data-k="esc" style="width:46px;height:46px;right:12px;top:12px;font-size:18px;border-radius:12px">☰</div>';
     document.body.appendChild(pad);
@@ -164,7 +164,7 @@
   }
 
   // ───────────── 手把 ─────────────
-  // 一般的手把（標準配置）：左類比或十字鍵移動，A 攻擊／確定、B 道具（在選單裡是返回）、X 衝刺、Y 釣魚、LB 紅葫蘆、RB 綠葫蘆、Start 暫停
+  // 一般的手把（標準配置）：左類比或十字鍵移動，A 攻擊／確定、B 道具（在選單裡是返回）、X 衝刺、Y 釣魚、LB 紅葫蘆、RB 藍葫蘆、Start 暫停
   const PADMAP = [[0, 'act'], [1, 'magic'], [2, 'dash'], [3, 'fish'], [4, 'red'], [5, 'green'], [9, 'esc'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']];
   const padOn = {};
   function pollPad() {
@@ -554,10 +554,10 @@
     if (st.toast) text(st.toast.s, 160, 18 + h - 14, { size: 9.5, align: 'center', color: '#ffe066' });
     else text('↑↓ 選擇　{act} 確定　{esc} 離開', 160, 18 + h - 13, { size: 8, align: 'center', color: '#a8a8c0' });
   }
-  // 雜貨鋪：賣紅色、綠色泉水，裝進空的葫蘆瓶（照原作；瓶子本身要在冒險中拿到，最多 4 個）；蟠桃碎片只賣一片
+  // 雜貨鋪：賣紅色、藍色泉水，裝進空的葫蘆瓶（照原作；瓶子本身要在冒險中拿到，最多 4 個）；蟠桃碎片只賣一片
   const SHOP = [
     { id: 'red', name: '紅色泉水', price: 80, desc: '裝進一個空的葫蘆瓶。按 {red} 喝下去，體力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'r'; } },
-    { id: 'green', name: '綠色泉水', price: 50, desc: '裝進一個空的葫蘆瓶。按 {green} 喝下去，法力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'g'; } },
+    { id: 'green', name: '藍色泉水', price: 50, desc: '裝進一個空的葫蘆瓶。按 {green} 喝下去，法力一口氣全部補滿。', ok: p => p.gourds.includes('e'), buy: p => { p.gourds[p.gourds.indexOf('e')] = 'g'; } },
     { id: 'peach', name: '蟠桃碎片（限購一片）', price: 200, desc: '從天上流落人間的一小塊仙桃。集滿 4 片蟠桃碎片，體力上限加一顆心。', ok: () => !st.flags.boughtPeach, buy: () => { st.flags.boughtPeach = true; st.list = null; getPeachBit(); } }
   ];
   function openShop() {
@@ -605,14 +605,14 @@
     say(['喝了一口靈泉的水……', '體力和法力全部回復了！']);
   }
   function healAll() { const p = st.p; p.hp = p.maxHp; p.mp = 100; sfx(660, 0.25, 'triangle', 0.05, 440); }
-  // 土地公的仙泉：選紅色（體力）或綠色（法力），裝進一個空的葫蘆瓶
+  // 土地公的仙泉：選紅色（體力）或藍色（法力），裝進一個空的葫蘆瓶
   function tudiGift(stage) {
     ask(['對了，鎮雲珠的光一照，廟後的仙泉又湧出來了。你的葫蘆瓶有空的，老夫替你裝一瓶吧。要哪一種？'], c => {
       const p = st.p, i = p.gourds.indexOf('e'); if (i < 0) return;
       const g = c ? 'g' : 'r'; p.gourds[i] = g; st.flags.tudiGift = stage;
       [523, 784, 1047].forEach((n, k) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), k * 80));
-      hold(c ? 'gourdG' : 'gourdR', [`得到了一瓶「${c ? '綠色' : '紅色'}泉水」！`, `按 {${c ? 'green' : 'red'}} 喝下去，${c ? '法力' : '體力'}一口氣全部補滿。`]);
-    }, ['紅色泉水（補體力）', '綠色泉水（補法力）'], { who: 'tudi' });
+      hold(c ? 'gourdG' : 'gourdR', [`得到了一瓶「${c ? '藍色' : '紅色'}泉水」！`, `按 {${c ? 'green' : 'red'}} 喝下去，${c ? '法力' : '體力'}一口氣全部補滿。`]);
+    }, ['紅色泉水（補體力）', '藍色泉水（補法力）'], { who: 'tudi' });
   }
   const TALK = {
     tudi() {
@@ -680,11 +680,13 @@
       }, [`賣掉（${val} 兩）`, '先不賣']);
     },
     owner() {
-      ask(['歡迎光臨彈弓屋！彈丸三顆，每打中一盞燈籠賞銀 10 兩，三盞全中再加賞 10 兩。' + (st.flags.slingBit ? '' : '頭一回三盞全中的客倌，小店還送一片蟠桃碎片！'), '玩一次 30 兩，客倌要不要試試？'], c => {
-        if (c) return say(['歡迎下次再來。']);
-        if (st.p.money < 30) return say(['客倌的銀兩不夠喔。']);
-        st.p.money -= 30; startMini();
-      }, ['玩一次（30 兩）', '不玩']);
+      const best = st.flags.slingBest || {}, done = SLING.filter(L => best[L.name]).map(L => L.name);
+      ask(['歡迎光臨彈弓屋！打燈籠分三種難度：初級燈籠慢、彈丸四顆；中級是老規矩；高級燈籠又快又忽快忽慢，賞銀也最多。' + (st.flags.slingBit ? '' : '中級以上頭一回三盞全中的客倌，小店還送一片蟠桃碎片！'),
+        (done.length === 3 ? '三種難度客倌都全中過了，真是神射手！' : done.length ? `客倌${done.join('、')}全中過了。` : '') + '客倌要玩哪一種？'], c => {
+        if (c === 3) return say(['歡迎下次再來。']);
+        const L = SLING[c]; if (st.p.money < L.cost) return say(['客倌的銀兩不夠喔。']);
+        st.p.money -= L.cost; startMini(c);
+      }, SLING.map(L => `${L.name}（${L.cost} 兩，每盞 ${L.pay} 兩）`).concat('不玩'));
     }
   };
   // 拿到東西：主角把它舉過頭頂（圖是 spr[name]），對話結束後放下
@@ -702,14 +704,14 @@
     hold('peachBit', ['得到了一片「蟠桃碎片」！', `再找到 ${4 - n} 片，就能合成一顆蟠桃（體力上限加一顆心）。`]);
   }
   // 葫蘆瓶（照原作）：最多 4 個，全部要在冒險中拿到（赤沙河西邊小島的寶箱、寒霜嶺／蜃氣沙漠／幽影沼澤的懸賞）
-  // 拿到時裝滿紅色泉水；喝完變空瓶，到雜貨鋪買紅色（體力全滿）或綠色（法力全滿）泉水裝回去
+  // 拿到時裝滿紅色泉水；喝完變空瓶，到雜貨鋪買紅色（體力全滿）或藍色（法力全滿）泉水裝回去
   function getGourd(first) {
     const p = st.p; p.gourds.push('r'); [523, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, 0.1, 'triangle', 0.045), i * 80));
-    hold('gourdR', [first, '裡面已經裝滿了紅色泉水。按 {red} 喝下去，體力一口氣全部補滿；按 {green} 喝綠色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。' + (p.gourds.length > 1 ? `（現在有 ${p.gourds.length} 個葫蘆瓶）` : '')]);
+    hold('gourdR', [first, '裡面已經裝滿了紅色泉水。按 {red} 喝下去，體力一口氣全部補滿；按 {green} 喝藍色泉水，法力全部補滿。', '喝完變成空瓶，到雲來鎮的雜貨鋪買泉水裝回去。' + (p.gourds.length > 1 ? `（現在有 ${p.gourds.length} 個葫蘆瓶）` : '')]);
   }
   function drinkGourd(p, c) {
     const i = p.gourds.indexOf(c), full = c === 'r' ? p.hp >= p.maxHp : p.mp >= 100;
-    if (i < 0 || full) { sfx(120, 0.08); toast(i < 0 ? (c === 'r' ? '沒有裝著紅色泉水的葫蘆瓶。' : '沒有裝著綠色泉水的葫蘆瓶。') : c === 'r' ? '體力已經是滿的。' : '法力已經是滿的。', 1.2); return; }
+    if (i < 0 || full) { sfx(120, 0.08); toast(i < 0 ? (c === 'r' ? '沒有裝著紅色泉水的葫蘆瓶。' : '沒有裝著藍色泉水的葫蘆瓶。') : c === 'r' ? '體力已經是滿的。' : '法力已經是滿的。', 1.2); return; }
     p.gourds[i] = 'e'; if (c === 'r') p.hp = p.maxHp; else p.mp = 100;
     sfx(c === 'r' ? 660 : 880, 0.25, 'triangle', 0.05, 440); fx_(p.x, p.y - 12, 'spark'); st.quaff = { c, until: st.t + 0.9 }; // 狀態列中間的框閃一下喝下去的葫蘆（照原作）
   }
@@ -3202,21 +3204,31 @@
   }
 
   // ───────────── 小遊戲：彈弓打燈籠 ─────────────
-  function startMini() {
-    const p = st.p; p.x = 10 * T + 8; p.y = 8 * T + 14; p.dir = 1; p.atk = 0;
-    st.mini = { shots: 3, hits: 0, stones: [], end: 0, targets: [{ x: 60, v: 70, hit: 0 }, { x: 160, v: -95, hit: 0 }, { x: 250, v: 120, hit: 0 }] };
+  // 三個難度：初級（燈籠慢、判定寬、4 顆彈丸）、中級（原本的玩法）、高級（燈籠快、忽快忽慢、判定窄）
+  // 每盞燈籠只算一次（打中就亮著，彈丸會穿過去）；中級以上頭一回三盞全中送一片蟠桃碎片
+  const SLING = [
+    { name: '初級', cost: 10, shots: 4, spd: 0.6, win: 9, pay: 5, bonus: 5 },
+    { name: '中級', cost: 30, shots: 3, spd: 1, win: 7, pay: 10, bonus: 10 },
+    { name: '高級', cost: 50, shots: 3, spd: 1.5, win: 5, pay: 20, bonus: 20, wobble: true }
+  ];
+  function startMini(lv) {
+    const p = st.p, L = SLING[lv === undefined ? 1 : lv]; p.x = 10 * T + 8; p.y = 8 * T + 14; p.dir = 1; p.atk = 0;
+    st.mini = { L, shots: L.shots, hits: 0, stones: [], end: 0, t: 0, targets: [{ x: 60, v: 70, hit: 0 }, { x: 160, v: -95, hit: 0 }, { x: 250, v: 120, hit: 0 }].map((t, i) => Object.assign(t, { v: t.v * L.spd, ph: i * 2.1 })) };
   }
   function updateMini(dt) {
-    const m = st.mini, p = st.p;
-    for (const t of m.targets) { t.x += t.v * dt; if (t.x < 40) { t.x = 40; t.v = Math.abs(t.v); } if (t.x > 280) { t.x = 280; t.v = -Math.abs(t.v); } if (t.hit > 0) t.hit -= dt; }
+    const m = st.mini, p = st.p, L = m.L; m.t += dt;
+    // 高級：燈籠忽快忽慢
+    for (const t of m.targets) { t.x += t.v * dt * (L.wobble ? 1 + 0.6 * Math.sin(m.t * 2.3 + t.ph) : 1); if (t.x < 40) { t.x = 40; t.v = Math.abs(t.v); } if (t.x > 280) { t.x = 280; t.v = -Math.abs(t.v); } if (t.hit > 0) t.hit -= dt; }
     if (pressed.act && m.shots > 0 && !m.stones.length) { m.shots--; m.stones.push({ x: p.x, y: p.y - 14 }); sfx(800, 0.08, 'triangle', 0.04, -300); }
     for (const s of m.stones) {
       s.y -= 190 * dt;
-      for (const t of m.targets) if (Math.abs(t.x - s.x) < 7 && Math.abs(s.y - 40) < 7) { s.dead = true; t.hit = 0.5; m.hits++; p.money += 10; sfx(988, 0.08); setTimeout(() => sfx(1319, 0.15), 80); }
+      for (const t of m.targets) if (!t.lit && Math.abs(t.x - s.x) < L.win && Math.abs(s.y - 40) < 7) { s.dead = true; t.hit = 0.5; t.lit = true; m.hits++; p.money += L.pay; sfx(988, 0.08); setTimeout(() => sfx(1319, 0.15), 80); }
       if (s.y < 30) s.dead = true;
     }
     m.stones = m.stones.filter(s => !s.dead);
-    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits, bit = h === 3 && !st.flags.slingBit; st.mini = null; if (h === 3) p.money += 10; if (bit) st.flags.slingBit = true; say([h ? (h === 3 ? '三盞全中！賞銀 30 兩，再加賞 10 兩！客倌好身手。' + (bit ? '頭一回全中，這片蟠桃碎片也送給客倌！' : '') : `打中 ${h} 盞，賞銀 ${h * 10} 兩！`) : '可惜一盞都沒中，下次再來試試手氣。'], bit ? getPeachBit : undefined); } }
+    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits, bit = h === 3 && L.cost >= 30 && !st.flags.slingBit; st.mini = null; if (h === 3) p.money += L.bonus; if (bit) st.flags.slingBit = true;
+      const best = st.flags.slingBest || (st.flags.slingBest = {}); if (h === 3) best[L.name] = true; // 每個難度有沒有全中過（彈弓屋老闆會提）
+      say([h ? (h === 3 ? `${L.name}三盞全中！賞銀 ${h * L.pay} 兩，再加賞 ${L.bonus} 兩！客倌好身手。` + (bit ? '頭一回全中，這片蟠桃碎片也送給客倌！' : '') : `打中 ${h} 盞，賞銀 ${h * L.pay} 兩！`) : '可惜一盞都沒中，下次再來試試手氣。'], bit ? getPeachBit : undefined, { who: 'owner' }); } }
   }
 
   // ───────────── 存檔 ─────────────
@@ -3579,7 +3591,7 @@
       const v = on && k.wait ? (Math.floor(st.t * 3) % 2 ? '請按新的鍵…' : '') : keyName(cur) + (fx && fx !== cur ? '／' + keyName(fx) : '');
       text(v, x0 + 128, y, { size: 9, align: 'right', color: on && k.wait ? '#8dff9a' : cur ? '#c9e8ff' : '#ff9a8a' });
     });
-    text('手把：A 攻擊　B 道具（選單裡是返回）　X 衝刺　Y 釣魚　LB／RB 紅／綠葫蘆　Start 暫停', 160, 152, { size: 7, align: 'center', color: '#a8a8c0' });
+    text('手把：A 攻擊　B 道具（選單裡是返回）　X 衝刺　Y 釣魚　LB／RB 紅／藍葫蘆　Start 暫停', 160, 152, { size: 7, align: 'center', color: '#a8a8c0' });
     text(k.wait ? '按下要用的鍵（Esc 取消）' : k.msg || '方向鍵選擇　{act} 修改　{esc} 返回', 160, 166, { size: 8, align: 'center', color: k.wait ? '#8dff9a' : k.msg ? '#ffe066' : '#c9c9d8' });
     text('方向鍵、Enter、Esc 是固定的，改了別的鍵也一直能用', 160, 178, { size: 7, align: 'center', color: '#8f8fa8' });
   }
@@ -3608,7 +3620,7 @@
     text('悟空與龍女的小冒險', 160, 60, { size: 10, align: 'center', color: '#ffd0dc' });
     if (st.help) {
       box(40, 68, 240, 118);
-      [`方向鍵／${['up', 'left', 'down', 'right'].map(kn).join('')}：移動（可斜走）`, '{act}：攻擊、對話（按住集氣、放開旋轉斬）', '{magic}：使用上方中間框裡的道具（有的會耗法力）', '{dash}：風火輪衝刺（拿到風火輪之後）', '{red}／{green}：喝紅／綠葫蘆（體力／法力補滿）', '{bgm}：音樂開關　{fish}：釣魚（面向水邊）', '{esc}：暫停選單（道具、地圖、圖鑑、設定、儲存）', '手把：A 攻擊　B 道具　X 衝刺　Y 釣魚　LB／RB 紅／綠葫蘆'].forEach((s, i) => text(s, 50, 72 + i * 12, { size: i === 7 ? 8 : 10 }));
+      [`方向鍵／${['up', 'left', 'down', 'right'].map(kn).join('')}：移動（可斜走）`, '{act}：攻擊、對話（按住集氣、放開旋轉斬）', '{magic}：使用上方中間框裡的道具（有的會耗法力）', '{dash}：風火輪衝刺（拿到風火輪之後）', '{red}／{green}：喝紅／藍葫蘆（體力／法力補滿）', '{bgm}：音樂開關　{fish}：釣魚（面向水邊）', '{esc}：暫停選單（道具、地圖、圖鑑、設定、儲存）', '手把：A 攻擊　B 道具　X 衝刺　Y 釣魚　LB／RB 紅／藍葫蘆'].forEach((s, i) => text(s, 50, 72 + i * 12, { size: i === 7 ? 8 : 10 }));
       text('按 {act} 返回　按鍵可以在「設定」裡改', 160, 172, { size: 9, align: 'center', color: '#c9c9d8' });
     } else {
       box(104, 90, 112, 84);
@@ -3640,8 +3652,8 @@
     { const g = bx.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, 'rgba(10,8,30,0.55)'); g.addColorStop(1, 'rgba(10,8,30,0)'); bx.fillStyle = g; bx.fillRect(0, 0, W, 30); }
     const hn = p.maxHp / 2, rowsH = Math.ceil(hn / 8), dy = (rowsH - 1) * 9; // 心超過 8 顆就排成兩排（照原作 LIFE 兩排），法力條跟著往下移
     for (let h = 0; h < hn; h++) heart(p.hp >= (h + 1) * 2 ? 2 : p.hp === h * 2 + 1 ? 1 : 0, 6 + (h % 8) * 10, 4 + Math.floor(h / 8) * 9);
-    text('法力', 6, 14 + dy, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16 + dy, 62, 7); bx.fillStyle = '#3a2a5a'; bx.fillRect(28, 17 + dy, 60, 5);
-    bx.fillStyle = '#b06cf0'; bx.fillRect(28, 17 + dy, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#dcb4ff'; bx.fillRect(28, 17 + dy, Math.round(p.mp * 0.6), 1);
+    text('法力', 6, 14 + dy, { size: 8 }); bx.fillStyle = '#1a1020'; bx.fillRect(27, 16 + dy, 62, 7); bx.fillStyle = '#1c2a5a'; bx.fillRect(28, 17 + dy, 60, 5);
+    bx.fillStyle = '#3a8af0'; bx.fillRect(28, 17 + dy, Math.round(p.mp * 0.6), 5); bx.fillStyle = '#b4dcff'; bx.fillRect(28, 17 + dy, Math.round(p.mp * 0.6), 1);
     for (let k = 0; k < 2; k++) if (lampHas(p, k)) icon(k ? 'lampB' : 'lampA', 93 + k * 12, 12 + dy, lampOn(p, k) ? 1 : 0); // 遠距攻擊的兩盞燈籠
     box(134, 3, 20, 20);
     if (st.quaff && st.t < st.quaff.until) { const im = spr[st.quaff.c === 'r' ? 'gourdR' : 'gourdG']; pxImg(im, 144 - G.iw(im) / G.K / 2, 13 - G.ih(im) / G.K / 2); } // 剛喝下的葫蘆
@@ -3653,7 +3665,7 @@
       if (st.flags['dmap_' + st.map]) icon('dmap', 205, 16);
       if (st.flags['cmp_' + st.map]) icon('compass', 219, 16);
     }
-    p.gourds.forEach((c, i) => icon('gourdS', 162 + i * 9, 3, c === 'r' ? 1 : c === 'g' ? 2 : 0)); // 葫蘆瓶：紅、綠、空
+    p.gourds.forEach((c, i) => icon('gourdS', 162 + i * 9, 3, c === 'r' ? 1 : c === 'g' ? 2 : 0)); // 葫蘆瓶：紅、藍、空
     icon('coin', 206, 6); text('×' + p.money, 216, 5, { size: 9 });
     let fishN = 0; for (const k in p.basket) fishN += p.basket[k];
     if (fishN) { fishIcon('crucian', 254, 3, 13); text('×' + fishN, 268, 5, { size: 9 }); }
@@ -3709,9 +3721,9 @@
   }
   function drawMini() {
     const m = st.mini, cy = Math.round(st.cam.y);
-    for (const t of m.targets) pxImg(t.hit > 0 ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
+    for (const t of m.targets) pxImg(t.hit > 0 || t.lit ? spr.lanternHit : spr.lantern, Math.round(t.x) - 6, 32 - cy);
     bx.fillStyle = '#d0d4dc'; for (const s of m.stones) bx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - cy, 3, 3);
-    text('彈丸 ×' + m.shots + '　看準時機按 {act} 發射', 160, 122, { size: 10, align: 'center', color: '#ffe066' });
+    text(`【${m.L.name}】彈丸 ×` + m.shots + '　看準時機按 {act} 發射', 160, 122, { size: 10, align: 'center', color: '#ffe066' });
   }
 
   // ───────────── 主迴圈 ─────────────
@@ -3784,7 +3796,7 @@
     if (q.get('item')) q.get('item').split(',').forEach(giveItem);
     if (q.get('skey')) st.flags['keys_' + st.map] = +q.get('skey');
     if (q.get('bk')) st.flags['bk_' + st.map] = true;
-    if (q.get('mini')) startMini();
+    if (q.get('mini')) startMini(Math.max(0, Math.min(2, +q.get('mini') - 1))); // mini=1 初級、2 中級、3 高級
     if (q.get('intro')) { st.mode = 'intro'; st.intro = { t: +q.get('intro') || 0 }; }
     if (q.get('end')) { st.mode = 'ending'; st.end = { t: +q.get('end') || 0 }; }
     if (q.get('ebook')) { st.flags.kills = {}; BESTIARY.forEach(([t], i) => { if (i % 3 !== 2) st.flags.kills[t] = 1 + (i * 7) % 23; }); st.ebook = { sel: +q.get('ebook') - 1 || 0 }; } // 打開妖怪圖鑑（附範例紀錄，每 3 種有 1 種還沒打倒）
