@@ -3523,8 +3523,8 @@
   // 每盞燈籠只算一次（打中就亮著，彈丸會穿過去）；中級以上頭一回三盞全中送一片蟠桃碎片
   const SLING = [
     { name: '初級', cost: 10, shots: 4, spd: 0.6, win: 9, pay: 5, bonus: 5 },
-    { name: '中級', cost: 30, shots: 3, spd: 1, win: 7, pay: 10, bonus: 10 },
-    { name: '高級', cost: 50, shots: 3, spd: 1.5, win: 5, pay: 20, bonus: 20, wobble: true }
+    { name: '中級', cost: 20, shots: 3, spd: 1, win: 7, pay: 10, bonus: 10 },
+    { name: '高級', cost: 30, shots: 3, spd: 1.5, win: 5, pay: 20, bonus: 20, wobble: true }
   ];
   function startMini(lv) {
     const p = st.p, L = SLING[lv === undefined ? 1 : lv]; p.x = 10 * T + 8; p.y = 8 * T + 14; p.dir = 1; p.atk = 0;
@@ -3541,7 +3541,7 @@
       if (s.y < 30) s.dead = true;
     }
     m.stones = m.stones.filter(s => !s.dead);
-    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits, bit = h === 3 && L.cost >= 30 && !st.flags.slingBit; st.mini = null; if (h === 3) p.money += L.bonus; if (bit) st.flags.slingBit = true;
+    if (m.shots === 0 && !m.stones.length) { m.end += dt; if (m.end > 0.7) { const h = m.hits, bit = h === 3 && L !== SLING[0] && !st.flags.slingBit; st.mini = null; if (h === 3) p.money += L.bonus; if (bit) st.flags.slingBit = true;
       const best = st.flags.slingBest || (st.flags.slingBest = {}); if (h === 3) best[L.name] = true; // 每個難度有沒有全中過（彈弓屋老闆會提）
       say([h ? (h === 3 ? `${L.name}三盞全中！賞銀 ${h * L.pay} 兩，再加賞 ${L.bonus} 兩！客倌好身手。` + (bit ? '頭一回全中，這片蟠桃碎片也送給客倌！' : '') : `打中 ${h} 盞，賞銀 ${h * L.pay} 兩！`) : '可惜一盞都沒中，下次再來試試手氣。'], bit ? getPeachBit : undefined, { who: 'owner' }); } }
   }
