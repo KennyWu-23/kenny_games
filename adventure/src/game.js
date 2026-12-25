@@ -3118,8 +3118,9 @@
         if (e.gust) { updateGust(e); continue; } // 芭蕉扇的風
         if (e.freeze) { // 寒冰珠的寒氣：飛過的水面凍成冰（離開這張地圖再回來就融化了）
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
-          // freezeDeep：毒水溝（&）也凍得住（毒瘴洞）
-          if (tileAt(tx, ty) === '~' || (tileAt(tx, ty) === 'r' && G.maps[st.map].freezeFlow) || (tileAt(tx, ty) === '&' && G.maps[st.map].freezeDeep)) { st.grid[ty][tx] = 'i'; fx_(tx * T + 8, ty * T + 8, 'frost'); sfx(1500 + Math.random() * 300, 0.05, 'triangle', 0.02); }
+          // freezeDeep：毒水溝（&）也凍得住（毒瘴洞；寫成房間清單就只有那幾間凍得住）
+          const fd = G.maps[st.map].freezeDeep, fdOk = fd === true || (Array.isArray(fd) && fd.includes(Math.floor(tx / RW) + ',' + Math.floor(ty / RH)));
+          if (tileAt(tx, ty) === '~' || (tileAt(tx, ty) === 'r' && G.maps[st.map].freezeFlow) || (tileAt(tx, ty) === '&' && fdOk)) { st.grid[ty][tx] = 'i'; fx_(tx * T + 8, ty * T + 8, 'frost'); sfx(1500 + Math.random() * 300, 0.05, 'triangle', 0.02); }
         }
         if (e.burn) { // 火葫蘆的火球：燒掉木柵、草叢
           const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T), c = tileAt(tx, ty);

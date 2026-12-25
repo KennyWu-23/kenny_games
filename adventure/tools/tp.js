@@ -7,3 +7,6 @@ window.tpStep = gt => { for (const p of tps) if (!p.done && gt >= p.t) { p.done 
 window.evs = (new URLSearchParams(location.search).get('ev') || '').split(';;').filter(Boolean).map(s => { const i = s.lastIndexOf('@'); return { code: s.slice(0, i), t: +s.slice(i + 1), done: false }; });
 window.evStep = gt => { for (const v of evs) if (!v.done && gt >= v.t) { v.done = true; try { (0, eval)(v.code); } catch (err) { (window.OUTS = window.OUTS || []).push('EVERR ' + err.message + '#'); } } };
 window.OUTS = []; window.out = s => { OUTS.push('OUT ' + s + '#'); };
+// evf=檔名@秒（多個用逗號隔開）：在指定的遊戲時間載入 tools/ 底下的一支腳本（程式太長塞不進網址時用，例如 progress.js）
+window.evfs = (new URLSearchParams(location.search).get('evf') || '').split(',').filter(Boolean).map(s => { const i = s.lastIndexOf('@'); return { src: s.slice(0, i), t: +s.slice(i + 1), done: false }; });
+window.evfStep = gt => { for (const v of evfs) if (!v.done && gt >= v.t) { v.done = true; const sc = document.createElement('script'); sc.src = v.src; sc.onerror = () => OUTS.push('EVERR 載入不了 ' + v.src + '#'); document.body.appendChild(sc); } };
