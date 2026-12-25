@@ -46,10 +46,15 @@
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
   function text(s, x, y, o) { texts.push(Object.assign({ s: keyfy(s), x, y, size: 10, color: '#fff', align: 'left', outline: true }, o)); }
   function flushText() {
-    for (const t of texts) {
+    for (let i = 0; i < texts.length; i++) {
+      const t = texts[i]; if (t.cover) continue;
+      // 這段字之後才畫的框（box）會蓋住它：框的範圍裡不畫這段字（例如雜貨鋪清單蓋住左上角的「法力」）
+      let clip = false;
+      for (let j = i + 1; j < texts.length; j++) { const c = texts[j].cover; if (!c) continue; if (!clip) { sx.save(); clip = true; } sx.beginPath(); sx.rect(0, 0, sx.canvas.width, sx.canvas.height); sx.rect(c[0] * S, c[1] * S, c[2] * S, c[3] * S); sx.clip('evenodd'); }
       sx.font = `bold ${t.size * S}px ${FONT}`; sx.textBaseline = 'top'; sx.textAlign = t.align;
       if (t.outline) { sx.lineJoin = 'round'; sx.lineWidth = Math.max(2, S * 0.9); sx.strokeStyle = '#1a1020'; sx.strokeText(t.s, t.x * S, t.y * S); }
       sx.fillStyle = t.color; sx.fillText(t.s, t.x * S, t.y * S);
+      if (clip) sx.restore();
     }
     texts.length = 0;
   }
@@ -74,6 +79,7 @@
   function toScreen(px, py, h) { return { x: px - st.cam.x, y: py - st.cam.y - h }; }
   function rr(x, y, w, h, r) { bx.beginPath(); bx.moveTo(x + r, y); bx.arcTo(x + w, y, x + w, y + h, r); bx.arcTo(x + w, y + h, x, y + h, r); bx.arcTo(x, y + h, x, y, r); bx.arcTo(x, y, x + w, y, r); bx.closePath(); }
   function box(x, y, w, h) {
+    texts.push({ cover: [x - 1, y - 1, w + 2, h + 2] }); // 記下框的範圍：在這之前排進去的字（HUD 等）不會浮在框上面
     const g = bx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(36,40,84,0.94)'); g.addColorStop(1, 'rgba(20,20,48,0.94)');
     rr(x, y, w, h, 3); bx.fillStyle = g; bx.fill(); bx.lineWidth = 1; bx.strokeStyle = '#e8c45a'; bx.stroke();
     rr(x + 2, y + 2, w - 4, h - 4, 2); bx.lineWidth = 0.5; bx.strokeStyle = 'rgba(232,196,90,0.35)'; bx.stroke();
@@ -206,7 +212,7 @@
     w.k = Math.max(0, Math.min(1, w.k + (w.on ? dt : -dt) / 4));
     st.rain = st.mode === 'play' && RAINY[st.map] ? w.k : 0;
     // 雨聲：一直循環的白噪音，濾成沙沙的雨聲，音量跟著雨的大小和音效音量
-    const v = st.rain * 0.05 * CFG.sfx / 10;
+    const v = st.rain * 0.022 * CFG.sfx / 10; // 試玩後調小（原本 0.05）
     if (!rainSnd && v > 0 && ac) try {
       const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();

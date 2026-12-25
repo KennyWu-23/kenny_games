@@ -78,7 +78,7 @@
   }
 
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const VOL = 0.55; // 音樂整體音量（比音效小聲，打擊聲才聽得清楚）
+  const VOL = 1; // 音樂整體音量（2026-12-25 試玩後從 0.55 調大）
   let ac = null, master = null, noise = null, cur = null, want = null, jingle = null, step = 0, nextT = 0;
   let vol = 1; // 設定裡的音樂音量（0～1，0 就是關），由 game.js 依設定告訴這裡
 
