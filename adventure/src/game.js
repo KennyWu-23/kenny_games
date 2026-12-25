@@ -336,8 +336,8 @@
   }
 
   function loadMap(name, tx, ty, dir) {
-    const d = G.maps[name];
-    st.map = name; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0; st.eclipse = 0;
+    const d = G.maps[name]; if (d.ver && (st.flags['ver_' + name] || 1) < d.ver) migrateDun(name, d);
+    st.map = name; st.regrow = []; st.grid = d.base.map(r => r.slice()); st.mw = d.w; st.mh = d.h; st.mini = null; st.fishing = null; st.slide = null; st.room = null; st.banner = null; st.flare = 0; st.eclipse = 0;
     if (name === 'hub' && st.flags.gateOpen) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (st.grid[y][x] === 'X') st.grid[y][x] = '_';
     (d.hidden || []).forEach((h, i) => { if (st.flags['hid_' + name + i]) st.grid[h.y][h.x] = h.to; });
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if ('nN'.includes(st.grid[y][x]) && st.flags['dr_' + name + '_' + x + '_' + y]) st.grid[y][x] = 'k'; // 已經打開的門
@@ -388,7 +388,7 @@
   }
   // 進入房間：清掉別的房間的妖怪和掉落物，放出這個房間的妖怪；還沒清房的話，柵門關上
   function enterRoom() {
-    const r = st.room, k = rkey(r); st.flags['rm_' + st.map + '_' + k] = true; // 地圖畫面：去過的房間會亮起來
+    const r = st.room, k = rkey(r); st.flags['rm_' + st.map + '_' + k] = true; regrowShoots(0, true); // 割掉的竹筍：換房間就全部長回來 // 地圖畫面：去過的房間會亮起來
     st.ents = st.ents.filter(e => !e.enemy && e.type !== 'shot' && !(e.type === 'pick' && e.life < 9000));
     for (const d of G.maps[st.map].ents) if (ENEMY[d.type] && rkey(roomOfDef(d)) === k) { const e = spawn(d); if (e.dead) continue; st.ents.push(e); if (e.boss) { bossIntro(e); bossCheckpoint(); } }
     if (roomHasEnemies(r) && !st.flags[clrFlag(r)] && setShutters(r, true)) sfx(110, 0.2, 'square', 0.05, -30);
@@ -1057,6 +1057,7 @@
     if (!c || !tiles[c].cut) return;
     const hid = (G.maps[st.map].hidden || []), i = hid.findIndex(h => h.x === tx && h.y === ty);
     if (i >= 0) { st.grid[ty][tx] = hid[i].to; st.flags['hid_' + st.map + i] = true; sfx(523, 0.1); setTimeout(() => sfx(659, 0.1), 90); setTimeout(() => sfx(784, 0.2), 180); st.toast = { s: '發現了隱藏的樓梯！', t: 2.2 }; }
+    else if (tiles[c].shoot) { st.grid[ty][tx] = '2'; (st.regrow = st.regrow || []).push({ x: tx, y: ty, t: st.t + 9 }); if (Math.random() < 0.5) drop(tx * T + 8, ty * T + 12, false); } // 竹筍：割掉剩切口，9 秒後長回來
     else { st.grid[ty][tx] = 's'; drop(tx * T + 8, ty * T + 12, false); }
     fx_(tx * T + 8, ty * T + 8, 'leaf'); sfx(900, 0.05, 'triangle', 0.03, -500);
   }
@@ -1456,6 +1457,24 @@
     const to = holeTarget(tx, ty); if (!to) return fallSky(p, true);
     p.hole = { t: 0, to, cx: tx * T + 8, cy: ty * T + 11 }; p.walk = 0; stopCharge(p); p.atk = 0; p.pole = null;
     sfx(600, 0.55, 'sine', 0.04, -500);
+  }
+  // 竹筍長回來：時間到了、上面沒有人（主角、妖怪、石墩）才長；now = 換房間時一口氣全部長回來
+  function regrowShoots(dt, now) {
+    if (!st.regrow || !st.regrow.length) return;
+    st.regrow = st.regrow.filter(g => {
+      if (!now && st.t < g.t) return true;
+      const X = g.x * T + 8, Y = g.y * T + 14;
+      if (!now && st.ents.concat([st.p]).some(o => o && !o.dead && (o === st.p || o.enemy || o.solid) && Math.abs(o.x - X) < 14 && Math.abs(o.y - Y) < 14)) { g.t = st.t + 1; return true; }
+      if (st.grid[g.y][g.x] === '2') { st.grid[g.y][g.x] = '1'; if (!now) { fx_(X, Y - 6, 'leaf'); sfx(420, 0.12, 'triangle', 0.02, 300); } }
+      return false;
+    });
+  }
+  // 迷宮重做過（地圖的 ver 比存檔記的新）：這座迷宮的房間、門、機關、小鑰匙全部重來；拿過的道具、大鑰匙、地圖、羅盤、打倒的魔王照樣算
+  const DUN_FLAGS = ['rm', 'clr', 'dr', 'cr', 'bz', 'qz', 'mz', 'lt', 'lg', 'sw', 'gb', 'sd', 'oz', 'ch', 'pg', 'pz', 'pl', 'az', 'bp', 'og', 'mk', 'rev', 'hid', 'keys'];
+  function migrateDun(name, d) {
+    const f = st.flags; for (const k of Object.keys(f)) if (DUN_FLAGS.some(p => k.startsWith(p + '_' + name))) delete f[k];
+    for (const e of d.ents) { if (e.type === 'chest' && e.item === 'key') delete f[e.id]; if (e.type === 'pot' && e.key) delete f['pk_' + e.key]; } // 小鑰匙要能重新拿
+    f['ver_' + name] = d.ver;
   }
   // 瞬間移動到同一座迷宮的另一個地方（樓梯、掉洞、升降台）：換房間、重放妖怪；換了樓層就提示是哪一層
   function warpTo(tx, ty, dir) {
@@ -2824,7 +2843,7 @@
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => { loadMap(ex.to, ex.tx, ex.ty, ex.dir); autoSave(); }); return;
     }
-    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); camTarget(false);
+    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); regrowShoots(dt); camTarget(false);
   }
 
   // ───────────── 釣魚 ─────────────
@@ -3625,6 +3644,7 @@
     const seen = (rx, ry) => st.flags['rm_' + st.map + '_' + rx + ',' + ry], known = (rx, ry) => seen(rx, ry) || hasMap; // 有地圖：沒去過的房間也畫出來
     const isRoom = (rx, ry) => { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 18; x++) if (d.base[ry * RH + y][rx * RW + x] !== 'w') return true; return false; }; // 迷宮不一定排滿：空著的格子不畫
     const inRoomAt = (rx, ry) => e => Math.floor(e.x / RW) === rx && Math.floor(e.y / RH) === ry;
+    const doorCol = cs => cs.includes('N') ? '#d8402e' : cs.includes('n') ? '#e8b830' : cs.includes('v') ? '#a89a80' : cs.includes('z') ? '#b8743a' : '#7a8ab0'; // 通道的顏色：魔王門紅、小鑰匙門黃、裂石灰褐、木柵褐
     const chestLeft = (rx, ry) => d.ents.some(e => e.type === 'chest' && inRoomAt(rx, ry)(e) && !st.flags[e.id]);
     box(14, 10, 292, 180); text(F ? `— ${d.name}　${F.name} —` : `— ${d.name} —`, 160, 16, { size: 10, align: 'center', color: '#ffe066' });
     if (fls) fls.forEach((f, i) => { // 樓層標籤：目前看的這層亮起來；● 主角在這層；◆ 羅盤：這層還有沒開的寶箱
@@ -3638,8 +3658,8 @@
     for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
       const rx = X0 + lx, ry = Y0 + ly, x = ox + lx * cw, y = oy + ly * ch;
       // 通道：右邊和下面（任一邊的房間去過才畫）
-      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { const c = [st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]].find(t => 'nNv'.includes(t)); bx.fillStyle = c === 'n' ? '#e8b830' : c === 'v' ? '#a89a80' : '#7a8ab0'; bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
-      if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { const c = st.grid[ry * RH + 13][rx * RW + 9], c2 = st.grid[(ry + 1) * RH + 1][rx * RW + 9]; bx.fillStyle = c === 'N' ? '#d8402e' : c2 === 'v' ? '#a89a80' : c2 === 'z' ? '#b8743a' : '#7a8ab0'; bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
+      if (lx < cols - 1 && (known(rx, ry) || known(rx + 1, ry)) && d.base[ry * RH + 6][rx * RW + 19] !== 'w') { bx.fillStyle = doorCol([st.grid[ry * RH + 6][rx * RW + 19], st.grid[ry * RH + 6][rx * RW + 20]]); bx.fillRect(x + cw - 8, y + ch / 2 - 3, 12, 6); }
+      if (ly < rows - 1 && (known(rx, ry) || known(rx, ry + 1)) && d.base[ry * RH + 11][rx * RW + 9] !== 'w') { bx.fillStyle = doorCol([11, 12, 13].map(k => st.grid[ry * RH + k][rx * RW + 9])); bx.fillRect(x + cw / 2 - 4, y + ch - 8, 8, 12); }
     }
     for (let ly = 0; ly < rows; ly++) for (let lx = 0; lx < cols; lx++) {
       const rx = X0 + lx, ry = Y0 + ly; if (!isRoom(rx, ry)) continue;

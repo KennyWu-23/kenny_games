@@ -34,7 +34,7 @@
 
   // ───────────── 地面材質 ─────────────
   // 1 草地 2 沙地 3 廣場石板 4 花圃泥土 5 木地板 6 石地板 7 水 8 熔岩 9 雲海的缺口（地面留空，看得到底下的天空）
-  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%0'.includes(c) ? 6 : 1;
+  const MAT = c => c === 'i' ? 1 : ';:'.includes(c) ? 9 : '_XvyOd'.includes(c) ? 2 : c === 'P' ? 3 : c === 'Y' ? 4 : '~=rpt&'.includes(c) ? 7 : c === 'l' ? 8 : 'FcW^+)'.includes(c) ? 5 : 'kuwShnNqz<>{}%0123'.includes(c) ? 6 : 1;
   const NATURAL = m => m === 1 || m === 2 || m === 9; // 雲的邊緣也彎彎曲曲的
 
   // 地面用 D 倍密度畫（D = G.R，和角色一樣）：每個美術單位裡有 D×D 個像素。
@@ -1510,7 +1510,9 @@
       case 'U': return [G.spr.brazierU, 10, 29, 8, 3];                                               // 燭台（沒點）
       case 'V': return [G.spr.brazierV[Math.floor(NOW * 7 + tx * 0.7) % 2], 10, 29, 8, 3];          // 燭台（點著，火苗搖動）
       case 'M': return [G.spr.miasma[Math.floor(NOW * 2 + tx * 0.5 + ty * 0.3) % 2], 12, 27, 0, 0]; // 陰氣
-      case 'Z': return [G.spr.slab, 12, 24, 0, 0];                                                    // 墓門的石板
+      case 'Z': return [G.spr.slab, 12, 24, 0, 0];
+      case '1': return [G.spr.shoot, 10, 22, 8, 2];                                                   // 竹筍
+      case '3': return [G.spr.rootClump, 13, 37, 12, 3];                                              // 竹根叢                                                    // 墓門的石板
       case 'A': return [G.spr.sandpile, 12, 21, 0, 0];                                                // 沙堆
       case 'C': return [G.spr.cactus[v * 2 | 0], 11, 33, 8, 3];                                       // 仙人掌
       case 'x': return [G.spr.pillar[v * 2 | 0], 9, 35, 9, 3];                                        // 斷掉的石柱
@@ -1534,6 +1536,7 @@
       case 'S': return once('stairsDown', () => stairs(false));
       case 'u': return once('stairsUp', () => stairs(true));
       case 's': return once('stump', stump);
+      case '2': return G.spr.shootCut;                                                                // 割掉的竹筍
       case '^': return once('rug', rug);
       case 'o': case 'i': { // 冰面（湖面上凍住的石頭，底下也畫冰面）
         const ic = (x, y) => { const q = at(x, y); return q === 'i' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };

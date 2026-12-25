@@ -335,6 +335,46 @@
     for (const [x, y] of [[8, 14], [39, 14], [8, 43], [39, 43]]) { set(g, x, y, M.ir[4]); set(g, x, y + 1, M.ir[0]); }
   });
 
+  // 竹筍 40x48（竹林地窖）：從土裡冒出來的尖錐，一層層交錯包著的褐色筍殼（帶深色斑點），尖端泛黃綠；底下一小堆土
+  const shootArt = (g, M) => {
+    for (let y = 40; y <= 46; y++) for (let x = 6; x <= 33; x++) { const u = (x - 19.5) / 14, v = (y - 43.5) / 3.6; if (u * u + v * v <= 1) set(g, x, y, pk(M.dirt, 0.62 - u * 0.25 - v * 0.15 + (hs(x, y, 5) - 0.5) * 0.2, x, y)); }
+    for (let y = 5; y <= 42; y++) {
+      const t = (y - 5) / 37, hw = 1.2 + Math.pow(t, 0.8) * 11.5, band = Math.floor((y - 5 + 2) / 7), bp = ((y - 5 + 2) % 7) / 7, side = band % 2 ? 1 : -1;
+      for (let x = Math.floor(19.5 - hw); x <= Math.ceil(19.5 + hw); x++) {
+        const u = (x + 0.5 - 19.5) / hw; if (Math.abs(u) > 1) continue;
+        const edge = side * u > 0.15 - bp * 0.5 && side * u < 0.15 - bp * 0.5 + 0.16; // 這一片筍殼的邊緣（斜斜的一道暗線）
+        const R = t < 0.2 ? M.tip : M.sh, v = 0.72 - (u + 1) * 0.24 + (0.14 - bp * 0.3) + (side * u > 0.15 - bp * 0.5 ? 0.1 : 0);
+        set(g, x, y, edge && t >= 0.2 ? M.sh[0] : pk(R, v, x, y));
+        if (t >= 0.2 && hs(x, y, 9) < 0.05) set(g, x, y, M.sh[0]); // 筍殼上的斑點
+      }
+    }
+    set(g, 19, 4, M.tip[3]); set(g, 20, 4, M.tip[2]); set(g, 19, 5, M.tip[4]);
+  };
+  S.shoot = sprite(40, 48, { sh: ['#a8743c', 6, 0.42], tip: ['#b8c458', 5, 0.38], dirt: ['#5e4430', 4, 0.3] }, shootArt);
+  // 割掉的竹筍 48x48（貼在地上）：一小堆土上剩一圈切口，過一陣子又會長回來
+  S.shootCut = sprite(48, 48, { sh: ['#a8743c', 6, 0.42], dirt: ['#5e4430', 4, 0.3] }, (g, M) => {
+    for (let y = 28; y <= 40; y++) for (let x = 8; x <= 39; x++) { const u = (x - 23.5) / 15, v = (y - 34) / 6; if (u * u + v * v <= 1) set(g, x, y, pk(M.dirt, 0.62 - u * 0.25 - v * 0.2 + (hs(x, y, 6) - 0.5) * 0.2, x, y)); }
+    for (let y = 26; y <= 36; y++) for (let x = 14; x <= 33; x++) { const u = (x - 23.5) / 9.5, v = (y - 31) / 4.6; const r = u * u + v * v; if (r > 1) continue; set(g, x, y, r < 0.35 ? pk(M.sh, 0.9 - v * 0.2, x, y) : pk(M.sh, 0.5 - u * 0.25 + (r > 0.8 ? -0.25 : 0), x, y)); }
+    for (let a = 0; a < 6.28; a += 0.12) set(g, 23.5 + Math.cos(a) * 5.6, 31 + Math.sin(a) * 2.6, M.sh[2]); // 切口上的年輪
+  });
+  // 竹根叢 52x80（竹林地窖擋路的地方）：一堆黑土上冒出三截斜斜削斷的老竹樁，竹節一圈圈，粗竹根盤在土上
+  S.rootClump = sprite(52, 80, { bb: ['#a4a048', 6, 0.42], bo: ['#7a6a34', 5, 0.36], hol: ['#2a2218', 2, 0.2], dirt: ['#4e3a2a', 5, 0.32], rt: ['#8a6440', 5, 0.38] }, (g, M) => {
+    for (let y = 56; y <= 78; y++) for (let x = 2; x <= 49; x++) { const u = (x - 25.5) / 23.5, v = (y - 70) / 9; if (u * u + v * v <= 1 && y >= 58) set(g, x, y, pk(M.dirt, 0.7 - u * 0.25 - (y - 58) / 20 * 0.3 + (hs(x, y, 7) - 0.5) * 0.18, x, y)); } // 土堆
+    const stk = [[13, 22, 9, 0.62], [36, 30, 8, 0.5], [25, 8, 10, 0.72]]; // [中心 x, 頂端 y, 寬, 亮度]：後面兩根先畫，最高的那根在前面
+    for (const [cx, top, w, lv] of stk) {
+      const x0 = Math.round(cx - w / 2), x1 = x0 + w - 1;
+      for (let y = top; y <= 66; y++) for (let x = x0; x <= x1; x++) {
+        const cut = top + (x - x0) * 0.55; if (y < cut) continue; // 斜斜削斷的切口
+        const node = (y - top - 6) % 13, u = (x - x0) / Math.max(1, w - 1);
+        let c = pk(M.bb, lv - u * 0.45 + (y - top) / 60 * -0.15, x, y);
+        if (node >= 0 && node < 1) c = M.bo[1]; else if (node >= 1 && node < 2) c = M.bb[Math.min(5, Math.round(lv * 5) + 1)];
+        if (y < cut + 2.2) c = y < cut + 1 ? M.bb[5] : M.hol[0]; // 切口：一圈亮邊，裡面是空心
+        set(g, x, y, c);
+      }
+    }
+    for (const [sx, sy, ex, ey] of [[13, 62, 3, 72], [36, 64, 48, 71], [25, 66, 18, 77], [25, 66, 33, 77], [13, 64, 22, 74]]) for (let k = 0; k <= 16; k++) { const t = k / 16, x = sx + (ex - sx) * t, y = sy + (ey - sy) * t + Math.sin(t * 3.1) * 2; set(g, x, y, M.rt[3]); set(g, x, y + 1, M.rt[1]); set(g, x + 1, y + 1, M.rt[0]); } // 竹根
+  });
+
   // 煙囪 40x88：鐵鏽色的磚砌煙囪，頂上一圈鐵帽，中間一道黃銅箍，帽子下沾著煤灰
   S.chimney = sprite(40, 88, { rust: ['#9a4a2a', 6, 0.34], ir: IRON, kd: ['#1c1420', 1], brass: BRASS, soot: ['#3a2a2a', 2, 0.1] }, (g, M) => {
     for (let y = 12; y <= 87; y++) for (let x = 6; x <= 33; x++) {
