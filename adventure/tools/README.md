@@ -27,6 +27,7 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 | `ps.sh` | 一次截好幾張圖：三個 Chrome 平行跑，各用固定的設定檔 |
 | `sheet2.sh` | 把截圖用原尺寸拼成一張（每排 2 張，看細節用） |
 | `rooms.sh` | 迷宮每一間各截一張圖，拼成一張總覽 |
+| `map_shot.sh` | 整張地圖拼成一張圖（程式在 `map_shot.js`），改地面、崖壁、景物之後看全圖用，例如 `./map_shot.sh m grave desert`；和 `ps.sh` 共用設定檔，不要同時跑 |
 | `char_docs.sh` | 重新產生 `docs/characters.html` 的角色圖（主角每個動作、鎮上人物、妖怪、魔王、魚、道具），並用遊戲資料更新出沒地點和血量（匯出程式在 `char.js`，寫進文件的程式在 `char_docs.js`） |
 | `dun_docs.sh` | 重新產生 `docs/characters.html` 的「迷宮」一節（配置圖從地圖資料畫，標出寶物、鑰匙、地圖、羅盤在哪間；說明文字在 `dun_docs.js`） |
 | `terrain_docs.sh` | 重新產生 `docs/characters.html` 的「地形」一節（小圖從遊戲畫面裁下來，程式在 `terrain.js`；說明文字在 `terrain_docs.js`） |

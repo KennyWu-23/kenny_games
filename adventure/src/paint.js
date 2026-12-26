@@ -105,15 +105,55 @@
     blobs.forEach(([cx, cy, rx, ry]) => { for (let y = -ry; y < ry; y++) for (let x = -rx; x < rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < 0.82) Q.set(cx + x, cy + y, R[0]); });
     L.sort((a, b) => a[3] - b[3]); for (const [x, y, b, , i] of L) { const f = i & 1; for (const [a, c] of LEAF) Q.set(x + (f ? -a : a), y + c, pick(R, b + (a + c < 1 ? 0.1 : a + c > 4 ? -0.12 : 0))); }
   }
-  function trunk(Q, pts, r0, r1, seed) { const n = 60; for (let k = 0; k <= n; k++) { const f = k / n * (pts.length - 1), i = Math.min(pts.length - 2, f | 0), t = f - i, x = lerp(pts[i][0], pts[i + 1][0], t), y = lerp(pts[i][1], pts[i + 1][1], t), r = lerp(r0, r1, k / n); for (let d = -Math.ceil(r); d <= r; d++) for (let e = 0; e < 3; e++) { const u = d / r; if (Math.abs(u) <= 1) Q.set(x + d, y + e, pick(BARK, 0.46 - u * 0.42 + (vn((x + d) / 2, (y + e) / 9, seed) - 0.5) * 0.5)); } } }
+  function trunk(Q, pts, r0, r1, seed, BK) { const BARK = BK || T.R.BARK; const n = 60; for (let k = 0; k <= n; k++) { const f = k / n * (pts.length - 1), i = Math.min(pts.length - 2, f | 0), t = f - i, x = lerp(pts[i][0], pts[i + 1][0], t), y = lerp(pts[i][1], pts[i + 1][1], t), r = lerp(r0, r1, k / n); for (let d = -Math.ceil(r); d <= r; d++) for (let e = 0; e < 3; e++) { const u = d / r; if (Math.abs(u) <= 1) Q.set(x + d, y + e, pick(BARK, 0.46 - u * 0.42 + (vn((x + d) / 2, (y + e) / 9, seed) - 0.5) * 0.5)); } } }
   T.TREE = [29, 62]; // 錨點（樹幹底部，美術單位）；大小照一格 24 點的格子，樹冠比舊的寬一點
-  T.tree = function (seed, blossom) {
-    const k = 0.66, Q = new Px(116, 128), X = 58, B = 123, j = i => (h2(i, 7, seed) - 0.5) * 12, R = blossom ? PINK : GREEN;
+  T.tree = function (seed, blossom, leaf) {
+    const k = 0.66, Q = new Px(116, 128), X = 58, B = 123, j = i => (h2(i, 7, seed) - 0.5) * 12, R = leaf || (blossom ? PINK : GREEN);
     trunk(Q, [[X - 2, B], [X + 2 + j(1) * 0.3, B - 40 * k], [X + j(2) * k, B - 86 * k]], 6.4, 3.6, seed); for (const d of [-14, -7, 9, 15]) trunk(Q, [[X + d * k, B + 1], [X + d * 0.4 * k, B - 12 * k]], 1.8, 2.8, seed);
     trunk(Q, [[X, B - 56 * k], [X - 28 * k, B - 88 * k]], 2.8, 1.8, seed); trunk(Q, [[X, B - 62 * k], [X + 30 * k, B - 92 * k]], 2.8, 1.8, seed);
     foliage(Q, [[34, -84, 32, 25, -0.22], [-38, -82, 32, 24, -0.12], [4, -78, 36, 22, -0.26], [38 + j(3), -108, 33, 27, -0.1], [-40 + j(4), -110, 34, 28, 0.02], [16 + j(5), -136, 35, 29, 0], [-16 + j(6), -140, 36, 29, 0.1], [-6, -108, 36, 28, 0.06]].map(b => [X + b[0] * k, B + b[1] * k, b[2] * k, b[3] * k, b[4]]), R, seed, 0.2); return Q.edge().cv();
   };
-  T.bush = function (seed, i) { const Q = new Px(60, 52); foliage(Q, [[42, 33, 14, 11, -0.14], [18, 33, 15, 11, 0], [30, 26, 17, 14, 0.06]], GREEN, seed, 0.22); if (i) for (let k = 0; k < 13; k++) { const x = 11 + h2(k, 1, seed) * 36, y = 16 + h2(k, 2, seed) * 22, c = i > 1 ? ['#ffb0b8', '#d85a7a'] : ['#fff2c0', '#e8b048']; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) Q.set(x + a, y + b, rgb(c[(a + b) >> 1])); } return Q.edge().cv(); };
+  // 枯樹：歪歪扭扭的主幹，一路分叉到細枝；R 是樹皮的色階（每一區不同）
+  T.deadTree = function (seed, R, small) {
+    const Q = new Px(120, 128), r = i => h2(i, 5, seed); let n = 0;
+    const grow = (x, y, an, len, w, dep) => {
+      const b = (r(n++) - 0.5) * 0.7, mx = x + Math.cos(an + b) * len * 0.5, my = y - Math.sin(an + b) * len * 0.5, ex = mx + Math.cos(an - b * 0.8) * len * 0.5, ey = my - Math.sin(an - b * 0.8) * len * 0.5;
+      if (dep) { const m = dep > 2 ? 3 : 2; for (let k = 0; k < m; k++) { const s = (k % 2 ? 1 : -1) * (0.45 + r(n++) * 0.5) * (k === 2 ? 0.3 : 1); if (k < 2 || r(n++) < 0.7) { const f = k === 1 ? 0.55 : 1, X = f < 1 ? mx : ex, Y = f < 1 ? my : ey; grow(X, Y, lerp(an, Math.PI / 2, 0.12) + s, len * (0.62 + r(n++) * 0.16), Math.max(0.6, w * 0.6), dep - 1); } } }
+      trunk(Q, [[x, y], [mx, my], [ex, ey]], w, Math.max(0.5, w * 0.62), seed + n, R);
+    };
+    const an = Math.PI / 2 + (r(90) - 0.5) * 0.4; for (const d of [-13, -7, 8, 14]) trunk(Q, [[60 + d, 121], [60 + d * 0.3, 111]], 1.4, 2.8, seed, R);
+    if (small) grow(60, 119, an, 23, 4.6, 4); else grow(60, 119, an, 40, 6, 4); return Q.edge().cv(); // small：後面緊貼著石頭、墓碑時用矮的，才不會像頂著石頭
+  };
+  // 椰子樹（綠洲的蜃景）：一節一節的彎樹幹，頂上一圈往外垂的羽狀葉；錨點 [30, 58]（美術單位）
+  T.palm = function (seed) {
+    const Q = new Px(120, 124), s = seed ? 1 : -1, tx = 60 + s * 12, ty = 40, G_ = GREEN;
+    for (let k = 0; k <= 160; k++) { const t = k / 160, x = 60 + s * 12 * t * t, y = 116 + (ty - 116) * t, w = 5 - t * 2.2 + (t < 0.08 ? 2 : 0), ring = (k % 14) < 3; for (let d = -Math.ceil(w); d <= w; d++) if (Math.abs(d) <= w) Q.set(x + d, y, pick(T.R.BARK, 0.62 - d / w * 0.3 - (ring ? 0.24 : 0) + (h2(d + 9, k, seed) - 0.5) * 0.1)); }
+    const F = [[-2.75, 40], [-0.4, 40], [-3.3, 44], [0.16, 44], [-2.2, 32], [-0.95, 32], [-3.75, 36], [0.6, 36]];
+    F.forEach(([a, L], i) => { for (let q = 0; q <= L; q += 0.5) { const u = q / L, x = tx + Math.cos(a) * q, y = ty + Math.sin(a) * q * 0.72 + u * u * 22, ll = (u < 0.12 ? u / 0.12 : 1 - (u - 0.12) * 0.8) * 11, lit = 0.62 - Math.cos(a) * 0.14 - u * 0.12 + (i > 5 ? -0.16 : 0);
+      if ((q * 2 | 0) % 3 !== 2) for (let e = 1; e < ll; e += 0.7) { const g = e / ll; Q.set(x - e * 0.45 * Math.sign(Math.cos(a)) * -1, y + e, pick(G_, lit - 0.12 - g * 0.22)); Q.set(x + e * 0.5 * Math.sign(Math.cos(a)), y - e * 0.32, pick(G_, lit + 0.08)); }
+      Q.set(x, y, pick(G_, lit + 0.24)); Q.set(x, y + 1, pick(G_, lit)); } });
+    for (const [a, b] of [[-5, 5], [4, 6], [0, 9]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (x * x + y * y < 17) Q.set(tx + a + x, ty + b + y, pick(T.R.BARK, 0.55 - x * 0.07 - y * 0.08));
+    return Q.edge().cv();
+  };
+  // 墓碑：四種（圓頂、方碑加簷、斷碑、歪倒的），左邊受光、右邊有厚度，腳下長草和青苔
+  T.tomb = function (v, R, GR) {
+    const Q = new Px(68, 72), cx = 31, B = 62, hw = [13, 14, 14, 12][v], ht = [40, 38, 24, 40][v], ln = v === 3 ? 0.16 : 0;
+    const face = (x, y, u, k) => pick(R, 0.66 - u * 0.12 - (1 - k) * 0.18 + (vn(x / 5, y / 5, v + 3) - 0.5) * 0.3 + (h2(x, y, v) - 0.5) * 0.07);
+    for (let y = B - 1; y < B + 6; y++) for (let x = cx - hw - 6; x < cx + hw + 10; x++) Q.set(x, y, pick(R, y < B + 1 ? 0.78 : x > cx + hw + 5 ? 0.2 : 0.44 - (y - B) * 0.03 + (h2(x >> 1, y, 5) - 0.5) * 0.1)); // 底座
+    for (let j = 0; j < ht; j++) for (let i = -hw; i < hw + 5; i++) {
+      const k = j / ht, y = B - 1 - j, x = Math.round(cx + i + j * ln), u = i / hw; let top = ht; if (v === 0 || v === 3) top = ht - hw * 0.8 + Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(i < hw ? u : 1)) ** 2)) * hw * 0.8; if (v === 2) top = ht - 5 + vn((i + 20) / 5, 1, 8) * 12 - (i + hw) * 0.25; if (j >= top) continue;
+      if (i >= hw) { const jt = v === 2 ? j < ht * 0.55 : j < ht - hw * (v === 1 ? 0 : 0.7); if (jt) Q.set(x, y, pick(R, 0.16 + (h2(x, y, 6) - 0.5) * 0.08)); continue; }
+      const rim = i < -hw + 2 || j > top - 3 ? 0.2 : i > hw - 3 ? -0.14 : 0, inn = Math.abs(i) < hw - 4 && j > 6 && j < top - 7; let c = face(x, y, u, k); if (rim) c = pick(R, 0.62 + rim); if (inn && (Math.abs(i) > hw - 6 || j < 8)) c = pick(R, 0.34); // 刻進去的邊框
+      if (inn && Math.abs(i) < 4 && j < top - 10 && j > 10 && (j % 7 < 5) && h2(i + 9, j, v + 20) < 0.62) c = pick(R, 0.2); // 碑文
+      if (vn(x / 6, y / 4, v + 30) > 0.52 + k * 0.5) c = pick(GREEN, 0.3 + h2(x, y, 7) * 0.3); Q.set(x, y, c);
+    }
+    if (v === 1) for (let j = 0; j < 8; j++) for (let i = -hw - 5 + j * 0.8 | 0; i < hw + 8 - j * 0.8; i++) Q.set(cx + i, B - ht - j + 2, pick(R, j > 5 ? 0.86 : i > hw + 2 ? 0.2 : 0.56 - i / 60 - (j < 2 ? 0.26 : 0)));
+    if (v === 0 || v === 2) { let x = cx + 5, y = B - ht + (v ? 8 : 6); for (let k = 0; k < 16; k++) { Q.set(x | 0, y | 0, R[0]); Q.set((x | 0) + 1, y | 0, pick(R, 0.8)); x += (h2(k, v, 9) - 0.55) * 2.4; y += 1; } }
+    if (v === 2) for (let j = -4; j < 5; j++) for (let i = -8; i < 9; i++) if (Math.abs(i / 8) ** 2.4 + Math.abs(j / 4.4) ** 2 < 1) Q.set(cx + 21 + i, B + 3 + j, pick(R, 0.62 - i / 40 - j / 12)); // 斷下來的一截
+    for (let i = 0; i < 15; i++) { const x = cx - hw - 6 + h2(i, 1, v) * (hw * 2 + 14), h = 4 + h2(i, 2, v) * 8, d = (h2(i, 3, v) - 0.5) * 5; for (let t = 0; t < h; t++) Q.set(x + d * (t / h) ** 2, B + 6 - t, pick(GR, 0.15 + t / h * 0.8)); }
+    return Q.edge().cv();
+  };
+  T.bush = function (seed, i, leaf) { const Q = new Px(60, 52), GREEN = leaf || T.R.GREEN; foliage(Q, [[42, 33, 14, 11, -0.14], [18, 33, 15, 11, 0], [30, 26, 17, 14, 0.06]], GREEN, seed, 0.22); if (i) for (let k = 0; k < 13; k++) { const x = 11 + h2(k, 1, seed) * 36, y = 16 + h2(k, 2, seed) * 22, c = i > 1 ? ['#ffb0b8', '#d85a7a'] : ['#fff2c0', '#e8b048']; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) Q.set(x + a, y + b, rgb(c[(a + b) >> 1])); } return Q.edge().cv(); };
   // 石頭：切面分明；cap 是頂上的積雪
   T.rock = function (seed, R, cap) { const w = 48, h = 36, Q = new Px(56, 44), F = Array.from({ length: 9 }, (_, i) => [h2(i, 1, seed) * w, h2(i, 2, seed) * h, h2(i, 3, seed) * 0.34]); R = R || STONE; for (let x = 0; x < w; x++) { let top = -1; for (let y = 0; y < h; y++) { const u = x / w * 2 - 1, v = y / h * 2 - 1, r = Math.abs(u) ** 2.4 + Math.abs(v) ** 2.2 + (vn(x / 9, y / 9, seed) - 0.5) * 0.36; if (r > 0.94) continue; if (top < 0) top = y; let bd = 1e9, bi = 0; F.forEach((f, i) => { const d = (x - f[0]) ** 2 + (y - f[1]) ** 2; if (d < bd) { bd = d; bi = i; } }); const f = F[bi], v0 = 0.52 - (f[0] / w - 0.5) * 0.62 - (f[1] / h - 0.45) * 0.72 + f[2] - 0.17 + (h2(x, y, seed) - 0.5) * 0.07; Q.set(x + 4, y + 4, cap && y - top < 7 + Math.sin(x * 0.4 + seed) * 3 ? pick(cap, 0.95 - x / w * 0.4 - (y - top) * 0.02) : pick(R, v0)); } } return Q.edge().cv(); };
 
