@@ -1229,6 +1229,18 @@
     say(bl.concat(n < 9 ? ['魔王消失的地方，飄起一片發著光的碎片……是鎮雲珠的碎片！', `拿回了鎮雲珠的碎片（${n}／9）。碎片化成一道光，往雲來鎮的方向飛回去了。`]
       : ['魔王消失的地方，飄起最後一片鎮雲珠的碎片！', '九片碎片全都找回來了！快回雲來鎮廣場找土地公吧。']));
   }
+  // 打倒魔王之後：碎片的話說完、蟠桃和魔王房的寶箱都拿了，過一下就被一道光帶回迷宮的入口（靈泉旁邊）。先走出魔王房就不帶了
+  function updateBack(dt) {
+    const key = 'back_' + st.map, p = st.p; if (!st.flags[key] || !dun()) return; const bd = G.maps[st.map].ents.find(e => e.type === 'boss' && !e.guard), r = roomOfDef(bd), k = rkey(r);
+    const left = !st.flags['pk_peach_' + st.map] || st.ents.some(e => e.type === 'chest' && !e.open && rkey(roomAt(e.x, e.y)) === k); // 還有東西沒拿
+    if (!st.room || rkey(st.room) !== k) { if (!left) delete st.flags[key]; st.backT = 0; return; }
+    if (left || st.shardT > 0 || st.dialog || st.hold || st.fade || p.hp <= 0) { st.backT = 0; return; }
+    st.backT = (st.backT || 0) + dt; if (Math.random() < dt * 26) fx_(p.x - 12 + Math.random() * 24, p.y - Math.random() * 30, 'shimmer');
+    if (st.backT < 1.4) return;
+    const en = dunEntry(st.map), m = st.map; delete st.flags[key]; st.backT = 0; if (!en) return;
+    st.flash = 0.25; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sfx(f, 0.14, 'triangle', 0.04), i * 80));
+    startFade(() => { loadMap(m, en[0], en[1], en[2]); p.kt = 0; p.dash = p.leap = p.glide = null; fx_(p.x, p.y - 20, 'shimmer'); toast('鎮雲珠的光把你帶回了迷宮的入口。', 2.6); });
+  }
   const cres4 = p => lampOn(p, 1);
   function cres4Notice() { // 第一次達到條件（打倒第 5 隻魔王）時說明一次
     const p = st.p; if (st.flags.cres4 || st.shardT > 0 || bossesBeaten() < 5 || st.endT > 0 || st.ents.some(e => e.boss && !e.dead)) return;
@@ -1622,6 +1634,7 @@
   function dunEntry(name) {
     if (!G.maps[name] || !G.maps[name].dungeon) return null;
     for (const k in G.maps) for (const e of G.maps[k].exits || []) if (e.to === name && e.tx != null) return [e.tx, e.ty, e.dir != null ? e.dir : 1];
+    for (const k in G.maps) { const v = G.maps[k].vortex; if (v && v.to === name) return [v.tx, v.ty, 0]; } // 蜃氣古城：從沙漠的流沙漩渦掉進去
     return null;
   }
   function migrateDun(name, d) {
@@ -2775,7 +2788,7 @@
     if (e.kind === 'general') relightRoom(e); // 打倒殭屍將軍：燭台全部重新亮起來
     if (G.music) G.music.jingle('victory'); else [392, 523, 659, 784, 1047].forEach((n, i) => setTimeout(() => sfx(n, i === 4 ? 0.4 : 0.12, 'triangle', 0.05), i * 120));
     if (e.kind === 'demon') { st.flags.cleared = true; st.endT = 3.5; } // 打倒最後的魔王：過一下進結局
-    else st.shardT = 2; // 其他魔王：過一下飄出鎮雲珠的碎片
+    else { st.shardT = 2; st.flags['back_' + st.map] = true; } // 其他魔王：過一下飄出鎮雲珠的碎片；東西都拿完就送回迷宮入口（updateBack）
   }
   // ───────────── 開場演出 ─────────────
   // 夜裡的雲來鎮廣場 → 黑雲壓頂、魔影現身 → 鎮雲珠被奪走、碎成九片四散 → 主角來到雲來鎮。Z 跳到下一段，Esc 整段跳過
@@ -2915,6 +2928,7 @@
     if (st.endT > 0) { st.endT -= dt; if (st.endT <= 0) { st.endT = 0; startEnding(); return; } } // 打倒最後的魔王：過一下進結局
     if (st.shardT > 0 && !st.dialog) { st.shardT -= dt; if (st.shardT <= 0) shardMsg(); }
     cres4Notice(); if (st.dialog) return;
+    updateBack(dt); if (st.fade) return;
     if (st.fishing) { p.walk = 0; updateFishing(dt); updateEnts(dt); camTarget(false); return; } // 釣魚時不能移動，但妖怪照常行動
     updateCharge(p, dt);
     const onIce = tileAt(Math.floor(p.x / T), Math.floor((p.y - 3) / T)) === 'i'; let steered = false; // 冰面：會滑
