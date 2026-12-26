@@ -65,7 +65,7 @@
     }
     return { W, H, v, id };
   }
-  G.cellTex = cellTex;
+  G.cellTex = cellTex; G.softEdge = (...a) => softEdge(...a);
   const TEX = {}; const tex = k => TEX[k] || (TEX[k] = k === 'cob' ? cellTex(16, 25, 1.25, 60) : k === 'pave' ? cellTex(16, 23, 1.2, 80) : cellTex(12, 36, 1.35, 70));
   // 平滑的格子邊界：四個格子中心之間內插，轉角變圓、直邊照舊；wob 是彎曲的幅度（美術單位）。isOn(tx, ty) 回傳 0～1
   function softEdge(X, Y, wob, isOn) {
@@ -90,7 +90,7 @@
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
       const t = (py / AT | 0) * mw + (px / AT | 0), m0 = tm[t];
       if (!edgy[t] || (TH && TH.hard)) { if (edgy[t]) for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) mat[(py * D + dj) * W + px * D + di] = m0; continue; }
-      if (TH) { const own = m0 === 2 ? 1 : 0, f2 = (i, j) => { const m = tm[clamp(j, 0, mh - 1) * mw + clamp(i, 0, mw - 1)]; return m === 2 ? 1 : m === 1 ? 0 : own; }; for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) mat[(py * D + dj) * W + px * D + di] = softEdge(px + di * inv, py + dj * inv, 11, f2) > 0.5 ? 2 : 1; continue; }
+      if (TH) { const own = m0 === 2 ? 1 : 0, f2 = (i, j) => { const m = tm[clamp(j, 0, mh - 1) * mw + clamp(i, 0, mw - 1)]; return m === 2 ? 1 : m === 1 ? 0 : own; }; for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) mat[(py * D + dj) * W + px * D + di] = TH.puff && (m0 === 9 || softEdge(px + di * inv, py + dj * inv, 4, (i, j) => tm[clamp(j, 0, mh - 1) * mw + clamp(i, 0, mw - 1)] === 9 ? 1 : 0) > 0.5) ? 9 : softEdge(px + di * inv, py + dj * inv, TH.puff ? 2 : 11, f2) > 0.5 ? 2 : 1; continue; }
       for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) {
         const qx = (px + di * inv) / 11, qy = (py + dj * inv) / 11, wx = (vnoise(qx, qy, 11) - 0.5) * 12, wy = (vnoise(qx, qy, 12) - 0.5) * 12; // 每個像素各算一次：共用的話，邊線剛好貼著格線時會出現一條條的鋸齒
         const tx2 = clamp(Math.floor((px + di * inv + wx) / AT), 0, mw - 1), ty2 = clamp(Math.floor((py + dj * inv + wy) / AT), 0, mh - 1), m2 = tm[ty2 * mw + tx2];
@@ -438,10 +438,13 @@
     const a = new Art(96 * R, 96 * R), T2 = Math.PI * 2, ph = f * Math.PI / 2;
     for (let sy = 0; sy < 96 * R; sy++) for (let sx = 0; sx < 96 * R; sx++) { const x = sx / R, y = sy / R; // 公式用美術單位算，一點一點用 R 倍密度畫
       const s = Math.sin(T2 * (x / 96 + y / 48) + ph * 0.5) * 0.5 + Math.sin(T2 * (2 * x / 96 - y / 96) - ph * 0.5) * 0.3;
-      const n = Math.sin(T2 * (2 * x / 96 + y / 96) + ph * 0.25) * Math.sin(T2 * (x / 96 - 2 * y / 96) - ph * 0.25) + Math.sin(T2 * (5 * x / 96 + 3 * y / 96)) * 0.15;
-      if (n > 0.62) a.px(sx, sy, pick(POISON_P, 0.45 + (n - 0.62) * 2 + s * 0.08, sx, sy));     // 紫色的油光
-      else if (n < -0.72) a.px(sx, sy, pick([[120, 150, 50], [150, 180, 64]], 0.5 + s * 0.3, sx, sy)); // 黃綠色的浮渣
-      else a.px(sx, sy, pick(POISON_R, 0.42 + s * 0.1, sx, sy));
+      const wx = x + Math.sin(T2 * (y / 48) + ph * 0.5) * 7 + Math.sin(T2 * (x / 32 + y / 96)) * 4, wy = y + Math.sin(T2 * (x / 48) - ph * 0.5) * 6 + Math.sin(T2 * (y / 32 - x / 96) + 1) * 4;
+      const n = Math.sin(T2 * (wx / 96 + wy / 48)) + Math.sin(T2 * (wx / 48 - wy / 96) + 2) * 0.8, bd = Math.abs((n * 1.7 + 9) % 1 - 0.5); // 一圈圈被攪開的油光
+      if (n > 0.95) a.px(sx, sy, pick(POISON_P, 0.3 + (n - 0.95) * 0.7 + (bd < 0.07 ? 0.4 : 0), sx, sy)); // 紫色的油膜
+      else a.px(sx, sy, pick(POISON_R, 0.34 + s * 0.12 + (bd < 0.06 ? 0.3 : bd < 0.12 ? 0.14 : 0) + (n < -1.1 ? 0.16 : 0), sx, sy));
+    }
+    for (let i = 0; i < 9; i++) { // 冒上來的泡泡：從小變大，破掉剩一圈
+      const cx = hash2(i, 1, 9) * 96 * R, cy = hash2(i, 2, 9) * 96 * R, g = (f + i) % 4, rr = [1.5, 2.5, 3.5, 4.5][g], N = 96 * R; for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y * 1.2); if (d > rr || (g === 3 && d < rr - 1.2)) continue; a.px((cx + x + N) % N | 0, (cy + y + N) % N | 0, g === 3 ? [150, 190, 80] : x + y < -1 ? [226, 240, 150] : d > rr - 1 ? [70, 100, 40] : [156, 196, 84]); }
     }
     return G.hd(a.canvas(), R);
   });
@@ -955,7 +958,8 @@
       const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.62 + D[i] * 0.1 + 22; D[i + 1] = l * 0.8 + D[i + 1] * 0.1 + 34; D[i + 2] = Math.min(255, l * 0.95 + D[i + 2] * 0.1 + 62); }
     }
     if (d.theme === 'water') palaceArt(g, grid, mw, mh); // 河底水府：水底的青綠石板、沙堆、貝殼、海藻和珊瑚
-    if (d.theme === 'ash' || d.theme === 'lava') { // 赤焰谷：草地變成焦褐色的火山土、沙路偏紅；熔岩窟：石頭偏暗紅
+    if (TH && TH.puff) G.puffs(g, grid, mw, mh, TH); // 雲島的邊緣：一團一團的雲
+    if (!TH && d.theme === 'ash' || d.theme === 'lava') { // 赤焰谷：草地變成焦褐色的火山土、沙路偏紅；熔岩窟：石頭偏暗紅
       const D = g.art.d, cave = d.theme === 'lava';
       for (let i = 0; i < D.length; i += 4) {
         if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
@@ -987,7 +991,7 @@
         else { D[i] = l * 0.62 + D[i] * 0.16 + 16; D[i + 1] = l * 0.6 + D[i + 1] * 0.12 + 10; D[i + 2] = l * 0.52 + D[i + 2] * 0.1 + 6; }
       }
     }
-    if (d.theme === 'swamp' || d.theme === 'bog') { // 幽影沼澤：草地偏暗的墨綠、帶一點紫灰，像泡在濕氣裡；毒瘴洞：石頭偏暗綠，像長滿了青苔
+    if (!TH && d.theme === 'swamp' || d.theme === 'bog') { // 幽影沼澤：草地偏暗的墨綠、帶一點紫灰，像泡在濕氣裡；毒瘴洞：石頭偏暗綠，像長滿了青苔
       const D = g.art.d, bog = d.theme === 'bog';
       for (let i = 0; i < D.length; i += 4) {
         if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
@@ -1434,23 +1438,25 @@
   function objAt(c, tx, ty, at) {
     const v = hash2(tx, ty, 77);
     switch (c) {
-      case 'T': { const TH = G.terra[G.maps[G.st.map].theme], s = TH && TH.tree ? once('tree_' + G.maps[G.st.map].theme + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false, TH.tree)) : once('tree' + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false)); return [s, 29 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 62, 10, 4, 1]; }
+      case 'T': { const TH = G.terra[G.maps[G.st.map].theme], s = TH && TH.trees ? once('tree_' + G.maps[G.st.map].theme + (v * 6 | 0), () => G.paint.tree(11 + (v * 6 | 0) * 13, false, TH.trees[(v * 6 | 0) % TH.trees.length])) : TH && TH.tree ? once('tree_' + G.maps[G.st.map].theme + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false, TH.tree)) : once('tree' + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false)); return [s, 29 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 62, 10, 4, 1]; }
       case 'Y': { const s = once('treeY' + (v * 2 | 0), () => G.paint.tree(77 + (v * 2 | 0) * 7, true)); return [s, 29, 62, 10, 4, 1]; }
       case 'b': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.bush) return [once('bush_' + tm + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, 0, TH.bush)), 15, 23, 11, 4, 0.4]; }
         return [once('bush' + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, v * 3 | 0)), 15, 23, 11, 4, 0.4];
       case 'o': case 'Q': if (SNOWMAP) return [once('srock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5, null, SNOWC)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟當地的石頭一模一樣
         { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
         return [once('rock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5)), 14, 19, 11, 4];
-      case 'E': return [once('pine' + (v * 3 | 0), () => pine(7 + (v * 3 | 0) * 5)), 20, 62, 13, 4];
+      case 'E': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.pine) return [once('pineN' + (v * 4 | 0), () => G.paint.pine(7 + (v * 4 | 0) * 5, TH.pine, TH.pal.grass)), 22, 64, 12, 4, 1]; }
+        return [once('pine' + (v * 3 | 0), () => pine(7 + (v * 3 | 0) * 5)), 20, 62, 13, 4];
       case 'I': return [once('iceblock', iceBlock), 12, 27, 0, 0];
       case 'v': return [once('crack', crackRock), 15, 24, 12, 4];
       case 'j': case 'J': return [once('sw' + c, () => switchPost(c === 'J')), 10, 29, 8, 3];
       case 'L': return [once('lantern', lantern), 9, 42, 6, 2];
       case 'f': return [once('fence', fence), 13, 21, 0, 0];
-      case 'G': if (G.terra[G.maps[G.st.map].theme]) return [once('tomb' + (v * 4 | 0), () => G.paint.tomb(v * 4 | 0, G.terra.grave.rock, G.terra.grave.pal.grass)), 17, 34, 11, 3];
+      case 'G': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH) return [once('tomb_' + tm + (v * 4 | 0), () => G.paint.tomb(v * 4 | 0, G.terra.grave.rock, TH.pal.grass)), 17, 34, 11, 3]; }
         return [once('grave' + (v * 2 | 0), () => grave(v * 2 | 0)), 11, 24, 9, 3];
       case 'X': { const f = at(tx - 1, ty) === 'X' ? -2 : at(tx + 1, ty) === 'X' ? 2 : 0; return [once('lion' + f, () => lion(f)), 15, 32, 13, 4]; }
-      case 'B': return [once('bamboo' + (v * 3 | 0), () => bamboo(90 + (v * 3 | 0))), 17, 76, 12, 3];
+      case 'B': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.bamboo) return [once('bambooN' + (v * 5 | 0), () => G.paint.bamboo(90 + (v * 5 | 0) * 7, TH.bamboo)), 19 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 78, 11, 3, 0.4]; }
+        return [once('bamboo' + (v * 3 | 0), () => bamboo(90 + (v * 3 | 0))), 17, 76, 12, 3];
       case 'c': return [once('counter', counter), 13, 23, 0, 0];
       case 'K': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.dead) { const i = v * 5 | 0, sm = 'oQG'.includes(at(tx, ty - 1) || ' ') || 'oQG'.includes(at(tx, ty - 2) || ' '); return [once('dead_' + tm + i + sm, () => G.paint.deadTree(140 + i * 13, TH.dead, sm)), 30 - ((hash2(tx, ty, 78) - 0.5) * 8 | 0), 60, 8, 3, 0.35]; } }
         return [once('dead' + (v * 3 | 0), () => deadTree(140 + (v * 3 | 0) * 13)), 18, 46, 9, 3];
@@ -1497,7 +1503,7 @@
       case '^': return once('rug', rug);
       case 'o': case 'i': case '7': { // 冰面（湖面上凍住的石頭，底下也畫冰面）；鏡冰也先畫成冰面，上面再疊一層亮光
         const ic = (x, y) => { const q = at(x, y); return q === 'i' || q === '7' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };
-        if (!ic(tx, ty)) return null;
+        if (!ic(tx, ty)) return null; { const md = G.maps[G.st.map], TH = G.terra[md.theme]; if (TH && TH.ice && 'io'.includes(md.base[ty][tx])) return null; } // 原本就結冰的湖：已經畫在地面裡了
         const m = (ic(tx, ty - 1) ? 0 : 1) | (ic(tx, ty + 1) ? 0 : 2) | (ic(tx - 1, ty) ? 0 : 4) | (ic(tx + 1, ty) ? 0 : 8), v = hash2(tx, ty, 41) * 3 | 0; return once('ice' + m + '_' + v, () => iceTile(m, v));
       }
     }

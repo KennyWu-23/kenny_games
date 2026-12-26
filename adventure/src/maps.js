@@ -126,7 +126,7 @@
 
     // ── 東：迷霧竹林 ──
     forest: {
-      name: '迷霧竹林', fog: 0.4, fogCol: [196, 212, 204], fogR: 84,  // 淡淡的白霧，只遮住遠處（教學區，比幽影沼澤的濃霧淡很多）
+      name: '迷霧竹林', theme: 'bamboo', fog: 0.4, fogCol: [196, 212, 204], fogR: 84,  // 淡淡的白霧，只遮住遠處（教學區，比幽影沼澤的濃霧淡很多）
       build() {
         const m = M(44, 28, '.').frame('B');
         m.rect(0, 13, 30, 2, '_');
@@ -344,7 +344,7 @@
     // ── 南：赤沙河 ──
     // 河水往東流（flow）：踩在淺灘急流 r 上會被往東推
     river: {
-      name: '赤沙河', fishSpot: 'river', flow: [1, 0],
+      name: '赤沙河', theme: 'redriver', fishSpot: 'river', flow: [1, 0],
       build() {
         const m = M(40, 30, '.').frame('T');
         m.rect(19, 0, 2, 29, '_').rect(1, 11, 38, 1, '_').rect(1, 17, 38, 1, '_');

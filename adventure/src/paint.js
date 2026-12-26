@@ -111,7 +111,33 @@
     const k = 0.66, Q = new Px(116, 128), X = 58, B = 123, j = i => (h2(i, 7, seed) - 0.5) * 12, R = leaf || (blossom ? PINK : GREEN);
     trunk(Q, [[X - 2, B], [X + 2 + j(1) * 0.3, B - 40 * k], [X + j(2) * k, B - 86 * k]], 6.4, 3.6, seed); for (const d of [-14, -7, 9, 15]) trunk(Q, [[X + d * k, B + 1], [X + d * 0.4 * k, B - 12 * k]], 1.8, 2.8, seed);
     trunk(Q, [[X, B - 56 * k], [X - 28 * k, B - 88 * k]], 2.8, 1.8, seed); trunk(Q, [[X, B - 62 * k], [X + 30 * k, B - 92 * k]], 2.8, 1.8, seed);
-    foliage(Q, [[34, -84, 32, 25, -0.22], [-38, -82, 32, 24, -0.12], [4, -78, 36, 22, -0.26], [38 + j(3), -108, 33, 27, -0.1], [-40 + j(4), -110, 34, 28, 0.02], [16 + j(5), -136, 35, 29, 0], [-16 + j(6), -140, 36, 29, 0.1], [-6, -108, 36, 28, 0.06]].map(b => [X + b[0] * k, B + b[1] * k, b[2] * k, b[3] * k, b[4]]), R, seed, 0.2); return Q.edge().cv();
+    foliage(Q, [[34, -84, 32, 25, -0.22], [-38, -82, 32, 24, -0.12], [4, -78, 36, 22, -0.26], [38 + j(3), -108, 33, 27, -0.1], [-40 + j(4), -110, 34, 28, 0.02], [16 + j(5), -136, 35, 29, 0], [-16 + j(6), -140, 36, 29, 0.1], [-6, -108, 36, 28, 0.06]].map(b => [X + b[0] * k, B + b[1] * k, b[2] * k, b[3] * k, b[4]]), R, seed, 0.2);
+    if (R.hang) for (let i = 0; i < 17; i++) { let x = X - 44 + h2(i, 3, seed) * 88, y = B - 64 + h2(i, 4, seed) * 14; const L = 9 + h2(i, 5, seed) * 20; for (let t = 0; t < L; t++) { const u = Math.sin(t * 0.35 + i) * 0.8; Q.set(x + u, y + t, pick(R.hang, 0.75 - t / L * 0.5)); if (t < L * 0.6) Q.set(x + u + 1, y + t, pick(R.hang, 0.45 - t / L * 0.4)); } } // 垂下來的苔
+    return Q.edge().cv();
+  };
+  // 竹叢：三四根粗細不一的竹竿，一節一節，上半部一簇簇往下垂的細葉；錨點 [19, 78]（美術單位）
+  T.bamboo = function (seed, R) {
+    const Q = new Px(80, 162), r = (i, j) => h2(i, j, seed), B = 155, N = 3 + (r(9, 9) < 0.4 ? 1 : 0), st = [];
+    for (let k = 0; k < N; k++) st.push({ x: 13 + (k + 0.15 + r(k, 1) * 0.7) * 52 / N, top: 10 + r(k, 2) * 34, w: 2.4 + r(k, 3) * 1.3, ln: (r(k, 4) - 0.5) * 15, b: B - r(k, 5) * 6, d: r(k, 6) });
+    st.sort((a, b) => a.b - b.b);
+    const leaf = (x, y, an, L, v) => { for (let t = 0; t <= L; t += 0.6) { const k = t / L, w = Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.12)) * 1.9, px = x + Math.cos(an) * t, py = y + Math.sin(an) * t + k * k * 3; for (let e = -w; e <= w; e++) Q.set(px - Math.sin(an) * e, py + Math.cos(an) * e, pick(R, v - (e > 0.4 ? 0.16 : e < -0.6 ? -0.12 : 0) - k * 0.06)); } };
+    const at = (s, y) => { const k = (s.b - y) / (s.b - s.top); return s.x + s.ln * k * k; };
+    const spray = (s, front, k) => { for (let i = 0; i < 8; i++) { if ((i & 1) === front) continue; const y = s.top + i * 9.5 + r(i, k + 20) * 5, x = at(s, y), sd = ((i >> 1) + k) & 1 ? 1 : -1, v = (front ? 0.36 : 0.64) + (r(i, k + 40) - 0.5) * 0.16 - i * 0.018; for (let j = 0; j < 4; j++) { const an = sd > 0 ? 0.05 + j * 0.42 + r(i, j + 50) * 0.25 : Math.PI - 0.05 - j * 0.42 - r(i, j + 60) * 0.25; leaf(x + sd * 3, y + j * 1.5, an, 13 + r(j, i + 70) * 7 - j * 1.4, v - (sd > 0 ? 0.08 : 0) + (j === 1 ? 0.08 : 0)); } } };
+    st.forEach((s, k) => {
+      spray(s, 1, k);
+      for (let y = s.b | 0; y > s.top; y--) { const x = at(s, y), nd = (y - s.top) % 25, w = s.w + (nd < 2 ? 0.8 : 0); for (let e = -Math.ceil(w); e <= w; e++) { const u = e / w; if (Math.abs(u) > 1) continue; Q.set(x + e, y, pick(R, 0.66 - s.d * 0.12 - u * 0.34 - Math.max(0, u) * 0.12 + (nd < 1 ? -0.42 : nd < 2 ? 0.26 : nd < 4 ? 0.1 : -nd * 0.004) - Math.max(0, (y - s.b + 26) / 26) * 0.2)); } }
+      spray(s, 0, k);
+    });
+    for (let i = 0; i < 9; i++) leaf(12 + r(i, 80) * 54, B - 1 - r(i, 81) * 5, -Math.PI * (0.15 + r(i, 82) * 0.7), 6 + r(i, 83) * 6, 0.36 + r(i, 84) * 0.2);
+    return Q.edge().cv();
+  };
+  // 雪松：一層層往外垂的枝條，每一枝上面壓著雪；錨點 [22, 64]（美術單位）
+  T.pine = function (seed, R, SN) {
+    const Q = new Px(88, 134), r = (i, j) => h2(i, j, seed), X = 44, B = 128; trunk(Q, [[X, B], [X, B - 26]], 4.2, 3.4, seed); for (const d of [-9, 9]) trunk(Q, [[X + d, B + 1], [X + d * 0.3, B - 7]], 1.4, 2.4, seed);
+    const bough = (cx, cy, rx, ry, u, lit) => { for (let y = -ry; y <= ry + 3; y++) for (let x = -rx; x <= rx; x++) { const p = x / rx, dr = p * p * ry * 0.7 * 0.6 + u * x * 0.22, yy = y - dr, q = yy / ry, jag = h2(cx + x | 0, 3, seed + 7) * 3.4; if (p * p + q * q > 1 && !(yy > 0 && yy < Math.sqrt(Math.max(0, 1 - p * p)) * ry + jag && Math.abs(p) < 0.92)) continue; const sn = q < -0.12 + Math.sin((cx + x) * 0.7 + seed) * 0.2; Q.set(cx + x, cy + y, sn ? pick(SN, 0.9 - p * 0.14 - u * 0.2 + lit * 0.5 + (q > -0.32 ? -0.24 : 0)) : pick(R, 0.52 - p * 0.14 - u * 0.24 - q * 0.22 + lit + (h2(cx + x | 0, (cy + y) >> 2, seed) - 0.5) * 0.26)); } };
+    for (let L = 0; L < 6; L++) { const y = B - 24 - L * 16.5, w = 35 - L * 5.6, n = Math.max(1, 6 - L); for (let row = 0; row < 2; row++) for (let i = 0; i < n + 1 - row; i++) { const m = n + 1 - row, u = m === 1 ? 0 : (i / (m - 1)) * 2 - 1, rx = 8.5 + (5 - L) * 0.7; bough(X + u * (w - rx) * (row ? 0.75 : 1) + (r(i, L) - 0.5) * 3, y + u * u * 5 - (row ? 0 : 6) + (row ? 3 : 0), rx, 6.4, u, row ? 0.04 : -0.1); } }
+    bough(X, B - 114, 5, 6, 0, 0.06); for (let k = 0; k < 9; k++) Q.set(X + (k > 5 ? 0 : 0), B - 119 - k, SN[SN.length - 1 - (k > 6 ? 1 : 0)]);
+    return Q.edge().cv();
   };
   // 枯樹：歪歪扭扭的主幹，一路分叉到細枝；R 是樹皮的色階（每一區不同）
   T.deadTree = function (seed, R, small) {
@@ -122,7 +148,7 @@
       trunk(Q, [[x, y], [mx, my], [ex, ey]], w, Math.max(0.5, w * 0.62), seed + n, R);
     };
     const an = Math.PI / 2 + (r(90) - 0.5) * 0.4; for (const d of [-13, -7, 8, 14]) trunk(Q, [[60 + d, 121], [60 + d * 0.3, 111]], 1.4, 2.8, seed, R);
-    if (small) grow(60, 119, an, 23, 4.6, 4); else grow(60, 119, an, 40, 6, 4); return Q.edge().cv(); // small：後面緊貼著石頭、墓碑時用矮的，才不會像頂著石頭
+    if (small) grow(60, 119, an, 23, 4.6, 4); else grow(60, 119, an, 40, 6, 4); if (R.ember) for (let i = 0; i < 1400; i++) { const x = h2(i, 1, seed) * 120 | 0, y = h2(i, 2, seed) * 118 | 0; if (Q.d[(y * 120 + x) * 4 + 3] && h2(x >> 2, y >> 3, seed) < 0.13) { Q.set(x, y, R.ember[i % 3]); Q.set(x, y + 1, R.ember[0]); } } return Q.edge().cv(); // small：後面緊貼著石頭、墓碑時用矮的，才不會像頂著石頭
   };
   // 椰子樹（綠洲的蜃景）：一節一節的彎樹幹，頂上一圈往外垂的羽狀葉；錨點 [30, 58]（美術單位）
   T.palm = function (seed) {
