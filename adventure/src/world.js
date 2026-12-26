@@ -1018,25 +1018,28 @@
       }
     }
     if (late) bakeRaised(g.art, grid, mw, mh, TH, HL);
-    // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
+    // 岸邊的浪花：三圈白線。第一圈貼著岸、幾乎不斷，外面兩圈斷斷續續，畫的時候輪流浮現
     // 浪花的圖只涵蓋有水的那一塊（沒有水的地圖就沒有），省記憶體
     let fx0 = mw, fy0 = mh, fx1 = -1, fy1 = -1;
     for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) if (MAT(grid[ty][tx]) === 7) { fx0 = Math.min(fx0, tx); fy0 = Math.min(fy0, ty); fx1 = Math.max(fx1, tx); fy1 = Math.max(fy1, ty); }
-    const foam = fx1 < 0 ? null : { x: fx0 * AT, y: fy0 * AT, imgs: [0, 1].map(f => {
-      const gD = g.D, iv = 1 / gD, T = AT * gD, ox = fx0 * T, oy = fy0 * T, a = new Art((fx1 - fx0 + 1) * T, (fy1 - fy0 + 1) * T), fz = new Uint8Array(g.aw * g.ah); // 和地面一樣 R 倍密度：浪花線只有 1 個像素粗
-      for (let y = oy; y < oy + a.h; y++) {
+    const foam = fx1 < 0 ? null : (() => {
+      const gD = g.D, iv = 1 / gD, T = AT * gD, ox = fx0 * T, oy = fy0 * T, w = (fx1 - fx0 + 1) * T, h = (fy1 - fy0 + 1) * T, A = [0, 1, 2].map(() => new Art(w, h)), lo = [1.2, 2.4, 4.2], sp = [1, 1.6, 2.4]; // 和地面一樣 R 倍密度：浪花線只有 1 個像素粗。三張一次掃完
+      for (let y = oy; y < oy + h; y++) {
         if (!g.wetRow[y / T | 0]) continue; // 這一排格子沒有水
-        for (let x = ox; x < ox + a.w; x++) {
+        for (let x = ox; x < ox + w; x++) {
           const q = y * g.w + x; if (g.mat[q] !== 7) continue;
-          const sd = g.wSide[q], up = g.wUp[q], dd = Math.min(sd || 99, up >= 5 * gD ? up - 3 * gD : 99); if (dd < 2 * gD || dd > 4 * gD) continue;
-          const X = x * iv, Y = y * iv, ai = (Y | 0) * g.aw + (X | 0); if (!fz[ai]) fz[ai] = vnoise((X | 0) / 5, (Y | 0) / 5, 40 + f) > 0.5 ? 2 : 1; // 每個美術單位算一次
-          const want = (fz[ai] + 1) * gD;
-          if (dd === want && hash2(X >> 1, Y >> 1, 50 + f) < 0.75) a.px(x - ox, y - oy, [230, 246, 255], 200);
-          else if (dd === want + 1 && hash2(x, y, 52 + f) < 0.25) a.px(x - ox, y - oy, [200, 236, 255], 120);
+          const sd = g.wSide[q], up = g.wUp[q], dd = Math.min(sd || 99, up >= 5 * gD ? up - 3 * gD : 99); if (dd < gD || dd > 7 * gD) continue;
+          const X = x * iv, Y = y * iv;
+          for (let f = 0; f < 3; f++) {
+            if (dd < Math.floor(lo[f] * gD) || dd > Math.ceil((lo[f] + sp[f]) * gD) + 1) continue; // 不在這一圈的範圍
+            const nz = vnoise((X | 0) / 7, (Y | 0) / 7, 40 + f); if (f && nz < 0.42) continue; const want = Math.round((lo[f] + nz * sp[f]) * gD);
+            if (dd === want && (!f ? hash2(X >> 1, Y >> 1, 50) < 0.94 : hash2(X >> 2, Y >> 1, 50 + f) < 0.85)) A[f].px(x - ox, y - oy, [230, 246, 255], 200);
+            else if (dd === want + 1 && hash2(x, y, 52 + f) < 0.25) A[f].px(x - ox, y - oy, [200, 236, 255], 120);
+          }
         }
       }
-      return G.hd(a.canvas(), gD);
-    }) };
+      return { x: fx0 * AT, y: fy0 * AT, imgs: A.map(a => G.hd(a.canvas(), gD)) };
+    })();
     // 房子
     const keepH = { roof: PAL.roof, beam: PAL.beam }; if (d.theme === 'sky') Object.assign(PAL, { roof: ramp('#e0b040', 6, 0.42), beam: ramp('#b8302a', 4, 0.3) }); // 雲宮的大殿：金色屋頂、紅柱子
     const houses = [], seen = new Set(), isH = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh && 'RHD'.includes(grid[y][x]);
@@ -1708,12 +1711,13 @@
       if (c === '6') { coolRock(tx, ty, tx * AT - camX, ty * AT - camY); continue; } // 被水澆熄的熔岩
       if (c === 'p') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒沼
       if (c === '&') { ctx.drawImage(POISON[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT); ctx.fillStyle = 'rgba(20,8,28,0.5)'; ctx.fillRect(tx * AT - camX, ty * AT - camY, AT, AT); continue; } // 毒水溝：比毒沼更深更暗
-      if (c !== '~' && c !== '=' && c !== 'r' && c !== 't' && c !== '4') continue;
-      ctx.drawImage(WATER[wf], (tx * AT) % 96, (ty * AT) % 96, AT, AT, tx * AT - camX, ty * AT - camY, AT, AT);
     }
+    const WV = { x0, y0, x1, y1, camX, camY, t: st.t }, md1 = G.maps[st.map]; // 水（water.js）
+    if (!M.shore && M.foam) M.shore = G.water.shoreMap(md1.base, mw, mh, c => '~=rt4'.includes(c));
+    G.water.surface(ctx, at, WV, c => c && '~rt4'.includes(c) || (c === '=' && !lavaMap), indoor ? null : md1.flow, M.shore);
     // 2. 地面、浪花、貼地的東西（橋、樓梯、樹樁、地毯）
     ctx.drawImage(M.ground, -camX, -camY);
-    if (M.foam) { ctx.globalAlpha = 0.75; ctx.drawImage(M.foam.imgs[Math.floor(st.t * 2.2) % 2], M.foam.x - camX, M.foam.y - camY); ctx.globalAlpha = 1; }
+    if (M.foam) { const F = (i, a) => { if (a > 0.02) { ctx.globalAlpha = a; ctx.drawImage(M.foam.imgs[i], M.foam.x - camX, M.foam.y - camY); } }; F(0, 0.85); F(1, 0.8 * Math.max(0, Math.sin(st.t * 1.5))); F(2, 0.55 * Math.max(0, Math.sin(st.t * 1.5 - 1))); ctx.globalAlpha = 1; } // 岸邊：貼著岸的白線一直都在，外面兩圈一波波推出去
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const f = flatAt(at(tx, ty), tx, ty, at); if (f) ctx.drawImage(f, tx * AT - camX + ((AT - G.iw(f)) >> 1), ty * AT - camY + ((AT - G.ih(f)) >> 1)); }
     // 迷宮地上的洞（0）：黑漆漆的，上緣看得到洞壁（往下一層的落差），左右、下緣一圈石頭的邊
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
@@ -1730,18 +1734,7 @@
     if (theme === 'water') caustics(st.t, camX, camY); // 河底水府：地上晃動的水波光紋
     const wet = st.rain || 0; if (wet > 0.02) rainSplash(st, wet, at, camX, camY); // 下雨：地上濺起的水花、水面的漣漪
     if (G.maps[st.map].gallery && !st.mini && G.spr.lantern) { const im = G.spr.lantern; for (const lx of [60, 160, 250]) ctx.drawImage(im, A(lx - 6) - camX, A(32) - camY, G.iw(im) * K, G.ih(im) * K); } // 彈弓屋：沒在玩的時候，三盞燈籠靶掛在銅桿上
-    // 淺灘急流：比深水淺、透出一點河底的顏色，再加上順著水流方向一直移動的白色水紋
-
-    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      if (at(tx, ty) !== 'r') continue; const X = tx * AT - camX, Y = ty * AT - camY;
-      const fw = G.flowAt ? G.flowAt(tx, ty) : [1, 0, 32], flow = fw, strong = fw[2] > 80; // 每一格自己的方向；特別急的水（逆著走不過去）水紋又多又快
-      ctx.fillStyle = strong ? 'rgba(200,225,230,0.5)' : 'rgba(170,200,190,0.38)'; ctx.fillRect(X, Y, AT, AT);
-      ctx.fillStyle = 'rgba(235,250,255,0.75)';
-      for (let i = 0; i < (strong ? 7 : 4); i++) {
-        const s = Math.floor(st.t * (strong ? 120 : 46) + hash2(tx, ty, i) * AT + i * 6) % AT, side = 2 + (hash2(tx, ty, i + 7) * 19 | 0);
-        ctx.fillRect(X + (flow[0] ? (flow[0] > 0 ? s : AT - 1 - s) : side), Y + (flow[1] ? (flow[1] > 0 ? s : AT - 1 - s) : side), flow[0] ? 4 : 1, flow[1] ? 4 : 1);
-      }
-    }
+    G.water.rapids(ctx, at, WV, G.flowAt); if (theme === 'water' || theme === 'ruin') G.water.falls(ctx, M.falls || (M.falls = G.water.fallSpots(md1.base, mw, mh)), WV); if (!opt.noPlayer) G.water.wake(ctx, st, at, WV); // 急流、牆上的出水口、踩水的水痕
     if (st.quick) drawQuick(st, at, camX, camY, wf); // 流沙、海市蜃樓的綠洲
     // 浮雲：凝成雲的時候是一塊軟綿綿的雲（快散的時候一閃一閃），散開的時候只剩一圈淡淡的虛線
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
