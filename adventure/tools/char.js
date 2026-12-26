@@ -22,7 +22,12 @@
   for (const h of [0, 1]) {
     const put = (k, cs, fps) => { res.img['hero' + h + '_' + k] = sheet(cs, fps); };
     for (let d = 0; d < 4; d++) put('dir' + d, [hero(h, d, {}, 0.01)], 0);
-    [['f', 0], ['b', 1], ['s', 3]].forEach(([k, d]) => { put('idle_' + k, seq(32, i => hero(h, d, {}, (i + 0.5) / 8)), 8); put('walk_' + k, seq(8, i => hero(h, d, { walk: (i + 0.5) / 2 }, 1)), 12); });
+    [['f', 0], ['b', 1], ['s', 3]].forEach(([k, d]) => { put('idle_' + k, seq(32, i => hero(h, d, {}, (i + 0.5) / 8)), 8); put('walk_' + k, h ? seq(8, i => hero(h, d, { walk: (i + 0.5) / 2 }, 1)) : seq(12, i => hero(0, d, { pose: ['walk', i] }, 1)), h ? 12 : 24); });
+    if (!h) { // 悟空（monkey.js）另外有衝刺的小跑、舉寶物，拿武器的動作往左往右是不同的圖
+      put('dash', seq(12, i => hero(0, 3, { pose: ['dash', i] }, 1)), 40); put('hold', seq(16, i => hero(0, 0, { pose: ['hold', i] }, 1)), 10);
+      [['l', 2], ['r', 3]].forEach(([k, d]) => put('chgw_' + k, seq(12, i => hero(0, d, { pose: ['chgw', i], chg: true, chargeK: 1 }, 20 + i / 24)), 24));
+      put('atk_l', seq(20, i => { const s = i / 30; return hero(0, 2, { atk: Math.max(0, 0.3 - s) }, 170 + s); }), 24);
+    }
     // 攻擊：照遊戲的時間（0.3 秒揮完、0.14 秒收勢），每 1/30 秒一格，後面停一下再重來
     [['f', 0], ['s', 3]].forEach(([k, d]) => { const T0 = 100 + h * 10 + d; put('atk_' + k, seq(20, i => { const s = i / 30; return hero(h, d, { atk: Math.max(0, 0.3 - s) }, T0 + s); }), 24); });
     put('chg', seq(12, i => hero(h, 0, { chg: true, chargeK: 1 }, 20 + (i + 0.5) / 14)), 14);

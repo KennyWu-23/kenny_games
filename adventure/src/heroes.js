@@ -1,4 +1,4 @@
-// 主角的精緻像素圖（2 倍密度 56x72，畫面上佔 28x36）：金箍小猴耳少年孫悟空、雙丸子頭白衣小龍女。
+// 小龍女的精緻像素圖（2 倍密度 56x72，畫面上佔 28x36）：雙丸子頭、小龍角、白衣藍領。悟空在 monkey.js。
 // 每個部位用佔位字元畫形狀，再用 tone() 依位置上明暗；分層疊起來做走路和攻擊的影格。
 (function () {
   const W = 56, H = 72, FOOT = 70;
@@ -85,142 +85,6 @@
   const layL = (g, P, dx, dy, fn) => { if (!P.sh) return lay(g, dx, dy, fn); const t = blank(g[0].length, g.length); fn(t); for (let y = 0; y < g.length; y++) { const o = Math.round(dx * Math.max(0, Math.min(1, (y - 57) / 8))); for (let x = 0; x < g[0].length; x++) if (t[y][x] !== '.') set(g, x + o, y + Math.round(dy), t[y][x]); } };
   const shear = (t, y0, y1, dx) => { if (dx) for (let y = y0; y <= y1; y++) { const o = Math.round(dx * (y - y0) / (y1 - y0)), r = t[y].slice(); for (let x = 0; x < W; x++) t[y][x] = r[x - o] || '.'; } };
   const SHUT = ['.......', '.......', '.......', 'EEEEEEE', '.EEEEE.'], OUCH = ['EE.....', '..EEE..', '....EEE', '..EEE..', 'EE.....'];
-  // 影格：0 站、1 跨步、2 經過、3 另一腳跨步、4 攻擊（打出去），5 起手、6 收勢
-  // 揮棍／揮劍的三格（兩個主角共用；右手從身體內側往外側揮：起手時手在身體另一側，收勢時甩到握棍那一側）：hand 是握棍那隻手的位置（fb 正面、bk 背面、sd 側面，2 倍密度格子座標），tw 是身體跟著扭的方向（fb、bk 畫面左右；sd 頭往前傾）
-  const POSE = [
-    // 走路（影格 1～3）：頭和上半身完全不動（不下沉、不左右偏、側面不前傾），只有兩腳交錯、手小小地前後擺
-    //   （2026-12-26 參考《逸劍風雲訣》：全身跟著步伐晃，角色又在畫面正中間，看起來像整個畫面在震）
-    { bob: 0, leg: [0, 0], arm: [0, 0], near: 0, far: 0, nearY: 0, farY: 0, armX: 0, swing: 0 },
-    { bob: 0, leg: [-3, 0], arm: [1, -2], near: -3, far: 3, nearY: 0, farY: 0, armX: 1, swing: 2 },
-    { bob: 0, leg: [0, 0], arm: [0, 0], near: 0, far: 0, nearY: -2, farY: 0, armX: 0, swing: 0 },
-    { bob: 0, leg: [0, -3], arm: [-2, 1], near: 3, far: -3, nearY: 0, farY: 0, armX: -1, swing: -2 },
-    { bob: 1, leg: [0, 0], arm: [0, 1], near: -3, far: 2, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: 0, bk: 0, sd: -1 }, hand: { fb: [19, 54], bk: [41, 40], sd: [17, 47] } },
-    { bob: 0, leg: [0, 0], arm: [0, -1], near: -1, far: 1, nearY: 0, farY: 0, armX: 1, atk: true, legX: [-1, 1], tw: { fb: 1, bk: -1, sd: 1 }, hand: { fb: [37, 51], bk: [13, 42], sd: [19, 39] }, under: true },
-    { bob: 1, leg: [0, 0], arm: [0, 1], near: -4, far: 3, nearY: 0, farY: 0, armX: -1, atk: true, legX: [-1, 1], tw: { fb: -1, bk: 1, sd: -1 }, hand: { fb: [9, 50], bk: [47, 45], sd: [19, 52] } },
-    // 推東西：兩手往前頂、身體往前傾，兩格輪流踏步（影格 7、8）；push 是兩隻手的位置（側面：[前面那隻, 後面那隻]）
-    { bob: 1, leg: [-1, 0], arm: [0, 0], near: -2, far: 4, nearY: 0, farY: 0, armX: 0, tw: { fb: 0, bk: 0, sd: -2 }, push: { fb: [[21, 46], [35, 46]], bk: [[17, 38], [39, 38]], sd: [[10, 45], [12, 43]] } },
-    { bob: 1, leg: [0, -1], arm: [0, 0], near: 1, far: 1, nearY: -1, farY: 0, armX: 0, tw: { fb: 0, bk: 0, sd: -2 }, push: { fb: [[21, 45], [35, 45]], bk: [[17, 37], [39, 37]], sd: [[11, 45], [13, 43]] } }
-  ];
-
-  // ═════════════ 孫悟空：人的臉（2026-12-24 定案：設計稿 B「小猴耳少年」＋F 的紅眼線），金箍、小猴耳、尾巴，紅色短衫，綁腿布鞋 ═════════════
-  // 深棕刺刺短髮、金色眼睛（火眼金睛）、往中間壓的眉毛、歪嘴笑露虎牙；眼尾和臉頰各一筆紅（像戲曲臉譜）；手臂露出皮膚戴金色護腕
-  const mkM = () => mats({ fur: ['#8a5228', 6, 0.5], hair: ['#4a2a18', 5, 0.46], face: ['#f2c49a', 4, 0.26], gold: ['#e8b838', 4, 0.42], vest: ['#c42e26', 5, 0.42], sash: ['#e8b838', 3, 0.36], shorts: ['#e8862c', 4, 0.36], stripe: ['#3a1e10', 1], iris: ['#e8a018', 3, 0.42], ink: ['#1e0e08', 1], wht: ['#ffffff', 1], mouth: ['#5a1a10', 1], tooth: ['#fffaf0', 1], blush: ['#f29a82', 1], red: ['#d0302a', 1], wrap: ['#e6dcc6', 3, 0.22], shoe: ['#4a2e1e', 3, 0.3] });
-  const stripes = (t, M) => { for (let y = 52; y <= 59; y++) for (let x = 0; x < W; x++) if (M.shorts.includes(get(t, x, y)) && (x * 2 + y * 3) % 9 < 2) set(t, x, y, M.stripe[0]); };
-  // 金箍：沿著頭頂弧線的一圈金帶（只畫在已經有東西的格子上）
-  function mBand(g, M, cy, x0, x1, cx) { for (let x = x0; x <= x1; x++) { const y = Math.round(cy + ((x + 0.5 - cx) / 15) ** 2 * 3); if (get(g, x, y) === '.') continue; set(g, x, y, M.gold[3]); set(g, x, y + 1, M.gold[1]); } }
-  // 瀏海：正面 x = 14..41 時頭髮往下蓋到第幾列（刺刺的，左右對稱）
-  const BANG = [7, 6, 4, 2, 3, 5, 3, 1, 2, 4, 2, 0, 2, 4], bang = x => 15 + BANG[Math.max(0, Math.min(13, (x < 28 ? x : 55 - x) - 14))];
-  // 握棍的手臂：從肩膀 sh 伸到手 hand，手腕戴護腕
-  function reach(t, M, sh, hand, k) {
-    const [hx, hy] = hand, d = Math.hypot(hx - sh[0], hy - sh[1]) || 1, ux = (sh[0] - hx) / d, uy = (sh[1] - hy) / d;
-    path(t, [sh, [hx + ux * 2, hy + uy * 2]], 3.2, 2.6, '8'); tone(t, '8', M.face, 3);
-    const wx = hx + ux * 3.6, wy = hy + uy * 3.6;
-    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (M.face.includes(get(t, x, y))) { const q = Math.hypot(x + 0.5 - wx, y + 0.5 - wy); if (q < 2.9) set(t, x, y, M.gold[(x + 0.5 - wx) * uy - (y + 0.5 - wy) * ux > 0 ? 1 : 2]); }
-    ell(t, hx, hy, 2.9, 2.6, '9'); tone(t, '9', M.face, k);
-  }
-  // 正面／背面的一隻手：cx 是手臂中心；hand 是揮棍時握棍的手的位置
-  function mArm(t, M, cx, hand, back) {
-    const s = cx < 28 ? -1 : 1;
-    if (hand) reach(t, M, [cx, 44], hand, back ? 1 : 2);
-    else {
-      ell(t, cx, 47, 3.4, 6, '8'); tone(t, '8', M.face, 2); ell(t, cx + s * -0.5, 53.5, 3, 2.6, '9'); tone(t, '9', M.face, back ? 1 : 2);
-      for (let x = 0; x < W; x++) for (const y of [50, 51]) if (M.face.includes(get(t, x, y)) && Math.abs(x + 0.5 - cx) < 4) set(t, x, y, M.gold[y === 50 ? 2 : 1]); // 護腕
-    }
-    ell(t, cx, 43, 4, 3.6, 'v'); tone(t, 'v', M.vest, 3);
-    for (let x = 0; x < W; x++) for (const y of [46, 47]) if (M.vest.includes(get(t, x, y))) set(t, x, y, M.gold[y === 46 ? 2 : 1]);
-  }
-  // 腳：綁腿（斜斜的布紋）＋布鞋
-  function mLeg(t, M, x0, x1, fx, fr, sole, k) {
-    spans(t, 58, 66, () => [x0, x1], '1'); tone(t, '1', M.wrap, k); for (let y = 59; y <= 65; y += 2) for (let x = x0; x <= x1; x++) if (M.wrap.includes(get(t, x, y)) && (x + y) % 3 === 0) set(t, x, y, M.wrap[0]);
-    ell(t, fx, sole, fr, 2.6, '2'); tone(t, '2', M.shoe, k - 1);
-  }
-  function monkeyFB(back, P) {
-    const { pal, M } = mkM(), g = blank(), b = P.bob, tw = P.tw ? P.tw[back ? 'bk' : 'fb'] : 0, hw = P.hw ? P.hw[back ? 'bk' : 'fb'] : tw, hand = P.hand && P.hand[back ? 'bk' : 'fb'];
-    // 揮棍：用右手（正面在畫面左邊、背面在畫面右邊）；起手時背面那隻手橫到身體前面（從背後只看得到手）
-    const ai = back ? 1 : 0, CX = [15.5, 40.5], hold = () => lay(g, tw, b, t => mArm(t, M, CX[ai], hand, back)), idle = () => lay(g, tw, b + P.arm[1 - ai], t => mArm(t, M, CX[1 - ai], null, back));
-    if (!back) lay(g, tw, b, t => { path(t, flow(P, [[38, 56], [46, 58], [50, 52], [49, 45], [45, 43], [43, 46]]), 2, 1.3, '@'); tone(t, '@', M.fur.slice(1, 5)); });
-    [[19, 21.5], [30, 34.5]].forEach(([x0, fx], i) => layL(g, P, P.legX ? P.legX[i] : 0, P.leg[i], t => mLeg(t, M, x0, x0 + 6, fx, 5, 68, back ? 2 : 3)));
-    if (hand && back && P.under) hold();
-    lay(g, tw, b, t => {
-      sR(t, 52, 59, y => 10.5 - (y - 52) * 0.15, (x, y) => y >= 58 && Math.abs(x - 27.5) < 2 ? '.' : '3'); tone(t, '3', M.shorts, 2); stripes(t, M);
-      ell(t, 28, 47, 11, 9, '4'); tone(t, '4', M.vest, 2);
-      if (!back) {
-        sL(t, 22, 39, 28, 47, M.gold[3], 1); sL(t, 23, 39, 28, 48, M.gold[1], 1); ell(t, 28, 39.5, 3.4, 1.6, M.face[1]);
-        for (const [x, y] of [[21, 44], [24, 50], [33, 44], [31, 50], [19, 49], [36, 49]]) { set(t, x, y, M.gold[2]); set(t, x + 1, y, M.gold[1]); set(t, x, y - 1, M.gold[1]); }
-        for (const y of [46, 49]) { set(t, 27, y, M.gold[3]); set(t, 28, y, M.gold[2]); }
-      } else { sL(t, 27, 40, 27, 51, M.gold[1]); for (const [x, y] of [[22, 45], [33, 45], [27, 49]]) { set(t, x, y, M.gold[2]); set(t, x + 1, y, M.gold[1]); } }
-      sR(t, 52, 54, 10.8, '6'); tone(t, '6', M.sash);
-      if (!back) { ell(t, 20, 55, 2.4, 2, '7'); path(t, flow(P, [[19, 56], [17, 61]], 0.6), 1.1, 0.8, '7'); path(t, flow(P, [[21, 56], [21, 62]], 0.6), 1.1, 0.8, '7'); } else ell(t, 28, 53, 3, 2.2, '7');
-      tone(t, '7', M.sash, 2);
-    });
-    if (hand) { idle(); if (!(back && P.under)) hold(); }
-    else if (P.push) { const ph = P.push[back ? 'bk' : 'fb']; lay(g, 0, b, t => mArm(t, M, 15.5, ph[0], back)); lay(g, 0, b, t => mArm(t, M, 40.5, ph[1], back)); }
-    else { lay(g, tw, b + P.arm[0], t => mArm(t, M, 15.5, null, back)); lay(g, tw, b + P.arm[1], t => mArm(t, M, 40.5, null, back)); }
-    lay(g, hw, b, t => {
-      sE(t, 17.5, 23, 4, 4.6, '0'); tone(t, '0', M.hair, 3); if (!back) sE(t, 17.4, 23.4, 2.2, 2.8, M.face[1]); // 小猴耳
-      ell(t, 28, 21, 16, 15, '#');
-      for (const s of [[[22, 8], [19, 0], [27, 6]], [[27, 6], [30, -1], [33, 6]], [[33, 8], [38, 1], [37, 10]], [[13, 19], [9, 25], [15, 25]], [[43, 19], [47, 25], [41, 25]]]) tri(t, ...s, '#');
-      if (back) for (const s of [[[20, 33], [24, 39], [28, 33]], [[28, 33], [32, 39], [36, 33]]]) tri(t, ...s, '#');
-      else { ell(t, 28, 25.5, 11.8, 10.2, '$'); for (let x = 14; x <= 41; x++) { const d = bang(x); for (let y = 5; y <= d; y++) if (get(t, x, y) === '$') set(t, x, y, '#'); } }
-      tone(t, '#', M.hair, 3, { strand: radial(28, 2, back ? 11 : 10), shine: (x, y) => { const d = Math.hypot(x - 28, (y - 21) * 1.05); return d > 12.6 && d < 14.8 && y < 13 && x < 34; } });
-      if (!back) {
-        tone(t, '$', M.face, 2);
-        const F = fm(M), bc = M.hair[0];
-        path(t, [[18, 18.2], [22, 17.6], [25.5, 19.4]], 1.1, 1, bc); path(t, [[38, 18.2], [34, 17.6], [30.5, 19.4]], 1.1, 1, bc);
-        eyes(t, P.ouch ? OUCH : P.blink ? SHUT : ['EEEEEEE', 'EwiIIJE', 'EiIIJJE', '.EIJJE.', '..EEE..'], 18, 20, F, []); if (P.shout) { sR(t, 31, 33, 2.4, M.mouth[0]); sR(t, 31, 31, 1.6, M.tooth[0]); }
-        for (const [x, y] of [[17, 20], [16, 21], [17, 26], [18, 26], [19, 27]]) { set(t, x, y, M.red[0]); set(t, 55 - x, y, M.red[0]); } // 紅眼尾、臉頰紋
-        set(t, 27, 28, M.face[0]); set(t, 28, 28, M.face[1]);
-        for (let x = 25; x <= 30; x++) set(t, x, 31, M.mouth[0]); set(t, 24, 30, M.mouth[0]); set(t, 31, 30, M.mouth[0]); set(t, 32, 29, M.mouth[0]); set(t, 29, 32, M.tooth[0]);
-        for (const x of [18, 19, 20, 35, 36, 37]) set(t, x, 28, M.blush[0]);
-      }
-      mBand(t, M, back ? 13 : 12, 12, 43, 28); if (!back) for (const sx of [1, -1]) { const cx = 28 - sx * 15.2; ell(t, cx, 15.5, 1.8, 1.8, M.gold[2]); set(t, cx, 15, M.gold[0]); }
-    });
-    if (back) lay(g, tw, b, t => { path(t, flow(P, [[30, 56], [35, 54], [37, 48], [35, 43], [32, 44]]), 2, 1.3, '@'); tone(t, '@', M.fur.slice(1, 5)); });
-    return { g, pal };
-  }
-  function monkeyS(P) { // 面向左
-    const { pal, M } = mkM(), g = blank(), b = P.bob;
-    const bx = P.bx || 0, sw = P.swing, sh = s => [28 + s, 53.5 - Math.abs(s) * 0.3];
-    lay(g, bx, b, t => { path(t, flow(P, [[34, 55], [42, 58], [47, 53], [47, 46], [43, 43], [41, 46]]), 2, 1.3, '@'); tone(t, '@', M.fur.slice(1, 5)); });
-    layL(g, P, P.far, P.farY, t => mLeg(t, M, 28, 33, 26, 6, 68.4, 2));
-    layL(g, P, P.near, P.nearY, t => mLeg(t, M, 23, 28, 21, 6, 68.4, 3));
-    const push = P.push && P.push.sd;
-    if (push) lay(g, 0, b, t => reach(t, M, [31, 44], push[1], 1));
-    else if (sw != null) lay(g, bx, b, t => reach(t, M, [30, 45], sh(-sw), 1)); // 走路：後面那隻手反方向甩，甩出身體外才看得到 // 推東西：後面那隻手畫在身體後面，只露出往前伸的手
-    lay(g, bx, b, t => {
-      spans(t, 52, 59, y => [20 - (y - 52) * 0.15, 36 + (y - 52) * 0.1], '3'); tone(t, '3', M.shorts, 2); stripes(t, M);
-      ell(t, 28, 47, 9.5, 9, '4'); tone(t, '4', M.vest, 2);
-      line(t, 24, 39, 20, 46, M.gold[2], 1); for (const [x, y] of [[23, 48], [27, 44], [31, 50]]) { set(t, x, y, M.gold[2]); set(t, x + 1, y, M.gold[1]); }
-      spans(t, 52, 54, () => [19, 37], '6'); tone(t, '6', M.sash); path(t, flow(P, [[37, 54], [40, 60]], 0.7), 1.2, 0.8, M.sash[1]);
-    });
-    const hand = (P.hand && P.hand.sd) || (push && push[0]), lean = P.tw ? P.tw.sd : 0; // 揮棍時頭往前傾（起手時往後仰）；推東西時也往前傾
-    const arm = () => lay(g, hand ? 0 : sw != null ? bx : P.armX, b, t => {
-      if (hand) reach(t, M, [28, 45], hand, 2);
-      else if (sw != null) reach(t, M, [28, 45], sh(sw), 3);
-      else { ell(t, 28, 47.5, 3.4, 6, '8'); tone(t, '8', M.face, 3); ell(t, 27, 54, 3, 2.6, '9'); tone(t, '9', M.face); }
-      ell(t, 28, 43.5, 4, 3.6, 'v'); tone(t, 'v', M.vest, 3); for (let x = 23; x <= 33; x++) if (M.vest.includes(get(t, x, 47))) set(t, x, 47, M.gold[1]);
-    });
-    if (!hand) arm();
-    lay(g, lean, b, t => {
-      ell(t, 38, 23, 4, 4.8, '0'); tone(t, '0', M.hair, 3); ell(t, 38, 23.2, 2.2, 2.8, M.face[1]); // 小猴耳
-      ell(t, 29.5, 21, 15.5, 15, '#');
-      for (const s of [[[24, 7], [21, 0], [30, 5]], [[30, 5], [35, -1], [37, 7]], [[42, 12], [50, 10], [44, 19]], [[43, 20], [50, 24], [42, 27]]]) tri(t, ...s, '#');
-      ell(t, 22.5, 25.5, 9, 10, '$', x => x <= 30); set(t, 13, 27, '$');
-      for (let x = 10; x <= 32; x++) { const d = bang(Math.min(27, 14 + Math.floor((x - 10) * 0.62))); for (let y = 5; y <= d; y++) if (get(t, x, y) === '$') set(t, x, y, '#'); }
-      path(t, [[28.6, 16], [28, 22], [28.4, 25]], 1.8, 0.9, '#'); // 鬢角
-      tone(t, '#', M.hair, 3, { strand: radial(31, 2, 10), shine: (x, y) => { const d = Math.hypot(x - 29.5, (y - 21) * 1.05); return d > 12.6 && d < 14.8 && y < 13 && x < 34; } });
-      tone(t, '$', M.face, 2);
-      path(t, [[14, 18.4], [18, 17.6], [21.5, 19.2]], 1.1, 1, M.hair[0]);
-      stamp(t, 14, 20, P.ouch ? OUCH.map(r => r.slice(0, 6)) : P.blink ? ['......', '......', '......', 'EEEEEE', '.EEEE.'] : ['EEEEEE', 'EwiIJE', 'EiIJJE', '.EJJE.', '..EE..'], fm(M)); if (P.shout) { ell(t, 15.5, 32.5, 2.4, 1.8, M.mouth[0]); set(t, 14, 31, M.tooth[0]); set(t, 15, 31, M.tooth[0]); }
-      for (const [x, y] of [[20, 20], [21, 21], [19, 26], [20, 27]]) set(t, x, y, M.red[0]);
-      for (let x = 13; x <= 17; x++) set(t, x, 31, M.mouth[0]); set(t, 18, 30, M.mouth[0]); set(t, 15, 32, M.tooth[0]);
-      for (const x of [19, 20, 21]) set(t, x, 28, M.blush[0]);
-      for (let x = 12; x <= 45; x++) { const y = Math.round(12 + ((x + 0.5 - 31) / 15) ** 2 * 3); if (get(t, x, y) === '.' || M.face.includes(get(t, x, y + 1))) continue; set(t, x, y, M.gold[3]); set(t, x, y + 1, M.gold[1]); }
-      ell(t, 15, 15.5, 1.8, 1.8, M.gold[2]); set(t, 15, 15, M.gold[0]);
-    });
-    if (hand) arm(); // 握棍的手畫在頭前面（起手時手舉到下巴旁邊）
-    return { g, pal };
-  }
 
   // ═════════════ 小龍女：藍色雙丸子頭、小龍角＋白衣藍交領、背劍 ═════════════
   const mkG = () => mats({ skin: ['#f6cfae', 4, 0.26], ink: ['#26141e', 1], wht: ['#ffffff', 1], mouth: ['#8a2c34', 1], blush: ['#f5a0a8', 1],
@@ -326,19 +190,9 @@
     return { g, pal };
   }
 
-  // spr.hero[角色][方向 0下 1上 2左 3右][影格 0站 1跨步 2經過 3另一腳跨步 4攻擊 5起手 6收勢]；右邊是左邊翻過來
-  const R = o => render(o.g, o.pal), RM = o => render(mirror(o.g), o.pal);
-  const VIEWS = [[p => monkeyFB(false, p), p => monkeyFB(true, p), monkeyS], [p => girlFB(false, p), p => girlFB(true, p), girlS]];
-  const build = PS => VIEWS.map(([d, u, l]) => [PS.map(p => R(d(p))), PS.map(p => R(u(p))), PS.map(p => R(l(p))), PS.map(p => RM(l(p)))]);
-  G.spr.hero = build(POSE);
-  // 揮棍／揮劍時握武器的手在哪裡（相對腳底中心的畫面座標）：heroHand[方向][影格 4~6]，給畫棍子用
-  G.spr.heroHand = [0, 1, 2, 3].map(d => POSE.map(p => {
-    if (!p.hand) return null; const [hx, hy] = p.hand[d === 0 ? 'fb' : d === 1 ? 'bk' : 'sd'], dx = d < 2 ? p.tw[d ? 'bk' : 'fb'] : 0, wx = (hx + dx) / 2 - 14, wy = (hy + p.bob) / 2 - 35;
-    return [d === 3 ? -wx : wx, wy];
-  }));
-  G.spr.heroAnchor = [14, 35];
+  const R = o => render(o.g, o.pal), RM = o => render(mirror(o.g), o.pal), VIEWS = [p => girlFB(false, p), p => girlFB(true, p), girlS];
 
-  // ═════════════ 主角的動作（同一套畫法、同一個造型，多畫中間的姿勢）═════════════
+  // ═════════════ 小龍女的動作（同一套畫法、同一個造型，多畫中間的姿勢）═════════════
   const T2 = Math.PI * 2, mix = (a, b, k) => a == null || b == null ? (k < 0.5 ? a : b) : typeof a === 'number' ? a + (b - a) * k : Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(q => [q, mix(a[q], b[q], k)])) : k < 0.5 ? a : b;
   const REST = { sh: 1, bob: 0, leg: [0, 0], legX: [0, 0], arm: [0, 0], near: 0, far: 0, nearY: 0, farY: 0, armX: 0, tw: { fb: 0, bk: 0, sd: 0 }, bx: 0, amp: 2.4, ph: 0, pull: 0, skirt: 0 };
   // 揮武器的三個關鍵姿勢：蹲低往回拉 → 打出去 → 甩到底；中間的格子用內插補出來
@@ -365,12 +219,11 @@
     hurt: [0, 1].map(i => Object.assign({}, REST, { bob: i ? 1 : 0, legX: [-2, 2], near: -2, far: 2, arm: [-3, -3], armX: 2, bx: 2, tw: { fb: 1 - i * 2, bk: 1 - i * 2, sd: 4 - i }, ouch: 1, pull: -4, amp: 2, ph: i * 2, skirt: -2, go: -3 }))
   };
   const store = {};
-  // 回傳 { im, hand: 握武器的手（相對腳底中心，像素）, go: 往面向的方向踏出去幾點 }
+  // 回傳 { im, at: 腳底中心在圖上的位置, hand: 握武器的手（相對腳底中心，像素）, go: 往面向的方向踏出去幾點 }。悟空另外在 monkey.js（把這個函式包起來）
   G.heroMove = function (h, d, name, i) {
-    const k = h + '_' + d + name + i; if (store[k]) return store[k]; let P = MOVES[name][i]; if (d < 2 && name === 'walk') P = Object.assign({}, P, { pull: 0 }); const o = VIEWS[h][Math.min(d, 2)](P), r = store[k] = { im: d === 3 ? RM(o) : R(o), go: P.go || 0 };
+    const k = h + '_' + d + name + i; if (store[k]) return store[k]; let P = MOVES[name][i]; if (d < 2 && name === 'walk') P = Object.assign({}, P, { pull: 0 }); const o = VIEWS[Math.min(d, 2)](P), r = store[k] = { im: d === 3 ? RM(o) : R(o), at: [14, 35], go: P.go || 0 };
     if (P.hand) { const [x, y] = P.hand[d === 0 ? 'fb' : d === 1 ? 'bk' : 'sd'], dx = d < 2 ? P.tw[d ? 'bk' : 'fb'] : 0, X = Math.round(x + dx - 28); r.hand = [d === 3 ? -X : X, Math.round(y + P.bob - 70)]; } return r;
   };
-  G.heroMoves = Object.fromEntries(Object.entries(MOVES).map(([k, v]) => [k, v.length]));
   // 繪圖工具給其他精緻像素圖（NPC 等）共用
   G.hdkit = { W, H, blank, get, set, ell, tri, spans, line, path, stamp, tone, radial, mats, sR, sE, sT, sP, sL, eyes, EYE, render, lay, mir };
 })();

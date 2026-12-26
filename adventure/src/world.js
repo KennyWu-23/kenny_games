@@ -2771,7 +2771,7 @@
   function stick(h, an, gx, gy, L) { // 棍子從手中間穿過去；劍是劍柄握在手裡
     const g = ctx, r = (x, y, w, z, c) => { g.fillStyle = c; g.fillRect(x, y, w, z); }; g.save(); g.translate(gx, gy); g.rotate(an); g.scale(0.5, 0.5);
     if (h) { r(-8, -3, L + 4, 6, '#26304a'); r(2, -2, L - 8, 2, '#c8e4ec'); r(2, 0, L - 9, 2, '#7a9ab8'); r(-2, -5, 4, 10, '#f0c050'); r(-8, -1, 6, 3, '#e07098'); }
-    else { r(-18, -3.5, L + 18, 7, '#2a1418'); r(-16, -2.5, L + 14, 4, '#c03a2c'); r(-16, -2.5, L + 14, 1.5, '#f0805a'); r(L - 12, -3.5, 12, 6, '#ffd860'); r(-18, -3.5, 8, 6, '#ffd860'); }
+    else { r(-18, -2.5, L + 18, 5, '#2a1418'); r(-16, -1.5, L + 14, 3, '#c03a2c'); r(-16, -1.5, L + 14, 1, '#f0805a'); r(L - 12, -2.5, 12, 4, '#ffd860'); r(-18, -2.5, 8, 4, '#ffd860'); }
     g.restore();
   }
   function slashArc(h, p, x, y) {
@@ -2783,6 +2783,11 @@
   // 主角現在該用哪一個動作的第幾格
   let atkEnd = -9;
   function heroPose(st, p) {
+    if (p.pose) return p.pose; // 文件用：直接指定哪個動作的第幾格
+    if (st.hold || (st.fishing && st.fishing.phase === 'caught')) return p.hero ? ['idle', Math.floor(st.t * 8) % 32] : ['hold', Math.floor(st.t * 10) % 16]; // 舉起寶物、釣到的魚
+    const a = heroPose0(st, p); return p.hero ? a : G.heroGait(st, a[0], a[1]);
+  }
+  function heroPose0(st, p) {
     const t = st.t, w = Math.floor(p.walk * 2), fi = st.fishing; if (p.atk > 0) atkEnd = t; if (atkEnd > t) atkEnd = -9;
     if (fi && fi.phase !== 'caught') return fi.phase === 'wait' || fi.phase === 'cast' ? ['fish', Math.floor(t * 8) % 16] : ['reel', Math.floor(t * 12) % 6];
     if (p.whirl > 0) return ['atk', 4]; if (p.pole) return ['atk', 3];
@@ -2795,10 +2800,10 @@
   }
   function drawPlayer0(st, x, y, camX, camY, shade) {
     const p = st.p; if (!shade && p.inv > 0 && p.inv < 0.85 && Math.floor(p.inv * 14) % 2) return; // 剛被打到先看得到受傷的表情，之後才閃爍
-    const D = DIRS[p.dir], [ax, ay] = G.spr.heroAnchor, [mn, mi] = heroPose(st, p), charging = p.chg && p.atk <= 0;
-    let wA = null, show = st.hold ? 0 : p.dir; // 舉起寶物時面向畫面。旋轉斬：月牙繞身一圈（逆時針），角色跟著轉向
+    const D = DIRS[p.dir], [mn, mi] = heroPose(st, p), charging = p.chg && p.atk <= 0;
+    let wA = null, show = st.hold || mn === 'hold' ? 0 : p.dir; // 舉起寶物時面向畫面。旋轉斬：月牙繞身一圈（逆時針），角色跟著轉向
     if (p.whirl > 0) { wA = p.whirlA - (1 - p.whirl / p.whirlMax) * Math.PI * 2; const q = ((Math.round(wA / (Math.PI / 2)) % 4) + 4) % 4; show = [3, 0, 2, 1][q]; }
-    const F = G.heroMove(p.hero, show, st.hold ? 'idle' : mn, st.hold ? Math.floor(st.t * 8) % 32 : mi), P = G.paint, im2 = shade ? F.im : p.dk ? P.dark(P.relight(F.im)) : P.relight(F.im);
+    const F = G.heroMove(p.hero, show, mn, mi), [ax, ay] = F.at, P = G.paint, lit = shade || F.lit ? F.im : P.relight(F.im), im2 = p.dk && !shade ? P.dark(lit) : lit;
     if (p.atk > 0 || p.pole) { x += D[0] * F.go / 2; y += D[1] * F.go * 0.3; } // 打出去時整個人往前踏一小步
     if (shade) { ctx.drawImage(im2, x - ax, y - ay); return; }
     const hand = F.hand ? [x + F.hand[0] / 2, y + F.hand[1] / 2] : [x + D[0] * 4, y - 11], hx = hand[0], hy = hand[1], len = p.hero === 0 ? 22 : 18;
@@ -2823,7 +2828,7 @@
       if (p.hero === 0) ctx.drawImage(g, hx + D[0] * (len + 1) - 7, hy + D[1] * (len + 1) - 7);
       else ctx.drawImage(g, hx + D[0] * 7 - 7, hy + D[1] * 7 - 7); // 小龍女的光點拿在手前方
     };
-    const back = (wA !== null ? show : p.dir) === 1; if (back) { weapon(); glow(); }
+    const back = (wA !== null ? show : p.dir) === 1 || F.under; if (back) { weapon(); glow(); }
     ctx.drawImage(im2, x - ax, y - ay);
     if (!back) { weapon(); glow(); }
     if (wA !== null) {
@@ -2841,9 +2846,9 @@
       ctx.drawImage(im, hx, hy);
     }
     const fi = st.fishing;
-    if (fi && fi.phase === 'caught') { const fim = G.fishImg(fi.fish); ctx.drawImage(fim, x - G.iw(fim) / 2, y - 50 + Math.round(Math.sin(st.t * 4))); }
+    if (fi && fi.phase === 'caught') { const fim = G.fishImg(fi.fish); ctx.drawImage(fim, x - G.iw(fim) / 2, y - 38 - G.ih(fim) + Math.round(Math.sin(st.t * 4))); }
     else if (fi) {
-      const pull = mn === 'reel' ? Math.sin(st.t * 14) * 1.5 + 4 : 0, tx = Math.round(hx + D[0] * (13 - pull) + (D[1] ? 3 : 0)), ty = Math.round(hy - 17 + (D[1] > 0 ? 4 : 0) + pull); // 釣竿從手上伸出去，上鉤後被拉彎
+      const pull = mn === 'reel' ? Math.sin(st.t * 14) * 1.5 + 4 : 0, tx = Math.round(hx + D[0] * (13 - pull) + (D[1] > 0 ? pull - 10 : D[1] ? 3 : 0)), ty = Math.round(hy - (D[1] > 0 ? 6 : 17) + pull); // 釣竿從手上伸出去，上鉤後被拉彎；面向下時往旁邊伸，線才不會從臉上劃過去
       line(Math.round(hx), Math.round(hy), tx, ty, '#c9a24a'); line(Math.round(hx), Math.round(hy) + 1, tx, ty, '#7a5424');
       const fx = Math.round(fi.vx * K) - camX, fy = Math.round((fi.vy - fi.vh) * K) - camY;
       line(tx, ty, fx, fy, 'rgba(240,240,240,0.8)');
