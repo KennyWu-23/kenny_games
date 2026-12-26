@@ -43,7 +43,9 @@
     return K;
   }
   // 依格子撒東西：每 step 個像素試一次，fn(x, y, 亂數, 格子的代號)
-  const strew = (S, seed, step, fn) => { for (let j = 0; j < S.H; j += step) for (let i = 0; i < S.W; i += step) { const x = i + h2(i, j, seed) * step | 0, y = j + h2(i, j, seed + 1) * step | 0, c = S.at(x, y); if (c === '.' || c === '_') if (S.same(x, y)) fn(x, y, h2(i, j, seed + 2), c, i * 7 + j); } };
+  const strew = (S, seed, step, fn) => { for (let j = 0; j < S.H; j += step) for (let i = 0; i < S.W; i += step) { const x = i + h2(i, j, seed) * step | 0, y = j + h2(i, j, seed + 1) * step | 0, c = S.at(x, y); if ('._kd'.includes(c || '#')) if (S.same(x, y)) fn(x, y, h2(i, j, seed + 2), c, i * 7 + j); } };
+
+  G.groundKit = { flag, bed, grit, rift, cellAt, strew }; // 室內（halls.js）也用
 
   // 一階一階的岩台：用起伏的高度切成幾層，每層的下緣是一道小崖壁、上緣受光
   function terrace(th, sx, sy, X, Y, n, wall, fine) {
@@ -325,7 +327,7 @@
 
   // 撒小東西時要用的查詢：S.at 那一點是哪種格子、S.same 周圍都是同一種地、S.is 那一點現在是不是這組顏色
   G.strewOn = function (a, grid, mw, mh, mat, th) {
-    const W = a.w, H = a.h, S = { W, H, mw, mh, grid, at: (x, y) => (grid[y / T | 0] || [])[x / T | 0], same: (x, y) => { const m = mat[y * W + x]; for (const [i, j] of [[-9, 0], [9, 0], [0, -8], [0, 6]]) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H || mat[Y * W + X] !== m || !'._'.includes(S.at(X, Y))) return false; } return true; }, is: (x, y, R) => { const i = (y * W + x) * 4; return R.some(c => c[0] === a.d[i] && c[1] === a.d[i + 1] && c[2] === a.d[i + 2]); } };
+    const W = a.w, H = a.h, S = { W, H, mw, mh, grid, at: (x, y) => (grid[y / T | 0] || [])[x / T | 0], same: (x, y) => { const m = mat[y * W + x]; for (const [i, j] of [[-9, 0], [9, 0], [0, -8], [0, 6]]) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H || mat[Y * W + X] !== m || !'._kd'.includes(S.at(X, Y) || '#')) return false; } return true; }, is: (x, y, R) => { const i = (y * W + x) * 4; return R.some(c => c[0] === a.d[i] && c[1] === a.d[i + 1] && c[2] === a.d[i + 2]); } };
     th.decal(S, kit(a));
   };
 })();

@@ -73,9 +73,10 @@
     return (isOn(i, j) * (1 - u) + isOn(i + 1, j) * u) * (1 - v) + (isOn(i, j + 1) * (1 - u) + isOn(i + 1, j + 1) * u) * v;
   }
   function buildGround(grid, mw, mh, indoor, o) { // o：{ paved 鋪石頭的路, cave 天然洞穴的地, rim 池塘邊一圈石頭, th 這一區自己的畫法（ground.js）}
-    o = o || {}; const TH = o.th; const GA = SNOWY ? 0.5 : 0.8; // 大片深淺差多少：雪地、沙丘、雲海淡一點
+    o = o || {}; const TH = o.th, HL = o.hall; // hall：室內自己的地板（halls.js）
+    const GA = SNOWY ? 0.5 : 0.8; // 大片深淺差多少：雪地、沙丘、雲海淡一點
     const D = G.R, inv = 1 / D, w = mw * AT, h = mh * AT, W = w * D, H = h * D;
-    const tileMat = (tx, ty) => { const c = grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)], m = MAT(c); return indoor && (m === 1 || c === 'v') ? 6 : m; }; // 室內：物件底下一律是石地板
+    const tileMat = (tx, ty) => { const c = grid[clamp(ty, 0, mh - 1)][clamp(tx, 0, mw - 1)], m = MAT(c); if (indoor && m === 1 && HL && HL.sand) { const R = grid[clamp(ty, 0, mh - 1)], s = x => MAT(R[clamp(x, 0, mw - 1)]) === 2; if (s(tx - 1) || s(tx + 1)) return 2; } return indoor && (m === 1 || c === 'v') ? 6 : m; }; // 室內：物件底下一律是石地板
     // 每格的材質；周圍 8 格都一樣的格子，彎曲的邊緣也不會改變它（邊緣最多偏移半格），不用逐點算雜訊
     const tm = new Uint8Array(mw * mh), edgy = new Uint8Array(mw * mh);
     for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) tm[ty * mw + tx] = tileMat(tx, ty);
@@ -156,6 +157,7 @@
     const hot = o.cave ? new Uint8Array(W * H) : null, z2 = 2 / D; // 紋理是照 2 倍密度算的
     const caveAt = (Q, n, sx, sy) => { const q = (Math.floor(sy * z2) % Q.H) * Q.W + Math.floor(sx * z2) % Q.W; if (Q.id[q] < 0 && vnoise(sx * inv / 34, sy * inv / 30, 24) > 0.6) hot[sy * W + sx] = 1; put(sx, sy, pk(PAL.cave, Q.v[q] * 0.92 + n + (hash2(sx, sy, 3) - 0.5) * 0.06, sx, sy)); };
     const put = (x, y, c, al) => { const i = (y * W + x) << 2; AD[i] = c[0]; AD[i + 1] = c[1]; AD[i + 2] = c[2]; AD[i + 3] = al === undefined ? 255 : al; };
+    if (HL) HL.begin({ w, h, W, H, mw, mh, grid, sm: smoothN });
     if (TH) TH.begin({ w, h, W, H, mw, mh, grid, sm: smoothN });
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
      const n1 = N1(px, py), n2 = N2(px, py), t = (py / AT | 0) * mw + (px / AT | 0), tmt = tm[t]; // 低頻雜訊：每個美術單位算一次
@@ -163,7 +165,8 @@
        for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) { const sx = px * D + di, sy = py * D + dj, r = hash2(sx, sy, 3), v = tmt === 1 ? TH.g(sx, sy, sx * inv, sy * inv, n1, n2, r) : TH.p(sx, sy, sx * inv, sy * inv, n1, n2, r, 0); put(sx, sy, pk(TH.R, v, sx, sy)); }
        continue;
      }
-     if (!edgy[t] && (tmt === 1 || (tmt === 2 && !o.paved) || tmt === 9)) { // 周圍 8 格都是同一種草地／沙地：沒有邊緣要畫，直接上色
+     if (HL && ((tmt === 6 && HL.floor) || (tmt === 5 && HL.wood))) { const f = tmt === 6 ? 'floor' : 'wood'; for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) { const sx = px * D + di, sy = py * D + dj, v = HL[f](sx, sy, sx * inv, sy * inv, n1, n2, hash2(sx, sy, 3)); put(sx, sy, pk(HL.R, v, sx, sy)); } continue; }
+     if (!edgy[t] && (tmt === 1 || (tmt === 2 && !o.paved && !(HL && HL.sand)) || tmt === 9)) { // 周圍 8 格都是同一種草地／沙地：沒有邊緣要畫，直接上色
        if (tmt === 9) continue;
        const base = tmt === 1 ? 0.46 + (n1 - 0.5) * GA + (n2 - 0.5) * GA * 0.4 : 0.52 + (n1 - 0.5) * 0.36 + (n2 - 0.5) * 0.2, k3 = tmt === 1 ? 0.05 : 0.1, RP = tmt === 1 ? PAL.grass : PAL.sand;
        for (let dj = 0; dj < D; dj++) for (let di = 0; di < D; di++) { const sx = px * D + di, sy = py * D + dj; put(sx, sy, pk(RP, base + (hash2(sx, sy, 3) - 0.5) * k3, sx, sy)); }
@@ -223,6 +226,8 @@
         if (above !== 1 && above) v += 0.25;                                           // 上緣受光
         else if (D > 1) { const a2 = M(sx, sy - D); if (a2 !== 1 && a2) v += 0.12; }
         put(sx, sy, pk(PAL.grass, v, sx, sy));
+      } else if (m === 6 && HL && HL.floor) { const v = HL.floor(sx, sy, X, Y, n1, n2, n3); put(sx, sy, pk(HL.R, v, sx, sy));
+      } else if (m === 2 && HL && HL.sand) { const v = HL.sand(sx, sy, X, Y, n1, n2, n3) - (M(sx, sy - 3) !== 2 ? 0.2 : 0); put(sx, sy, pk(HL.R, v, sx, sy));
       } else if (m === 2) {
         let v = 0.52 + (n1 - 0.5) * 0.36 + (n2 - 0.5) * 0.2 + (n3 - 0.5) * 0.1;
         if (o.paved) { let rim = 0; for (const k of [4 * D, 9 * D]) if (M(sx - k, sy) === 1 || M(sx + k, sy) === 1 || M(sx, sy - k) === 1 || M(sx, sy + k) === 1) { rim = k < 5 * D ? 0.5 : 0.24; break; } // 路上零零落落的石板，越靠路邊越少
@@ -332,7 +337,9 @@
   // 崖壁（#）與室內牆（W 木牆、w 石牆）：直接畫進地面，上面一段是頂面、下面一段是正面
   // 室內牆：最下面兩格的牆會露出約一格半高的正面，看起來比較有高度；地圖外圍算作牆，所以最底下那排牆只看得到頂面
   // 和地面一樣用 D 倍密度畫：邊線、磚縫、木板縫只有 1 個像素粗
-  function bakeRaised(a, grid, mw, mh, TH) {
+  function bakeRaised(a, grid, mw, mh, TH, HL) {
+    const full = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!solidW(x + i, y + j)) return false; return true; }, thick = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (full(x + i, y + j)) return true; return false; }; // 薄牆、小牆塊：頂面整片是壓條的顏色，中間不挖暗（不然像破了一個洞）
+    const DEEP = {}; // 走不到的實心牆：四格一輪的圖，算一次就一直複製
     const D = G.R, inv = 1 / D, T = AT * D, N2 = NZ.N2, ftopA = new Int16Array(T), AD = a.d, AW = a.w;
     const put = (x, y, c) => { const i = (y * AW + x) << 2; AD[i] = c[0]; AD[i + 1] = c[1]; AD[i + 2] = c[2]; AD[i + 3] = 255; };
     const inb = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh;
@@ -348,6 +355,18 @@
         if (!below) { faceTop = above ? 0 : 8; faceStart = above ? (ty - 1) * AT + 12 : ty * AT + 8; faceEnd = (ty + 1) * AT; }
         else if (inb(tx, ty + 2) && !solidW(tx, ty + 2)) { faceTop = 12; faceStart = ty * AT + 12; faceEnd = (ty + 2) * AT; }
         else faceTop = 99;
+      }
+      if (HL && !cliff) { // 這座迷宮自己的牆（halls.js）
+        const O = []; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!solidW(tx + i, ty + j)) O.push([i, j]);
+        if (!O.length && faceTop >= 99) { const k = (ty & 3) * 4 + (tx & 3), P = DEEP[k] || (DEEP[k] = (() => { const q = new Uint8ClampedArray(T * T * 4); for (let J = 0; J < T; J++) for (let I = 0; I < T; I++) { const x = (tx & 3) * T + I, y = (ty & 3) * T + J, v = HL.deep(x, y, hash2(x, y, 3)), c = pk(HL.R, v, x, y), n = (J * T + I) * 4; q[n] = c[0]; q[n + 1] = c[1]; q[n + 2] = c[2]; q[n + 3] = 255; } return q; })()); for (let J = 0; J < T; J++) AD.set(P.subarray(J * T * 4, (J + 1) * T * 4), ((ty * T + J) * AW + tx * T) * 4); continue; }
+        const thk = thick(tx, ty), ft = faceTop >= 99 ? 999 : faceTop * D, fs = faceStart * D, L = (faceEnd - faceStart) * D;
+        for (let J = 0; J < T; J++) for (let I = 0; I < T; I++) { const sx = tx * T + I, sy = ty * T + J, r = hash2(sx, sy, 3); let v;
+          if (J < ft) { let e = 99; for (const [i, j] of O) if (j < 1 || ft > 99) e = Math.min(e, Math.max(i < 0 ? I : i > 0 ? T - 1 - I : 0, j < 0 ? J : j > 0 ? T - 1 - J : 0)); if (ft < 99) e = Math.min(e, ft - 1 - J); v = G.wallTop(HL, sx, sy, e, r, thk); }
+          else { const d = sy - fs; v = HL.face(sx, sy, d / L, d, r, L); if (d < 5) v -= 0.3 - d * 0.05; if (!left && I < 4) v += I ? 0.1 : -0.5; if (!right && I > T - 6) v -= I === T - 1 ? 0.5 : 0.2; if (d === L - 1) v = 0; }
+          put(sx, sy, pk(HL.R, v < 0 ? 0 : v, sx, sy)); }
+        if (!below && ty + 1 < mh) for (let J = 0; J < 14; J++) for (let I = 0; I < T; I++) { const q = (((ty + 1) * T + J) * AW + tx * T + I) * 4, k = 0.5 + J / 14 * 0.5; AD[q] *= k; AD[q + 1] *= k; AD[q + 2] = AD[q + 2] * k + 6 * (1 - k); }
+        if (!solidW(tx + 1, ty) && tx + 1 < mw) for (let J = 0; J < T; J++) for (let I = 0; I < 12; I++) { const q = ((ty * T + J) * AW + (tx + 1) * T + I) * 4, k = 0.62 + I / 12 * 0.38; AD[q] *= k; AD[q + 1] *= k; AD[q + 2] = AD[q + 2] * k + 5 * (1 - k); } // 牆的影子落在右邊的地上
+        continue;
       }
       const top = cliff ? PAL.grassTop : c === 'W' ? PAL.wallW : PAL.wallS, face = cliff ? PAL.cliff : c === 'W' ? PAL.plankW : PAL.brickS;
       const fS = faceStart * D, depthS = (faceEnd - faceStart) * D, railS = Math.round((faceEnd - faceStart) * 0.62) * D;
@@ -540,19 +559,18 @@
     return a.outline(0.35).canvas();
   }
   // 冰面 24x24：淡冰藍、斜斜的反光；旁邊不是冰面的那一側，上緣一圈白邊、下緣暗邊
-  function iceTile(mask, v) {
-    const a = new HArt(AT, AT), E = AT * HD;
+  const ICES = [[104, 164, 212], [132, 192, 230], [156, 212, 240], [176, 224, 246], [196, 234, 250], [218, 244, 253], [240, 251, 255], [255, 255, 255]];
+  function iceTile(mask, tx, ty) { // tx、ty：八格一輪的位置，裂紋和反光一格接一格連過去
+    const a = new HArt(AT, AT), E = AT * HD, Q = TEX.ice || (TEX.ice = cellTex(4, 96, 1, 111)), v = (tx * 3 + ty) % 3;
     a.each((X, Y, x, y) => {
-      const s = (x + y) % 24, n = (hash2(fl(x) >> 3, fl(y) >> 3, 5 + v) - 0.5) * 6, u = y / AT; let c = [178 - u * 4 + n, 223 - u * 3 + n, 243 - u * 2]; // 平滑的冰藍漸層（不用抖色）
-      if ((v === 0 && s >= 3 && s < 4.5 && x > 5 && x < 18) || (v === 2 && s >= 12 && s < 12.5 && x > 2 && x < 11)) c = [236, 249, 255]; // 斜斜的反光
-      else if (v === 0 && s >= 5.5 && s < 6 && x > 8 && x < 15) c = [214, 242, 255];
+      const sx = tx * AT * 2 + x * 2, sy = ty * AT * 2 + y * 2, n = vnoise(sx / 44, sy / 36, 112), q = (fl(sy) % Q.H) * Q.W + fl(sx) % Q.W, gl = (sx + sy) % 128;
+      let c = pick(ICES, Q.id[q] < 0 && n > 0.42 ? 0.92 : 0.46 + (n - 0.5) * 0.34 + (gl < 5 && n > 0.5 ? 0.3 : gl > 9 && gl < 11 && n > 0.5 ? 0.2 : 0), X, Y); // 冰底下深淺不一、一道道白色裂紋、斜斜的反光
       if (hash2(X, Y, 30 + v) < 0.004) c = [255, 255, 255];
       if ((mask & 1) && Y < 4) c = Y === 0 ? [250, 254, 255] : Y === 1 ? [236, 248, 255] : [214, 240, 252];
       if ((mask & 2) && Y >= E - 4) c = Y >= E - 1 ? ICEC[0] : Y >= E - 2 ? ICEC[1] : ICEC[2];
       if ((mask & 4) && X < 2) c = X ? [226, 246, 255] : [240, 251, 255]; if ((mask & 8) && X >= E - 2) c = X === E - 1 ? ICEC[0] : ICEC[1];
       a.P(X, Y, c, 235);
     });
-    if (v === 1) { a.line(7, 9, 12, 12, ICEC[3]); a.line(12, 12, 11, 15, ICEC[3]); a.line(12, 12, 14.5, 13, ICEC[3]); } // 淡淡的冰裂紋
     return a.canvas();
   }
   // 有裂縫的大石頭（霹靂彈炸得開）：比一般石頭大、顏色偏黃，正面一道明顯的閃電形裂縫
@@ -853,12 +871,12 @@
     coral2: { m: ['.a...a.', '.b.a.b.', 'ab.b.ba', '.bbbbb.', '..bbb..', '..cbc..'], c: { a: [255, 232, 150], b: [236, 150, 60], c: [140, 82, 40] } },
     pebble: { m: ['.ab..', 'abbc.', '.cc.a', '....c'], c: { a: [196, 214, 216], b: [132, 156, 164], c: [82, 102, 112] } }
   };
-  function palaceArt(g, grid, mw, mh) {
+  function palaceArt(g, grid, mw, mh, HL) {
     const A = g.art.d, D = g.D, W = g.w, T = AT * D, iv = 1 / D;
     const ch = (tx, ty) => tx >= 0 && ty >= 0 && tx < mw && ty < mh ? grid[ty][tx] : 'w';
     const sandN = smoothN(g.aw, g.ah, 2, 20, 31), mossN = smoothN(g.aw, g.ah, 2, 8, 32);
     const mix = (i, c, k) => { A[i] += (c[0] - A[i]) * k; A[i + 1] += (c[1] - A[i + 1]) * k; A[i + 2] += (c[2] - A[i + 2]) * k; };
-    for (let py = 0; py < g.h; py++) for (let px = 0; px < W; px++) {
+    if (!HL) for (let py = 0; py < g.h; py++) for (let px = 0; px < W; px++) {
       const i = (py * W + px) * 4; if (!A[i + 3]) continue;
       const X = px * iv, Y = py * iv, wall = ch(px / T | 0, py / T | 0) === 'w', l = A[i] * 0.3 + A[i + 1] * 0.55 + A[i + 2] * 0.15;
       if (wall) { // 牆：深青色，一塊塊青苔
@@ -930,8 +948,8 @@
     const dune = d.theme === 'desert'; // 沙漠（蜃氣沙漠）：一樣先換色盤，沙丘上不長花
     const sky = d.theme === 'sky', heaven = d.theme === 'heaven'; Object.assign(keep, { stone: PAL.stone, stoneF: PAL.stoneF, wallS: PAL.wallS, brickS: PAL.brickS });
     if (snow) Object.assign(PAL, SNOWPAL); if (dune) Object.assign(PAL, DUNEPAL); if (sky) Object.assign(PAL, SKYPAL); if (heaven) Object.assign(PAL, HEAVENPAL); SNOWY = snow || dune || sky;
-    const TH = G.terra[d.theme]; if (TH) Object.assign(PAL, TH.pal); // 這一區有自己的地面和崖壁（ground.js）
-    const g = buildGround(grid, mw, mh, d.indoor, { paved: name === 'hub', rim: d.fishSpot === 'pond' || d.fishSpot === 'canal', cave: d.theme === 'lava' || d.theme === 'bog', th: TH }); bakeRaised(g.art, grid, mw, mh, TH);
+    const TH = G.terra[d.theme], HL = G.halls[d.theme]; if (TH) Object.assign(PAL, TH.pal); if (HL) Object.assign(PAL, HL.pal); // 這一區有自己的地面和崖壁（ground.js）
+    const g = buildGround(grid, mw, mh, d.indoor, { paved: name === 'hub', rim: d.fishSpot === 'pond' || d.fishSpot === 'canal', cave: d.theme === 'lava' || d.theme === 'bog', th: TH, hall: HL }); bakeRaised(g.art, grid, mw, mh, TH, HL); if (HL) G.strewOn(g.art, grid, mw, mh, g.mat, HL);
     if (TH) { G.strewOn(g.art, grid, mw, mh, g.mat, TH); G.cliffs(g.art, grid, mw, mh, TH); }
     Object.assign(PAL, keep); SNOWY = false;
     if (d.sky) { // 雲海的缺口：邊緣往下幾點畫成雲（或地板）的厚度，越下面越暗；缺口上緣一條淡淡的亮邊
@@ -951,13 +969,13 @@
         if (s < iv) { D[i] *= 0.9; D[i + 1] *= 0.87; D[i + 2] *= 0.84; } else if (s < 2 * iv) { D[i] = Math.min(255, D[i] * 1.05); D[i + 1] = Math.min(255, D[i + 1] * 1.05); D[i + 2] = Math.min(255, D[i + 2] * 1.03); }
       }
     }
-    if (d.theme === 'ruin') { // 流沙古城：石頭偏暖，像砂岩
+    if (!HL && d.theme === 'ruin') { // 流沙古城：石頭偏暖，像砂岩
       const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = Math.min(255, l * 0.86 + D[i] * 0.2 + 30); D[i + 1] = l * 0.7 + D[i + 1] * 0.15 + 16; D[i + 2] = l * 0.46 + D[i + 2] * 0.1 + 4; }
     }
-    if (d.theme === 'ice') { // 冰晶宮：石頭偏冰藍、帶一點白
+    if (!HL && d.theme === 'ice') { // 冰晶宮：石頭偏冰藍、帶一點白
       const D = g.art.d; for (let i = 0; i < D.length; i += 4) { if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = l * 0.62 + D[i] * 0.1 + 22; D[i + 1] = l * 0.8 + D[i + 1] * 0.1 + 34; D[i + 2] = Math.min(255, l * 0.95 + D[i + 2] * 0.1 + 62); }
     }
-    if (d.theme === 'water') palaceArt(g, grid, mw, mh); // 河底水府：水底的青綠石板、沙堆、貝殼、海藻和珊瑚
+    if (d.theme === 'water') palaceArt(g, grid, mw, mh, HL); // 河底水府：水底的青綠石板、沙堆、貝殼、海藻和珊瑚
     if (TH && TH.puff) G.puffs(g, grid, mw, mh, TH); // 雲島的邊緣：一團一團的雲
     if (!TH && d.theme === 'ash' || d.theme === 'lava') { // 赤焰谷：草地變成焦褐色的火山土、沙路偏紅；熔岩窟：石頭偏暗紅
       const D = g.art.d, cave = d.theme === 'lava';
@@ -967,7 +985,7 @@
         D[i] = l * (cave ? 0.8 : 0.88) + D[i] * 0.16 + (cave ? 16 : 14); D[i + 1] = l * (cave ? 0.6 : 0.6) + D[i + 1] * 0.1 + (cave ? 4 : 0); D[i + 2] = l * (cave ? 0.56 : 0.48) + D[i + 2] * 0.08 + (cave ? 10 : 0);
       }
     }
-    if (!TH && (d.theme === 'grave' || d.theme === 'tomb')) { // 荒墳坡：草地枯黃偏灰、帶一點青紫；古墓：石頭偏灰綠，像長了青苔
+    if (!TH && !HL && (d.theme === 'grave' || d.theme === 'tomb')) { // 荒墳坡：草地枯黃偏灰、帶一點青紫；古墓：石頭偏灰綠，像長了青苔
       const D = g.art.d, tomb = d.theme === 'tomb';
       for (let i = 0; i < D.length; i += 4) {
         if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
@@ -975,7 +993,7 @@
         else { D[i] = l * 0.62 + D[i] * 0.14 + 14; D[i + 1] = l * 0.66 + D[i + 1] * 0.12 + 10; D[i + 2] = l * 0.7 + D[i + 2] * 0.1 + 22; }
       }
     }
-    if (!TH && (d.theme === 'storm' || d.theme === 'tower')) { // 鳴雷山：烏雲底下的高山草地，偏灰綠、帶一點藍；雷音塔：石頭偏青灰、帶一點紫
+    if (!TH && !HL && (d.theme === 'storm' || d.theme === 'tower')) { // 鳴雷山：烏雲底下的高山草地，偏灰綠、帶一點藍；雷音塔：石頭偏青灰、帶一點紫
       const D = g.art.d, tower = d.theme === 'tower';
       for (let i = 0; i < D.length; i += 4) {
         if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
@@ -983,7 +1001,7 @@
         else { D[i] = l * 0.5 + D[i] * 0.22 + 6; D[i + 1] = l * 0.62 + D[i + 1] * 0.22 + 8; D[i + 2] = Math.min(255, l * 0.66 + D[i + 2] * 0.2 + 24); }
       }
     }
-    if (!TH && (d.theme === 'mech' || d.theme === 'works')) { // 千機城：草地變成蒙著煤灰的黃褐色、路面偏鐵灰；機關樓：石頭偏暗的青銅色
+    if (!TH && !HL && (d.theme === 'mech' || d.theme === 'works')) { // 千機城：草地變成蒙著煤灰的黃褐色、路面偏鐵灰；機關樓：石頭偏暗的青銅色
       const D = g.art.d, works = d.theme === 'works';
       for (let i = 0; i < D.length; i += 4) {
         if (!D[i + 3]) continue; const l = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15;
@@ -1443,7 +1461,7 @@
       case 'b': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.bush) return [once('bush_' + tm + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, 0, TH.bush)), 15, 23, 11, 4, 0.4]; }
         return [once('bush' + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, v * 3 | 0)), 15, 23, 11, 4, 0.4];
       case 'o': case 'Q': if (SNOWMAP) return [once('srock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5, null, SNOWC)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟當地的石頭一模一樣
-        { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
+        { const tm = G.maps[G.st.map].theme, TH = G.terra[tm] || G.halls[tm]; if (TH && TH.rock) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
         return [once('rock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5)), 14, 19, 11, 4];
       case 'E': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.pine) return [once('pineN' + (v * 4 | 0), () => G.paint.pine(7 + (v * 4 | 0) * 5, TH.pine, TH.pal.grass)), 22, 64, 12, 4, 1]; }
         return [once('pine' + (v * 3 | 0), () => pine(7 + (v * 3 | 0) * 5)), 20, 62, 13, 4];
@@ -1504,7 +1522,7 @@
       case 'o': case 'i': case '7': { // 冰面（湖面上凍住的石頭，底下也畫冰面）；鏡冰也先畫成冰面，上面再疊一層亮光
         const ic = (x, y) => { const q = at(x, y); return q === 'i' || q === '7' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };
         if (!ic(tx, ty)) return null; { const md = G.maps[G.st.map], TH = G.terra[md.theme]; if (TH && TH.ice && 'io'.includes(md.base[ty][tx])) return null; } // 原本就結冰的湖：已經畫在地面裡了
-        const m = (ic(tx, ty - 1) ? 0 : 1) | (ic(tx, ty + 1) ? 0 : 2) | (ic(tx - 1, ty) ? 0 : 4) | (ic(tx + 1, ty) ? 0 : 8), v = hash2(tx, ty, 41) * 3 | 0; return once('ice' + m + '_' + v, () => iceTile(m, v));
+        const m = (ic(tx, ty - 1) ? 0 : 1) | (ic(tx, ty + 1) ? 0 : 2) | (ic(tx - 1, ty) ? 0 : 4) | (ic(tx + 1, ty) ? 0 : 8), u = tx & 7, w = ty & 7; return once('ice' + m + '_' + u + w, () => iceTile(m, u, w));
       }
     }
     return null;

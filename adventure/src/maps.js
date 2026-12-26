@@ -168,7 +168,7 @@
       // 2026-12-25 重新規劃：竹根一節一節往地底鑽的蛇形地窖——入口在左上、魔王在最深的右下。
       // 前半段只有一條路（入口 → 竹筍迴廊 → 遊魂房 → 石墩房 → 寶物房），拿到霹靂彈後把相鄰房間之間的裂牆炸開，整座地窖從一條線變成一張網。
       // 房間長相：竹根叢（3）把房間隔成彎彎曲曲的走道，竹筍（1）割得掉、過一陣子又長回來
-      name: '竹林地窖', indoor: true, dungeon: true, tier: 0, bossHp: 16, ver: 2, spring: [0, 0, 3, 9],
+      name: '竹林地窖', theme: 'cellar', indoor: true, dungeon: true, tier: 0, bossHp: 16, ver: 2, spring: [0, 0, 3, 9],
       build() {
         const m = Dungeon(3, 3);
         // 每間房間的地板（房間內 x 1～18、y 2～10）：. 地板、3 竹根叢、1 竹筍、u 往上的樓梯
@@ -316,7 +316,7 @@
 
     // ── 彈弓屋 ──
     shop: {
-      name: '彈弓屋', indoor: true, gallery: true,
+      name: '彈弓屋', theme: 'shop', indoor: true, gallery: true,
       // 後牆是靶場（燈籠靶在銅桿上左右跑），紅繩欄杆隔開射擊區；左邊彈弓架、彈丸桶、長椅，右邊老闆的櫃台、賞品櫃、價目牌
       build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(1, 4, 18, 1, '+').rect(1, 5, 2, 1, '+').rect(17, 5, 2, 1, '+').rect(15, 6, 3, 1, 'c').put(14, 7, '+').put(1, 7, '+').rect(2, 8, 2, 1, '+').put(1, 9, '+').put(18, 9, '+').put(10, 10, '^'); },
       decor: [['gallery', 1, 1], ['runner', 9, 5], ['railing', 3, 4], ['slingRack', 1, 5], ['prizeCab', 17, 5], ['priceBoard', 14, 7], ['barrel', 1, 7], ['bench', 2, 8], ['plant', 1, 9], ['plant', 18, 9]],
@@ -325,7 +325,7 @@
     },
 
     store: {
-      name: '雜貨鋪', indoor: true,
+      name: '雜貨鋪', theme: 'shop', indoor: true,
       // 掌櫃站在後牆的貨架前、隔著長櫃台做生意；左邊百子藥櫃和米袋、右邊布疋架和罈罐架；前面菜籃桌、傘罈、兩個陶罐
       build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(1, 3, 5, 2, '+').rect(15, 3, 4, 2, '+').rect(6, 4, 9, 1, ')').rect(2, 7, 2, 1, '+').put(17, 7, '+').put(1, 9, '+').put(18, 9, '+').put(10, 10, '^'); },
       decor: [['storeWall', 1, 1], ['storeRug', 7, 6], ['herbCabinet', 1, 4], ['sacks', 4, 4], ['clothRack', 15, 4], ['jarShelf', 17, 4], ['storeCounter', 6, 4], ['basketTable', 2, 7], ['umbrellaJar', 17, 7], ['plant', 1, 9], ['plant', 18, 9]],
@@ -333,7 +333,7 @@
       exits: [{ x: 10, y: 10, w: 1, h: 1, to: 'hub', tx: 31, ty: 8, dir: 0 }]
     },
     inn: {
-      name: '客棧', indoor: true,
+      name: '客棧', theme: 'shop', indoor: true,
       // 老闆娘站在後牆前、隔著櫃台招呼客人；左邊兩組酒罈、右邊往二樓的樓梯；前面兩張飯桌
       build() { return M(20, 12, 'F').frame('W').rect(1, 1, 18, 2, 'W').rect(1, 3, 6, 2, '+').rect(14, 3, 5, 2, '+').rect(7, 4, 7, 1, ')').rect(2, 7, 3, 1, '+').rect(15, 7, 3, 1, '+').put(1, 9, '+').put(18, 9, '+').put(10, 10, '^'); },
       decor: [['innWall', 1, 1], ['innRug', 9, 5], ['wineJars', 1, 4], ['wineJars', 4, 4], ['stairs', 14, 4], ['innCounter', 7, 4], ['diningTable', 2, 7], ['diningTable', 15, 7], ['plant', 1, 9], ['plant', 18, 9]],
