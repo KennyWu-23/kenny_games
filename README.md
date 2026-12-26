@@ -150,6 +150,7 @@
 - `adventure/src/paint.js`：新畫風的工具：角色打光、妖怪補格動作、樹、石頭、灌木、枯樹、墓碑、椰子樹、房子
 - `adventure/src/light.js`：光線、影子和時段（白天、黃昏、夜晚、清晨）；放招時四周壓暗、招式照亮旁邊（`spell`），樹林和崖壁越深越暗（`depthMap`）
 - `adventure/src/ground.js`：每一區自己的地面和崖壁（`G.terra[主題]`：草地、路、崖頂、崖壁正面、撒在地上的小東西）；野外十區都有，雲來鎮照 world.js 的共用畫法
+- `adventure/src/faces.js`：對話框的大頭像（`G.face(誰, {blink, talk})`）：會說話的六位鎮民和兩位主角各另外畫一張，造型照小人；向量路徑塗進明暗格子再換成色階，會眨眼，字打出來時嘴巴會動；頭頂可以超出框外。存檔畫面的頭像也用這個
 - `adventure/src/halls.js`：室內自己的地板、牆面和牆頂（`G.halls[主題]`：floor 地板、face 牆的正面、deep 走不到的實心部分、cope 牆頂壓條、decal 地上的小東西）；八座迷宮和三間店都有；熔岩窟、毒瘴洞只有牆在這裡（`rough` 天然岩壁），地面照 world.js 的天然洞穴畫法
 - `adventure/src/water.js`：會動的水（`G.water`：surface 水面和深淺、rapids 急流、falls 牆上的出水口、wake 踩水的水痕）；只管畫，水往哪流照 `G.flowAt`。岸邊的浪花在 world.js 的 `foam`
 - `adventure/src/cliffs.js`：高低落差（`G.heights`）：地圖資料寫 `heights`（abyss 懸崖、tiers 高低兩階的台地、steps 石階、pines 崖頂的松樹），只管畫、碰撞照格子的 `#`；懸崖底下的山峰和雲霧也在這裡。鳴雷山、寒霜嶺、赤焰谷、荒墳坡在用（cliff 擋路的石堆改畫成岩壁、sink 熔岩岸往下挖、falls 熔岩從懸崖流下去；懸崖底下的樣子寫在 ground.js 的 deep）

@@ -23,15 +23,15 @@ const setDd = (c, dt, v) => { const re = new RegExp(`(<dt>${dt}</dt><dd>)[\\s\\S
 
 // 主角
 section('heroes', (c, code, name) => {
-  const h = 'hero' + code.replace(/\D/g, ''), f = (k, cap, s) => `<figure>${pic(h + '_' + k, name + cap, s || 1.5)}<figcaption>${cap}</figcaption></figure>`;
+  const h = 'hero' + code.replace(/\D/g, ''), f = (k, cap, s) => `<figure>${pic(k === 'face' ? 'face_' + h : h + '_' + k, name + cap, s || 1.5)}<figcaption>${cap}</figcaption></figure>`;
   const row = (t, a) => `      <h4>${t}</h4><div class="pics">${a.join('')}</div>`;
-  const pics = [row('四個方向', [['dir0', '下'], ['dir1', '上'], ['dir2', '左'], ['dir3', '右']].map(q => f(...q))),
+  const pics = [row('對話頭像', [f('face', '講話時', 1)]), row('四個方向', [['dir0', '下'], ['dir1', '上'], ['dir2', '左'], ['dir3', '右']].map(q => f(...q))),
     row('站著、走路', [f('idle_f', '站著'), f('idle_s', '站著（側面）'), f('walk_f', '走路'), f('walk_b', '走路（背面）'), f('walk_s', '走路（側面）')]),
     row('攻擊', [f('atk_f', '揮擊（正面）'), f('atk_s', '揮擊（側面）'), f('whirl', '集氣旋轉斬')]),
     row('其他動作', [f('chg', '集氣'), f('push', '推東西'), f('hurt', '受傷'), f('fish', '釣魚')])].join('\n');
   return c.replace(/<article class="card hero">[\s\S]*?(?=\s*<h3>)/, () => `<article class="card hero">\n${pics}`);
 });
-section('npcs', (c, code, name) => setPic(c, pic('npc_' + code, name, 1.5)));
+section('npcs', (c, code, name) => setPic(c, pic('face_' + code, name + '的對話頭像', 1) + pic('npc_' + code, name, 1.5)));
 // 妖怪：圖、出沒地點、血量
 const nMob = section('enemies', (c, code, name) => {
   c = setPic(c, pic('mob_' + code, name, 1.5, 138)); const m = D.mob[code]; if (!m) return c;

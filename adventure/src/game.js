@@ -597,20 +597,15 @@
       }
     }
   }
-  // 頭像：框裡放大 NPC 的上半身（k 是放大倍數，dy 調整頭在框裡的高低）
-  const FACE = { elder: [3, 26], villager: [3.2, 30], fisher: [3, 26], owner: [3.1, 28], merchant: [3.1, 28], innkeeper: [3, 26], hero0: [3, 28], hero1: [3, 26] };
-  function npcFace(w, x, y, wd, ht) {
-    const key = SPEAKER[w][1], im = G.paint.relight(key[0] === 'h' ? spr.hero[+key[4]][0][0] : spr.npc[key][0]), [k, dy] = FACE[key], s = k / G.K;
-    bx.fillStyle = '#2e2a48'; bx.fillRect(x, y, wd, ht);
-    const g = bx.createRadialGradient(x + wd * 0.35, y + ht * 0.26, 2, x + wd / 2, y + ht / 2, wd * 0.74); g.addColorStop(0, 'rgba(255,226,150,0.5)'); g.addColorStop(1, 'rgba(255,226,150,0)'); bx.fillStyle = g; bx.fillRect(x, y, wd, ht);
-    bx.save(); bx.beginPath(); bx.rect(x, y, wd, ht); bx.clip(); bx.imageSmoothingEnabled = false;
-    bx.drawImage(im, x + wd / 2 - 14 * s, y + ht + dy - (G.ih(im) - 1) * s, G.iw(im) * s, G.ih(im) * s); bx.restore();
-    bx.strokeStyle = '#c8a860'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, wd - 1, ht - 1); bx.strokeStyle = 'rgba(255,240,190,0.45)'; bx.lineWidth = 0.4; bx.strokeRect(x + 1.2, y + 1.2, wd - 2.4, ht - 2.4);
+  // 頭像（faces.js 另外畫的大頭像）：字還在打出來時嘴巴一開一合（標點符號停一下），講完偶爾眨眼
+  function npcFace(w, x, y, d) {
+    const s = d.pg[d.i].join(''), n = Math.floor(d.n), going = n < s.length, talk = going && !/[，。、！？…（）「」\s]/.test(s[n] || '') && Math.floor(st.t * 8) % 2 === 0, b = st.t % 3.4;
+    G.drawFace(bx, SPEAKER[w][1], x, y, { talk, blink: !talk && (b < 0.12 || (b > 0.26 && b < 0.34)) }, S);
   }
   function drawDialog() { popUI(since(st.dialog, 0.16), 160, 166, 8, drawDialog0); }
   function drawDialog0() {
     const d = st.dialog, w = d.pw[d.i], tx = w ? 70 : 22; box(12, 138, 296, 56);
-    if (w) { npcFace(w, 18, 143, 46, 46); const nm = SPEAKER[w][0]; box(12, 121, nm.length * 11 + 18, 18); text(nm, 21, 124, { size: 10, color: '#ffe8a0' }); }
+    if (w) { const nm = SPEAKER[w][0]; box(66, 121, nm.length * 11 + 18, 18); text(nm, 75, 124, { size: 10, color: '#ffe8a0' }); npcFace(w, 18, 143, d); } // 名字牌讓到右邊，頭才能超出框外
     let n = Math.floor(d.n);
     d.pg[d.i].forEach((ln, i) => { const s = ln.slice(0, n); n -= ln.length; if (n < 0) n = 0; text(s, tx, 146 + i * 15, { size: 11 }); });
     const full = d.n >= d.pg[d.i].join('').length, last = d.i === d.pg.length - 1;
@@ -3625,12 +3620,6 @@
   }
   // 存檔畫面（原作規則）：每一格顯示頭像、體力、目前所在的地區和遊玩時間
   const playTime = s => { const t = Math.floor(s || 0), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, ss = t % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0'); };
-  function portrait(hero, x, y, w, h) { // 頭像：框裡放大主角的上半身
-    bx.fillStyle = hero ? '#3a2440' : '#24304a'; bx.fillRect(x, y, w, h);
-    const g = bx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(255,230,160,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(x, y, w, h);
-    bx.save(); bx.beginPath(); bx.rect(x, y, w, h); bx.clip(); bigHero(hero, 0, 0, x + w / 2, y + h + 22, 3.2); bx.restore();
-    bx.strokeStyle = '#c8a860'; bx.lineWidth = 1; bx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  }
   function drawSlots() {
     const sl = st.slots; bx.fillStyle = 'rgba(8,6,20,0.85)'; bx.fillRect(0, 0, W, H);
     text(sl.mode === 'save' ? '請選擇要儲存的位置' : '請選擇要讀取的進度', 160, 8, { size: 12, align: 'center', color: '#ffe066' });
@@ -3639,7 +3628,7 @@
       if (on) { bx.fillStyle = 'rgba(255,210,58,0.12)'; bx.fillRect(21, y + 3, 278, 42); bx.fillStyle = '#ffd23a'; bx.fillRect(22, y + 6, 3, 36); }
       text('進度 ' + (i + 1) + (st.mode === 'play' && st.slotI === i ? '（目前這一格）' : ''), 294, y + 5, { size: 8, align: 'right', color: on ? '#ffe066' : '#a8a8c0' });
       if (s) {
-        portrait(s.hero, 30, y + 6, 36, 36);
+        G.drawFaceIn(bx, 'hero' + s.hero, 30, y + 6, 36, S);
         const f = s.flags || {}, shards = BOSSES.slice(0, 9).filter(([k]) => f[k]).length;
         text(HERO[s.hero].name, 74, y + 5, { size: 10, color: '#ffe8a0' }); text((G.maps[s.map] || {}).name || '？', 112, y + 5, { size: 10 });
         for (let h = 0; h < s.maxHp / 2; h++) heart(s.hp >= (h + 1) * 2 ? 2 : s.hp === h * 2 + 1 ? 1 : 0, 74 + h * 10, y + 19);

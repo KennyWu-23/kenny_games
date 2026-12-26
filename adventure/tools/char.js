@@ -47,6 +47,7 @@
   for (const t of ['shoot', 'mudlet']) res.img['mob_' + t] = loop(() => ({ type: t, x: 0, y: 0, hp: 1, enemy: true, poison: t === 'mudlet', flash: 0, kt: 0, hop: 0.5, hopT: 0, wx: 0, wy: 0, wt: 0 }), 120, 120, 60, 96, 12, 24);
   const BP = { bamboo: {}, catfish: { state: 'idle' }, crow: {}, wolf: { state: 'prowl' }, general: { state: 'walk' }, queen: { state: 'walk' }, drum: { state: 'walk' }, toad: {}, mecha: { state: 'walk' }, demon: { state: 'hover' } };
   for (const k in BP) res.img['boss_' + k] = loop(() => { reset(); const e = G.dev.spawn({ type: 'boss', kind: k, name: k, x: 0, y: 0, pool: [0, 0, 10, 5] }); return Object.assign(e, { flash: 0, state: 'idle', vis: 1, under: false, shake: 0, st: 0.5, dead: false, air: k === 'crow' || k === 'demon' ? 6 : 0 }, BP[k]); }, 180, 180, 90, 140, 10, 20);
+  for (const k of G.faceKeys) res.img['face_' + k] = sheet([G.face(k)], 0); // 對話框的大頭像
   for (const s of ['elder', 'villager', 'owner', 'merchant', 'innkeeper', 'fisher']) res.img['npc_' + s] = loop(() => ({ type: 'npc', spr: s, x: 0, y: 0 }), 80, 80, 40, 60, 8, 16);
   Math.random = rnd;
   // 魚和道具：確認文件裡的圖跟遊戲現在的一樣（char_docs.js 直接換上，沒變的檔名不會變）
