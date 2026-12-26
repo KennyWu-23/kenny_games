@@ -30,7 +30,7 @@
   const HEAVENPAL = { stone: ramp('#9c94b8', 5, 0.26), stoneF: ramp('#d6d0e4', 5, 0.2), wallS: ramp('#ece6f2', 5, 0.22), brickS: ramp('#a08ccc', 5, 0.32) };
   // 浮雲（:）的時間：每 4 秒一輪，前 2.6 秒凝成雲；離得越遠的晚一點（遊戲邏輯也用這個算）
   G.phaseT = (t, tx, ty) => ((t + (tx + ty) * 0.1) % 4 + 4) % 4;
-  let SNOWY = false, SNOWMAP = false; // SNOWMAP：目前畫的是雪地地圖（石頭要蓋雪）
+  let SNOWY = false, SNOWMAP = false, MAPD = {}; // SNOWMAP：目前畫的是雪地地圖（石頭要蓋雪）；MAPD：正在畫的那張地圖的資料（標題畫面沒有玩家，不能讀 G.st.map）
   let NOW = 0; // 目前的時間（燭火、陰氣這些會動的地圖物件用）
   const PINE = ramp('#2e6a52', 5, 0.36), SNOWC = ramp('#e8f0fa', 4, 0.18), ICEC = ramp('#8ad0f0', 6, 0.42);
 
@@ -1458,32 +1458,32 @@
 
   // 圖塊代號 → 要畫的物件 [圖, 錨點x, 錨點y, 影子半徑x, 影子半徑y]
   function objAt(c, tx, ty, at) {
-    if ((c === 'K' || c === 'o') && G.heights.hidden(G.maps[G.st.map], tx, ty, c)) return null; // 改畫成岩壁或懸崖的格子（cliffs.js）
+    if ((c === 'K' || c === 'o') && G.heights.hidden(MAPD, tx, ty, c)) return null; // 改畫成岩壁或懸崖的格子（cliffs.js）
     const v = hash2(tx, ty, 77);
     switch (c) {
-      case 'T': { const TH = G.terra[G.maps[G.st.map].theme], s = TH && TH.trees ? once('tree_' + G.maps[G.st.map].theme + (v * 6 | 0), () => G.paint.tree(11 + (v * 6 | 0) * 13, false, TH.trees[(v * 6 | 0) % TH.trees.length])) : TH && TH.tree ? once('tree_' + G.maps[G.st.map].theme + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false, TH.tree)) : once('tree' + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false)); return [s, 29 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 62, 10, 4, 1]; }
+      case 'T': { const TH = G.terra[MAPD.theme], s = TH && TH.trees ? once('tree_' + MAPD.theme + (v * 6 | 0), () => G.paint.tree(11 + (v * 6 | 0) * 13, false, TH.trees[(v * 6 | 0) % TH.trees.length])) : TH && TH.tree ? once('tree_' + MAPD.theme + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false, TH.tree)) : once('tree' + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false)); return [s, 29 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 62, 10, 4, 1]; }
       case 'Y': { const s = once('treeY' + (v * 2 | 0), () => G.paint.tree(77 + (v * 2 | 0) * 7, true)); return [s, 29, 62, 10, 4, 1]; }
-      case 'b': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.bush) return [once('bush_' + tm + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, 0, TH.bush)), 15, 23, 11, 4, 0.4]; }
+      case 'b': { const tm = MAPD.theme, TH = G.terra[tm]; if (TH && TH.bush) return [once('bush_' + tm + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, 0, TH.bush)), 15, 23, 11, 4, 0.4]; }
         return [once('bush' + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, v * 3 | 0)), 15, 23, 11, 4, 0.4];
-      case 'o': case 'Q': { const D = G.maps[G.st.map], ring = (x, y) => { const q = at(x, y); return (q === 'o' || q === 'Q') && !G.heights.hidden(D, x, y, 'o'); }; // 圍成一圈的石頭：立石
+      case 'o': case 'Q': { const D = MAPD, ring = (x, y) => { const q = at(x, y); return (q === 'o' || q === 'Q') && !G.heights.hidden(D, x, y, 'o'); }; // 圍成一圈的石頭：立石
         if (D.heights && (ring(tx - 1, ty) || ring(tx + 1, ty) || ring(tx, ty - 1) || ring(tx, ty + 1))) return [G.heights.menhir(hash2(tx, ty, 78) * 7 | 0, G.terra[D.theme], D.theme, !ring(tx, ty - 1) && [2, 3, 4, 5, 6].some(k => ring(tx, ty - k) || 'vaMm'.includes(at(tx, ty - k) || ' '))), 15 + (hash2(tx, ty, 79) - 0.5) * 5, 41 + hash2(tx, ty, 80) * 5, 11, 4]; }
         if (SNOWMAP) return [once('srock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5, null, SNOWC)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟當地的石頭一模一樣
-        { const tm = G.maps[G.st.map].theme, TH = G.terra[tm] || G.halls[tm]; if (TH && TH.rock) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
+        { const tm = MAPD.theme, TH = G.terra[tm] || G.halls[tm]; if (TH && TH.rock) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
         return [once('rock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5)), 14, 19, 11, 4];
-      case 'E': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.pine) return [once('pineN' + (v * 4 | 0), () => G.paint.pine(7 + (v * 4 | 0) * 5, TH.pine, TH.pal.grass)), 22, 64, 12, 4, 1]; }
+      case 'E': { const TH = G.terra[MAPD.theme]; if (TH && TH.pine) return [once('pineN' + (v * 4 | 0), () => G.paint.pine(7 + (v * 4 | 0) * 5, TH.pine, TH.pal.grass)), 22, 64, 12, 4, 1]; }
         return [once('pine' + (v * 3 | 0), () => pine(7 + (v * 3 | 0) * 5)), 20, 62, 13, 4];
       case 'I': return [once('iceblock', iceBlock), 12, 27, 0, 0];
       case 'v': return [once('crack', crackRock), 15, 24, 12, 4];
       case 'j': case 'J': return [once('sw' + c, () => switchPost(c === 'J')), 10, 29, 8, 3];
       case 'L': return [once('lantern', lantern), 9, 42, 6, 2];
       case 'f': return [once('fence', fence), 13, 21, 0, 0];
-      case 'G': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH) return [once('tomb_' + tm + (v * 4 | 0), () => G.paint.tomb(v * 4 | 0, G.terra.grave.rock, TH.pal.grass)), 17, 34, 11, 3]; }
+      case 'G': { const tm = MAPD.theme, TH = G.terra[tm]; if (TH) return [once('tomb_' + tm + (v * 4 | 0), () => G.paint.tomb(v * 4 | 0, G.terra.grave.rock, TH.pal.grass)), 17, 34, 11, 3]; }
         return [once('grave' + (v * 2 | 0), () => grave(v * 2 | 0)), 11, 24, 9, 3];
       case 'X': { const f = at(tx - 1, ty) === 'X' ? -2 : at(tx + 1, ty) === 'X' ? 2 : 0; return [once('lion' + f, () => lion(f)), 15, 32, 13, 4]; }
-      case 'B': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.bamboo) return [once('bambooN' + (v * 5 | 0), () => G.paint.bamboo(90 + (v * 5 | 0) * 7, TH.bamboo)), 19 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 78, 11, 3, 0.4]; }
+      case 'B': { const TH = G.terra[MAPD.theme]; if (TH && TH.bamboo) return [once('bambooN' + (v * 5 | 0), () => G.paint.bamboo(90 + (v * 5 | 0) * 7, TH.bamboo)), 19 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 78, 11, 3, 0.4]; }
         return [once('bamboo' + (v * 3 | 0), () => bamboo(90 + (v * 3 | 0))), 17, 76, 12, 3];
       case 'c': return [once('counter', counter), 13, 23, 0, 0];
-      case 'K': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.dead) { const i = v * 5 | 0, sm = 'oQG'.includes(at(tx, ty - 1) || ' ') || 'oQG'.includes(at(tx, ty - 2) || ' '); return [once('dead_' + tm + i + sm, () => G.paint.deadTree(140 + i * 13, TH.dead, sm)), 30 - ((hash2(tx, ty, 78) - 0.5) * 8 | 0), 60, 8, 3, 0.35]; } }
+      case 'K': { const tm = MAPD.theme, TH = G.terra[tm]; if (TH && TH.dead) { const i = v * 5 | 0, sm = 'oQG'.includes(at(tx, ty - 1) || ' ') || 'oQG'.includes(at(tx, ty - 2) || ' '); return [once('dead_' + tm + i + sm, () => G.paint.deadTree(140 + i * 13, TH.dead, sm)), 30 - ((hash2(tx, ty, 78) - 0.5) * 8 | 0), 60, 8, 3, 0.35]; } }
         return [once('dead' + (v * 3 | 0), () => deadTree(140 + (v * 3 | 0) * 13)), 18, 46, 9, 3];
       case 'z': return [once('barricade', barricade), 12, 27, 0, 0];
       case 'U': return [G.spr.brazierU, 10, 29, 8, 3];                                               // 燭台（沒點）
@@ -1509,11 +1509,11 @@
       case '$': return [G.spr.crate, 12, 23, 11, 3];                                                     // 木箱
       case '|': return [G.spr.chimney, 10, 41, 9, 3];                                                    // 煙囪
       case 'n': case 'N': case 'q': case '!': case '?': case '/': { // 門寬兩格：只在第一格（最左或最上那格）畫整扇門
-        const ring = '?/'.includes(c) ? Math.max(0, ((G.maps[G.st.map] || {}).gears || []).findIndex(g => [...(g.on || []), ...(g.off || [])].some(q => q[0] === tx && q[1] === ty))) : 0; // 齒輪閘門：哪一環（左環紅、右環藍）
+        const ring = '?/'.includes(c) ? Math.max(0, (MAPD.gears || []).findIndex(g => [...(g.on || []), ...(g.off || [])].some(q => q[0] === tx && q[1] === ty))) : 0; // 齒輪閘門：哪一環（左環紅、右環藍）
         if (at(tx - 1, ty) === c || at(tx + 1, ty) === c) { if (at(tx - 1, ty) === c) return null; return [once('door' + c + ring, () => door(c, false, ring)), 12, 25, 0, 0]; }
         if (at(tx, ty - 1) === c) return null; return [once('doorV' + c + ring, () => door(c, true, ring)), 14, 21, 0, 0];
       }
-      case '`': { const gs = (G.maps[G.st.map] || {}).gears || [], i = Math.max(0, gs.findIndex(g => g.lever[0] === tx && g.lever[1] === ty)); return [G.spr.lever[i % 2][G.gearOn && G.gearOn(i) ? 1 : 0], 16, 37, 13, 4]; } // 大搖桿：往左倒／往右倒
+      case '`': { const gs = MAPD.gears || [], i = Math.max(0, gs.findIndex(g => g.lever[0] === tx && g.lever[1] === ty)); return [G.spr.lever[i % 2][G.gearOn && G.gearOn(i) ? 1 : 0], 16, 37, 13, 4]; } // 大搖桿：往左倒／往右倒
     }
     return null;
   }
@@ -1528,7 +1528,7 @@
       case '^': return once('rug', rug);
       case 'o': case 'i': case '7': { // 冰面（湖面上凍住的石頭，底下也畫冰面）；鏡冰也先畫成冰面，上面再疊一層亮光
         const ic = (x, y) => { const q = at(x, y); return q === 'i' || q === '7' || (q === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2); };
-        if (!ic(tx, ty)) return null; { const md = G.maps[G.st.map], TH = G.terra[md.theme]; if (TH && TH.ice && 'io'.includes(md.base[ty][tx])) return null; } // 原本就結冰的湖：已經畫在地面裡了
+        if (!ic(tx, ty)) return null; { const md = MAPD, TH = G.terra[md.theme]; if (TH && TH.ice && 'io'.includes(md.base[ty][tx])) return null; } // 原本就結冰的湖：已經畫在地面裡了
         const m = (ic(tx, ty - 1) ? 0 : 1) | (ic(tx, ty + 1) ? 0 : 2) | (ic(tx - 1, ty) ? 0 : 4) | (ic(tx + 1, ty) ? 0 : 8), u = tx & 7, w = ty & 7; return once('ice' + m + '_' + u + w, () => iceTile(m, u, w));
       }
     }
@@ -1699,7 +1699,7 @@
   function draw(st, opt) {
     opt = opt || {};
     const M = mapOf(st.map), grid = st.grid, mw = st.mw, mh = st.mh, indoor = !!G.maps[st.map].indoor;
-    const theme = G.maps[st.map].theme; SNOWMAP = theme === 'snow'; NOW = st.t;
+    MAPD = G.maps[st.map]; const theme = MAPD.theme; SNOWMAP = theme === 'snow'; NOW = st.t;
     const at = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh ? grid[y][x] : null;
     // 鏡頭對齊到畫面緩衝區的像素（R 倍解析度）：只對齊到 1 倍像素的話，走路時背景一格動 2、一格動 1，看起來一頓一頓的
     const camX = Math.round(st.cam.x * K * R) / R, camY = Math.round(st.cam.y * K * R) / R, A = v => Math.round(v * K);

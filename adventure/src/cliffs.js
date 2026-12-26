@@ -22,7 +22,7 @@
   const tierR = d => (d.tiers || []).map(q => [q[0], q[1], q[2], q[3] || 1]);
   // 給 G.cliffs 用的格子：懸崖和台地那幾格另外畫，不當成一般的崖
   const mask = (grid, d) => { const t = tierR(d); return grid.map((r, y) => r.map((c, x) => inR(d.cliff, x, y) && 'oK#'.includes(c) ? '#' : '#K'.includes(c) && (inR(d.abyss, x, y) || inR(t, x, y)) ? ' ' : c)); };
-  const hidden = (d, x, y, c) => !!d.heights && (c === 'K' && inR(d.heights.abyss, x, y) || (c === 'K' || c === 'o') && inR(d.heights.cliff, x, y)); // 這一格的石頭、枯樹改畫成岩壁或懸崖了
+  const hidden = (d, x, y, c) => !!(d && d.heights) && (c === 'K' && inR(d.heights.abyss, x, y) || (c === 'K' || c === 'o') && inR(d.heights.cliff, x, y)); // 這一格的石頭、枯樹改畫成岩壁或懸崖了（標題畫面沒有地圖資料，d 會是空的）
 
   function paint(a, grid, mw, mh, th, d) {
     const DP = th.deep || {}, TF = DP.tuft === undefined ? th.pal.grass : DP.tuft; FOG = DP.fog || FOG0;
