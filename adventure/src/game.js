@@ -834,9 +834,20 @@
     const p = st.p, D = DIRS[p.dir], fx = p.x + D[0] * 14, fy = p.y - 4 + D[1] * 14;
     // 面前那格是水、熔岩、毒水溝、雲海缺口：隔著它碰不到對岸的東西（除非東西就在那一格上）
     const ftx = Math.floor(fx / T), fty = Math.floor(fy / T), fT = tiles[tileAt(ftx, fty)], gap = fT && (fT.water || fT.lava || fT.deep || fT.fall);
+    // 主角和東西中間隔著牆、竹筍、柵欄、水溝之類的格子，或隔著別的擋路的東西（陶罐、石墩……）：碰不到（2026-12-26：以前伸手範圍有一格半，能隔著竹筍開寶箱）
+    const blockedTo = o => {
+      const ax = p.x, ay = p.y - 4, bx2 = o.x, by2 = o.y - 4, otx = Math.floor(bx2 / T), oty = Math.floor(by2 / T), ptx = Math.floor(ax / T), pty = Math.floor(ay / T);
+      for (let i = 1; i < 8; i++) {
+        const x = ax + (bx2 - ax) * i / 8, y = ay + (by2 - ay) * i / 8, tx = Math.floor(x / T), ty = Math.floor(y / T);
+        if (!((tx === otx && ty === oty) || (tx === ptx && ty === pty))) { const c = tiles[tileAt(tx, ty)]; if (!c || c.solid || c.water || c.lava || c.deep || c.fall) return true; }
+        if (st.ents.some(q => q !== o && q.solid && !q.hidden && !q.dead && !q.under && !q.enemy && Math.abs(q.x - x) < 6 && Math.abs(q.y - 4 - y) < 6)) return true;
+      }
+      return false;
+    };
     for (const o of st.ents) {
       if (!o.solid || o.hidden || Math.abs(fx - o.x) > 11 || Math.abs(fy - (o.y - 4)) > 11) continue;
       if (gap && (Math.floor(o.x / T) !== ftx || Math.floor((o.y - 4) / T) !== fty)) continue;
+      if (blockedTo(o)) continue;
       if (o.type === 'npc') { talkTo(o.id); return true; }
       if (o.type === 'sign') { say([o.text.join('\n'), ...(o.more || [])]); return true; }
       if (o.type === 'chest') { if (o.open) return false; openChest(o); return true; }

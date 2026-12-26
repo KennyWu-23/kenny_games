@@ -433,7 +433,7 @@
     }
     set(g, 19, 4, M.tip[3]); set(g, 20, 4, M.tip[2]); set(g, 19, 5, M.tip[4]);
   };
-  S.shoot = sprite(40, 48, { sh: ['#a8743c', 6, 0.42], tip: ['#b8c458', 5, 0.38], dirt: ['#5e4430', 4, 0.3] }, shootArt);
+  S.shootTile = sprite(40, 48, { sh: ['#a8743c', 6, 0.42], tip: ['#b8c458', 5, 0.38], dirt: ['#5e4430', 4, 0.3] }, shootArt);
   // 割掉的竹筍 48x48（貼在地上）：一小堆土上剩一圈切口，過一陣子又會長回來
   S.shootCut = sprite(48, 48, { sh: ['#a8743c', 6, 0.42], dirt: ['#5e4430', 4, 0.3] }, (g, M) => {
     for (let y = 28; y <= 40; y++) for (let x = 8; x <= 39; x++) { const u = (x - 23.5) / 15, v = (y - 34) / 6; if (u * u + v * v <= 1) set(g, x, y, pk(M.dirt, 0.62 - u * 0.25 - v * 0.2 + (hs(x, y, 6) - 0.5) * 0.2, x, y)); }

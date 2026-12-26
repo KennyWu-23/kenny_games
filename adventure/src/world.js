@@ -1544,7 +1544,7 @@
       case 'M': return [G.spr.miasma[Math.floor(NOW * 2 + tx * 0.5 + ty * 0.3) % 2], 12, 27, 0, 0]; // 陰氣
       case 'Z': return [G.spr.slab, 12, 24, 0, 0];
       case '4': { if (at(tx, ty - 1) === '4') return null; const f = Math.floor(NOW * 8) % 4; return [G.spr.wheel[G.st.flags['rev_' + G.st.map] ? 3 - f : f], 16, 22, 0, 0]; } // 水車：上下兩格一組，順著水流的方向轉
-      case '1': return [G.spr.shoot, 10, 22, 8, 2];                                                   // 竹筍
+      case '1': return [G.spr.shootTile, 10, 22, 8, 2];                                                   // 竹筍
       case '3': return [G.spr.rootClump, 13, 37, 12, 3];
       case '8': case '9': return [G.spr.crystal[c === '9' ? 1 : 0], 10, 33, 10, 3];
       case '*': return [G.spr.source[Math.floor(NOW * 3 + tx) % 2], 24, 31, 0, 0];   // 毒泉源頭：冒著毒泡
