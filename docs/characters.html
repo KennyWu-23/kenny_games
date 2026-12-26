@@ -15,9 +15,9 @@
   nav div { max-width:1240px; margin:auto; padding:8px 24px; display:flex; flex-wrap:wrap; gap:6px 14px; }
   nav a { color:var(--gold); text-decoration:none; font-size:14px; } nav a.r { color:var(--dim); font-size:13px; }
   main { max-width:1240px; margin:auto; padding:0 24px 60px; }
-  section > h2 { color:var(--gold); border-bottom:2px solid var(--line); padding-bottom:6px; margin:36px 0 14px; font-size:22px; scroll-margin-top:60px; }
+  section > h2 { color:var(--gold); border-bottom:2px solid var(--line); padding-bottom:6px; margin:36px 0 14px; font-size:22px; scroll-margin-top:80px; }
   section > h2 small, h3.group small { color:var(--dim); font-weight:normal; font-size:14px; margin-left:10px; }
-  h3.group { margin:22px 0 10px; font-size:17px; color:#d9d2f2; scroll-margin-top:60px; }
+  h3.group { margin:22px 0 10px; font-size:17px; color:#d9d2f2; scroll-margin-top:80px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
   .grid.wide { grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
@@ -29,6 +29,10 @@
   img { image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
   .pics { display:flex; flex-wrap:wrap; justify-content:space-around; align-items:flex-end; background:radial-gradient(ellipse at 50% 85%,#3a3266 0,#231d3e 70%); border-radius:8px; padding:12px 6px 6px; }
   figure { margin:0; text-align:center; } figcaption { color:var(--dim); font-size:12px; }
+  .an { display:block; width:var(--w); height:var(--h); overflow:hidden; margin:auto; flex:none; } .pic .an { margin:0; }
+  .an img { width:calc(var(--w) * var(--n)); height:var(--h); max-width:none; animation:an var(--d) steps(var(--n)) infinite; } @keyframes an { to { transform:translateX(-100%); } }
+  @media (prefers-reduced-motion:reduce) { .an img { animation:none; } }
+  #heroes .grid.wide { grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr)); } .hero h4 { margin:10px 0 4px; font-size:13px; font-weight:normal; color:var(--dim); } .hero .pics { gap:10px; justify-content:space-evenly; } .hero .pics img { margin:auto; } .hero .pics .an img { margin:0; }
   .walk { display:flex; align-items:center; gap:6px; color:var(--dim); font-size:12px; margin-top:8px; }
   dl { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:4px 0; font-size:14px; }
   dt { color:var(--dim); } dd { margin:0; }
@@ -53,7 +57,7 @@
 <body>
 <header>
   <h1>雲來奇譚：角色設計盤點</h1>
-  <p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 45 種、地形 43 種、十座迷宮（配置圖和流程）、魔王 10 隻，釣魚圖鑑的 16 種魚，以及道具 33 種（怎麼拿、有什麼用）。圖片都是直接從遊戲的繪圖程式匯出的（2026-12-24 的版本），放大顯示。</p>
+  <p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 47 種（圖鑑收 45 種，另外 2 種是召喚或分裂出來的）、地形 43 種、十座迷宮（配置圖和流程）、魔王 10 隻，釣魚圖鑑的 16 種魚，以及道具 33 種（怎麼拿、有什麼用）。圖片都是直接從遊戲的繪圖程式匯出的（2026-12-26 的版本，跟遊戲裡一樣打過光），放大顯示；會動的就是遊戲裡的動作。</p>
 </header>
 <nav><div>
   <a href="#heroes">主角</a><a href="#npcs">鎮上人物</a><a href="#others">其他角色</a><a href="#enemies">妖怪</a>
@@ -63,58 +67,56 @@
 <main>
   <section id="heroes"><h2>主角<small>開場時二選一</small></h2><div class="grid wide">
   <article class="card hero">
-    <div class="pics"><figure><img loading="lazy" src="img/heroes-9556eb2e8a.png" width="84" height="108" alt="孫悟空"><figcaption>下</figcaption></figure><figure><img loading="lazy" src="img/heroes-5f14836262.png" width="84" height="108" alt="孫悟空"><figcaption>上</figcaption></figure><figure><img loading="lazy" src="img/heroes-848bf08625.png" width="84" height="108" alt="孫悟空"><figcaption>左</figcaption></figure><figure><img loading="lazy" src="img/heroes-75512d54fa.png" width="84" height="108" alt="孫悟空"><figcaption>右</figcaption></figure></div>
-    <div class="walk">走路（正面）：<img loading="lazy" src="img/heroes-9556eb2e8a.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-879ff235df.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-12ab795880.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-c9af0238a6.png" width="56" height="72" alt=""></div>
-    <div class="walk">走路（側面）：<img loading="lazy" src="img/heroes-848bf08625.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-a019373bef.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-895d841436.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-c477cbd655.png" width="56" height="72" alt=""></div>
-    <div class="walk">攻擊（正面：起手、打出去、收勢）：<img loading="lazy" src="img/heroes-5bf1047ae7.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-e3a0f170cc.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-755786f19f.png" width="56" height="72" alt=""></div>
-    <div class="walk">攻擊（側面：起手、打出去、收勢）：<img loading="lazy" src="img/heroes-2c59329bd4.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-c661042e27.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-1a48e355ad.png" width="56" height="72" alt=""></div>
+      <h4>四個方向</h4><div class="pics"><figure><img loading="lazy" src="img/heroes-c114161622.png" width="69" height="108" alt="孫悟空下"><figcaption>下</figcaption></figure><figure><img loading="lazy" src="img/heroes-59a7c8750b.png" width="66" height="108" alt="孫悟空上"><figcaption>上</figcaption></figure><figure><img loading="lazy" src="img/heroes-e5517d993e.png" width="58.5" height="108" alt="孫悟空左"><figcaption>左</figcaption></figure><figure><img loading="lazy" src="img/heroes-2a04bc4844.png" width="58.5" height="108" alt="孫悟空右"><figcaption>右</figcaption></figure></div>
+      <h4>站著、走路</h4><div class="pics"><figure><span class="an" style="--n:32;--w:72px;--h:108px;--d:4s"><img loading="lazy" src="img/heroes-f1cedb4863.png" alt="孫悟空站著"></span><figcaption>站著</figcaption></figure><figure><span class="an" style="--n:32;--w:60px;--h:108px;--d:4s"><img loading="lazy" src="img/heroes-f7ad0f6df6.png" alt="孫悟空站著（側面）"></span><figcaption>站著（側面）</figcaption></figure><figure><span class="an" style="--n:8;--w:70.5px;--h:108px;--d:0.667s"><img loading="lazy" src="img/heroes-7f4d4c3bf4.png" alt="孫悟空走路"></span><figcaption>走路</figcaption></figure><figure><span class="an" style="--n:8;--w:66px;--h:108px;--d:0.667s"><img loading="lazy" src="img/heroes-b240ae8579.png" alt="孫悟空走路（背面）"></span><figcaption>走路（背面）</figcaption></figure><figure><span class="an" style="--n:8;--w:63px;--h:108px;--d:0.667s"><img loading="lazy" src="img/heroes-d58ef004b2.png" alt="孫悟空走路（側面）"></span><figcaption>走路（側面）</figcaption></figure></div>
+      <h4>攻擊</h4><div class="pics"><figure><span class="an" style="--n:20;--w:204px;--h:157.5px;--d:0.833s"><img loading="lazy" src="img/heroes-60a7a165df.png" alt="孫悟空揮擊（正面）"></span><figcaption>揮擊（正面）</figcaption></figure><figure><span class="an" style="--n:20;--w:147px;--h:166.5px;--d:0.833s"><img loading="lazy" src="img/heroes-e674c8819c.png" alt="孫悟空揮擊（側面）"></span><figcaption>揮擊（側面）</figcaption></figure><figure><span class="an" style="--n:16;--w:174px;--h:174px;--d:0.5329999999999999s"><img loading="lazy" src="img/heroes-744a02fe4a.png" alt="孫悟空集氣旋轉斬"></span><figcaption>集氣旋轉斬</figcaption></figure></div>
+      <h4>其他動作</h4><div class="pics"><figure><span class="an" style="--n:12;--w:73.5px;--h:172.5px;--d:0.857s"><img loading="lazy" src="img/heroes-67293694ee.png" alt="孫悟空集氣"></span><figcaption>集氣</figcaption></figure><figure><span class="an" style="--n:8;--w:67.5px;--h:108px;--d:0.889s"><img loading="lazy" src="img/heroes-367381888b.png" alt="孫悟空推東西"></span><figcaption>推東西</figcaption></figure><figure><span class="an" style="--n:2;--w:69px;--h:108px;--d:0.4s"><img loading="lazy" src="img/heroes-71055a54e6.png" alt="孫悟空受傷"></span><figcaption>受傷</figcaption></figure><figure><span class="an" style="--n:16;--w:178.5px;--h:117px;--d:2s"><img loading="lazy" src="img/heroes-53b9761aa1.png" alt="孫悟空釣魚"></span><figcaption>釣魚</figcaption></figure></div>
     <h3>孫悟空<code>hero 0</code></h3>
     <dl><dt>武器</dt><dd>金箍棒</dd><dt>出現</dt><dd>開場選角，可選其中一位當主角</dd></dl>
-    <ul><li>外觀：原創的金箍小猴耳少年：人的臉、深棕刺刺短髮、金色眼睛（火眼金睛），往中間壓的眉毛、歪嘴笑露一顆虎牙，眼尾和臉頰各一筆紅紋；紅色短衫配金色雲紋和盤扣、金箍、虎紋短褲，手臂露出皮膚戴金色護腕，綁腿配布鞋，留著猴尾巴。</li><li>個性：衝、愛逞強、嘴上不饒人（「管牠是什麼妖怪，來一隻打一隻！」）。土地公叫他「小兄弟」，看他頭上的金箍就知道身手不凡。</li><li>按 Z 揮棒：右手從身體內側往外側揮，分起手、打出去、收勢三格，身體跟著扭、往前踏一小步，棍子跟著刀光一起掃過去；按住 Z 集氣（可以邊走邊集），放開轉一圈「集氣迴旋斬」。</li><li>紅燈籠亮著時（體力上限 7 顆心以上、血最多少 1 顆心）：揮棒時射出金色的「飛行月牙」。</li><li>打倒 5 隻魔王後多一盞青燈籠，血全滿時亮：集氣放開時往上下左右各射一道「四方月牙」。</li></ul>
+    <ul><li>外觀：原創的金箍小猴耳少年：人的臉、深棕刺刺短髮、金色眼睛（火眼金睛），往中間壓的眉毛、歪嘴笑露一顆虎牙，眼尾和臉頰各一筆紅紋；紅色短衫配金色雲紋和盤扣、金箍、虎紋短褲，手臂露出皮膚戴金色護腕，綁腿配布鞋，留著猴尾巴。</li><li>個性：衝、愛逞強、嘴上不饒人（「管牠是什麼妖怪，來一隻打一隻！」）。土地公叫他「小兄弟」，看他頭上的金箍就知道身手不凡。</li><li>按 Z 揮棒：右手從身體內側往外側揮，從起手、打出去到收勢共 9 格，身體跟著扭、往前踏一小步，棍子跟著刀光一起掃過去；按住 Z 集氣（可以邊走邊集，約 0.75 秒集滿），放開轉一圈「集氣旋轉斬」，棍子跟著刀光繞身一圈。</li><li>紅燈籠亮著時（體力上限 7 顆心以上、血最多少 1 顆心）：揮棒時射出金色的「飛行月牙」。</li><li>打倒 5 隻魔王後多一盞青燈籠，血全滿時亮：集氣放開時往上下左右各射一道「四方月牙」。</li></ul>
   </article>
   <article class="card hero">
-    <div class="pics"><figure><img loading="lazy" src="img/heroes-193d4188b2.png" width="84" height="108" alt="小龍女"><figcaption>下</figcaption></figure><figure><img loading="lazy" src="img/heroes-fc70ee9288.png" width="84" height="108" alt="小龍女"><figcaption>上</figcaption></figure><figure><img loading="lazy" src="img/heroes-c35c2952b3.png" width="84" height="108" alt="小龍女"><figcaption>左</figcaption></figure><figure><img loading="lazy" src="img/heroes-2d07c9514d.png" width="84" height="108" alt="小龍女"><figcaption>右</figcaption></figure></div>
-    <div class="walk">走路（正面）：<img loading="lazy" src="img/heroes-193d4188b2.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-332cf2a66e.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-b884de61ab.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-658fc5cec0.png" width="56" height="72" alt=""></div>
-    <div class="walk">走路（側面）：<img loading="lazy" src="img/heroes-c35c2952b3.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-3277c72144.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-677035af30.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-cfe1795787.png" width="56" height="72" alt=""></div>
-    <div class="walk">攻擊（正面：起手、打出去、收勢）：<img loading="lazy" src="img/heroes-f52ace6dab.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-3b8be6800c.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-ee1cdd8c71.png" width="56" height="72" alt=""></div>
-    <div class="walk">攻擊（側面：起手、打出去、收勢）：<img loading="lazy" src="img/heroes-b6da6249e1.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-0ff5f19bf5.png" width="56" height="72" alt=""><img loading="lazy" src="img/heroes-7ccc02fad8.png" width="56" height="72" alt=""></div>
+      <h4>四個方向</h4><div class="pics"><figure><img loading="lazy" src="img/heroes-d8d7db2320.png" width="67.5" height="108" alt="小龍女下"><figcaption>下</figcaption></figure><figure><img loading="lazy" src="img/heroes-69b3dc5bb9.png" width="67.5" height="108" alt="小龍女上"><figcaption>上</figcaption></figure><figure><img loading="lazy" src="img/heroes-26a1389ace.png" width="55.5" height="108" alt="小龍女左"><figcaption>左</figcaption></figure><figure><img loading="lazy" src="img/heroes-e3c6685703.png" width="55.5" height="108" alt="小龍女右"><figcaption>右</figcaption></figure></div>
+      <h4>站著、走路</h4><div class="pics"><figure><span class="an" style="--n:32;--w:73.5px;--h:108px;--d:4s"><img loading="lazy" src="img/heroes-384a99da4d.png" alt="小龍女站著"></span><figcaption>站著</figcaption></figure><figure><span class="an" style="--n:32;--w:60px;--h:108px;--d:4s"><img loading="lazy" src="img/heroes-5dc397be1d.png" alt="小龍女站著（側面）"></span><figcaption>站著（側面）</figcaption></figure><figure><span class="an" style="--n:8;--w:70.5px;--h:108px;--d:0.667s"><img loading="lazy" src="img/heroes-5a1ac8c899.png" alt="小龍女走路"></span><figcaption>走路</figcaption></figure><figure><span class="an" style="--n:8;--w:70.5px;--h:108px;--d:0.667s"><img loading="lazy" src="img/heroes-991e7c2f09.png" alt="小龍女走路（背面）"></span><figcaption>走路（背面）</figcaption></figure><figure><span class="an" style="--n:8;--w:63px;--h:108px;--d:0.667s"><img loading="lazy" src="img/heroes-9b2044a889.png" alt="小龍女走路（側面）"></span><figcaption>走路（側面）</figcaption></figure></div>
+      <h4>攻擊</h4><div class="pics"><figure><span class="an" style="--n:20;--w:198px;--h:156px;--d:0.833s"><img loading="lazy" src="img/heroes-a2a1575232.png" alt="小龍女揮擊（正面）"></span><figcaption>揮擊（正面）</figcaption></figure><figure><span class="an" style="--n:20;--w:141px;--h:154.5px;--d:0.833s"><img loading="lazy" src="img/heroes-13f40385f6.png" alt="小龍女揮擊（側面）"></span><figcaption>揮擊（側面）</figcaption></figure><figure><span class="an" style="--n:16;--w:159px;--h:156px;--d:0.4s"><img loading="lazy" src="img/heroes-fabcf80fa0.png" alt="小龍女集氣旋轉斬"></span><figcaption>集氣旋轉斬</figcaption></figure></div>
+      <h4>其他動作</h4><div class="pics"><figure><span class="an" style="--n:12;--w:69px;--h:123px;--d:0.857s"><img loading="lazy" src="img/heroes-8a0eb26a81.png" alt="小龍女集氣"></span><figcaption>集氣</figcaption></figure><figure><span class="an" style="--n:8;--w:63px;--h:108px;--d:0.889s"><img loading="lazy" src="img/heroes-b060e4d6f2.png" alt="小龍女推東西"></span><figcaption>推東西</figcaption></figure><figure><span class="an" style="--n:2;--w:70.5px;--h:108px;--d:0.4s"><img loading="lazy" src="img/heroes-8c688c9eee.png" alt="小龍女受傷"></span><figcaption>受傷</figcaption></figure><figure><span class="an" style="--n:16;--w:175.5px;--h:117px;--d:2s"><img loading="lazy" src="img/heroes-a3cf11c6f7.png" alt="小龍女釣魚"></span><figcaption>釣魚</figcaption></figure></div>
     <h3>小龍女<code>hero 1</code></h3>
     <dl><dt>武器</dt><dd>長劍</dd><dt>出現</dt><dd>開場選角，可選其中一位當主角</dd></dl>
-    <ul><li>外觀：藍色雙丸子頭綁粉紅髮帶、一對分岔小龍角，白衣藍交領、寬袖、粉紅腰帶、藍色長裙，平時把劍斜背在背上、攻擊時拔出來。</li><li>個性：沉穩、有禮貌，會替被碎片迷了心的妖怪說句話（「我明白了。土地公公，九片碎片，我會一片一片找回來。」）。鎮上的人叫她「姑娘」，土地公一眼就看出她一身龍氣。</li><li>按 Z 揮劍：跟悟空一樣用右手從身體內側往外側揮，分起手、打出去、收勢三格，寬袖跟著手伸出去，劍跟著刀光一起掃過去；集氣比悟空快。</li><li>紅燈籠亮著時（體力上限 7 顆心以上、血最多少 1 顆心）：揮劍時往前射出一顆直飛的「青色光點」。</li><li>打倒 5 隻魔王後多一盞青燈籠，血全滿時亮：集氣放開時往上下左右各射一顆「四方光點」。</li></ul>
+    <ul><li>外觀：藍色雙丸子頭綁粉紅髮帶、一對分岔小龍角，白衣藍交領、寬袖、粉紅腰帶、藍色長裙，平時把劍斜背在背上、攻擊時拔出來。</li><li>個性：沉穩、有禮貌，會替被碎片迷了心的妖怪說句話（「我明白了。土地公公，九片碎片，我會一片一片找回來。」）。鎮上的人叫她「姑娘」，土地公一眼就看出她一身龍氣。</li><li>按 Z 揮劍：跟悟空一樣用右手從身體內側往外側揮，從起手、打出去到收勢共 9 格，寬袖跟著手伸出去，劍跟著刀光一起掃過去；集氣比悟空快（約 0.62 秒集滿），放開一樣轉一圈「集氣旋轉斬」，劍跟著刀光繞身一圈，範圍比悟空小一點、轉得比較快。</li><li>紅燈籠亮著時（體力上限 7 顆心以上、血最多少 1 顆心）：揮劍時往前射出一顆直飛的「青色光點」。</li><li>打倒 5 隻魔王後多一盞青燈籠，血全滿時亮：集氣放開時往上下左右各射一顆「四方光點」。</li></ul>
   </article></div></section>
   <section id="npcs"><h2>鎮上人物<small>雲來鎮和鎮上的店家</small></h2><div class="grid">
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/npcs-074f5aae36.png" width="84" height="108" alt="土地公"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:54px;--h:108px;--d:1s"><img loading="lazy" src="img/npcs-c233b067d6.png" alt="土地公"></span></div>
     <h3>土地公<code>elder</code></h3>
     <dl><dt>出現</dt><dd>雲來鎮廣場</dd></dl>
     <p>外觀：紅色圓帽、白髮白眉、長白鬍子，黃袍紅腰帶，拄著掛葫蘆的拐杖。主線的引路人：說明鎮雲珠的事、每打倒一隻魔王就指點下一區怎麼走，還會把體力法力補滿；台詞跟著鎮雲珠碎片的進度改變。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/npcs-5889edc68f.png" width="84" height="108" alt="村民"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:58.5px;--h:108px;--d:1s"><img loading="lazy" src="img/npcs-7e3fa51365.png" alt="村民"></span></div>
     <h3>村民<code>villager</code></h3>
     <dl><dt>出現</dt><dd>雲來鎮</dd></dl>
     <p>外觀：深棕色髮髻插髮簪，藍色短衫、深藍長裙，提著一籃青菜。台詞會隨劇情改變；會告訴你彈弓屋和老漁翁在哪裡。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/npcs-c7e04ae50f.png" width="84" height="108" alt="彈弓屋老闆"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:61.5px;--h:108px;--d:1s"><img loading="lazy" src="img/npcs-8a940818e3.png" alt="彈弓屋老闆"></span></div>
     <h3>彈弓屋老闆<code>owner</code></h3>
     <dl><dt>出現</dt><dd>彈弓屋（雲來鎮西北）</dd></dl>
     <p>外觀：綠頭巾、刺刺的黑髮，紅短衫配米色圍裙，手上拿著彈弓。彈弓小遊戲的主人：分初級（10 兩）、中級（20 兩）、高級（30 兩）三種難度，會記得你哪幾種全中過。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/npcs-6765564e84.png" width="84" height="108" alt="雜貨鋪掌櫃"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:51px;--h:106.5px;--d:1s"><img loading="lazy" src="img/npcs-6e7a0f4f7a.png" alt="雜貨鋪掌櫃"></span></div>
     <h3>雜貨鋪掌櫃<code>merchant</code></h3>
     <dl><dt>出現</dt><dd>雜貨鋪（雲來鎮東北）</dd></dl>
     <p>外觀：紫色瓜皮帽、細長八字鬍和小山羊鬍，青綠長袍，捧著算盤。賣紅色泉水 80 兩、藍色泉水 50 兩（裝進空的葫蘆瓶）、蟠桃碎片 200 兩（只賣一片）。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/npcs-0c37eb5552.png" width="84" height="108" alt="客棧老闆娘"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:51px;--h:108px;--d:1s"><img loading="lazy" src="img/npcs-f52784b2d6.png" alt="客棧老闆娘"></span></div>
     <h3>客棧老闆娘<code>innkeeper</code></h3>
     <dl><dt>出現</dt><dd>客棧（雲來鎮西南）</dd></dl>
     <p>外觀：黑色大髮髻插紅花，粉紅上衣配米色長圍裙，捧著茶壺。住一晚 10 兩，體力法力全滿，接著打開存檔畫面。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/npcs-29f1ae0618.png" width="84" height="108" alt="老漁翁"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:78px;--h:108px;--d:1s"><img loading="lazy" src="img/npcs-a25c151fa4.png" alt="老漁翁"></span></div>
     <h3>老漁翁<code>fisher</code></h3>
     <dl><dt>出現</dt><dd>雲來鎮東南的池塘邊</dd></dl>
     <p>外觀：大斗笠、白眉白鬍，褐色短衫配藍腰帶、捲起的褲管，肩上扛著釣竿。送你「竹釣竿」，教你釣魚；釣魚圖鑑集滿會再送「金魚鉤」。</p>
@@ -133,86 +135,86 @@
     <p>擋住往赤沙河的南門；拿到土地公令牌後才會讓開。</p>
   </article></div></section>
   <section id="enemies"><h2>妖怪<small>依第一次出現的區域分組，共 47 種</small></h2>
-    <p class="legend">出沒地點：<span class="tag">綠色</span>是野外，<span class="tag dun">藍色</span>是迷宮。「血量」以主角一般攻擊打 1 點計算。</p>
+    <p class="legend">出沒地點：<span class="tag">綠色</span>是野外，<span class="tag dun">藍色</span>是迷宮。「血量」以主角一般攻擊打 1 點計算；第 6 座迷宮（流沙古城）起，迷宮裡的妖怪血量都多 1。圖是遊戲裡打光後的樣子，會動的就是牠們平常的動作；平常躲著的（地鼠、鯉魚精、水蛭精、沙蟲……）畫的是現身的樣子。出手前，牠們頭上會跳出驚嘆號。</p>
     
   <h3 class="group" id="r-迷霧竹林">迷霧竹林<small>8 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-e2d6a5ace9.png" width="63" height="69" alt="鬼魂"></div>
+      <div class="pic"><span class="an" style="--n:18;--w:70.5px;--h:82.5px;--d:1.5s"><img loading="lazy" src="img/enemies-31b09d1c73.png" alt="鬼魂"></span></div>
       <h3>鬼魂<code>ghost</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span><span class="tag dun">竹林地窖</span><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span><span class="tag dun">竹林地窖</span><span class="tag">幽影沼澤</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>飄來飄去追人，穿得過牆。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-0e00ad696a.png" width="63" height="78" alt="弓箭手"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:63px;--h:79.5px;--d:2s"><img loading="lazy" src="img/enemies-84c85de616.png" alt="弓箭手"></span></div>
       <h3>弓箭手<code>archer</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span><span class="tag dun">竹林地窖</span><span class="tag">赤沙河</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>跟你對齊（同一行或同一列）就放箭。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-97e7c448a1.png" width="63" height="78" alt="砲台"></div>
+      <div class="pic"><span class="an" style="--n:20;--w:63px;--h:79.5px;--d:1.6669999999999998s"><img loading="lazy" src="img/enemies-bd68c7a78e.png" alt="砲台"></span></div>
       <h3>砲台<code>turret</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag dun">竹林地窖</span><span class="tag">赤沙河</span><span class="tag dun">河底水府</span><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span></dd><dt>血量</dt><dd>3</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag dun">竹林地窖</span><span class="tag">赤沙河</span><span class="tag">赤焰谷</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>從地底升起來，朝你發射砲彈。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-9daa4ae8a0.png" width="54" height="70.5" alt="跳跳花"></div>
+      <div class="pic"><span class="an" style="--n:17;--w:57px;--h:76.5px;--d:1.4169999999999998s"><img loading="lazy" src="img/enemies-201e90d60c.png" alt="跳跳花"></span></div>
       <h3>跳跳花<code>hopper</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>原地跳，落地時往外噴種子。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-f1e0498683.png" width="78" height="55.5" alt="地鼠"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:78px;--h:57px;--d:2s"><img loading="lazy" src="img/enemies-ec27b86442.png" alt="地鼠"></span></div>
       <h3>地鼠<code>mole</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>從洞裡探頭，再衝出來咬人。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-f782b1f093.png" width="66" height="88.5" alt="跳屍"></div>
+      <div class="pic"><span class="an" style="--n:17;--w:70.5px;--h:96px;--d:1.4169999999999998s"><img loading="lazy" src="img/enemies-e9ecfb8bb3.png" alt="跳屍"></span></div>
       <h3>跳屍<code>hopz</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span></dd><dt>血量</dt><dd>4</dd></dl>
       <p>一跳一跳地追人。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-3e9e3b5514.png" width="51" height="42" alt="大黃蜂"></div>
+      <div class="pic"><span class="an" style="--n:19;--w:61.5px;--h:58.5px;--d:1.5830000000000002s"><img loading="lazy" src="img/enemies-e4e109334b.png" alt="大黃蜂"></span></div>
       <h3>大黃蜂<code>bee</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span></dd><dt>血量</dt><dd>1</dd></dl>
       <p>繞圈飛，看準了就俯衝下來。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-173451619b.png" width="63" height="90" alt="霧鬼"></div>
+      <div class="pic"><span class="an" style="--n:10;--w:73.5px;--h:100.5px;--d:0.833s"><img loading="lazy" src="img/enemies-f1f7cb5f77.png" alt="霧鬼"></span></div>
       <h3>霧鬼<code>mistghost</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">迷霧竹林</span><span class="tag dun">竹林地窖</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>藏在霧裡打不到，撲完喘氣時才現形；芭蕉扇、照妖鏡逼得出來。</p>
     </article></div>
-  <h3 class="group" id="r-赤沙河">赤沙河<small>4 種</small></h3>
+  <h3 class="group" id="r-赤沙河">赤沙河<small>5 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-923d16a71f.png" width="48" height="70.5" alt="河童"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:48px;--h:72px;--d:2s"><img loading="lazy" src="img/enemies-51f66f19df.png" alt="河童"></span></div>
       <h3>河童<code>kappa</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">赤沙河</span><span class="tag dun">河底水府</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>慢慢晃；跟你對齊時先蹲一下，再直直衝過來。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-5a2b541126.png" width="78" height="54" alt="螃蟹"></div>
+      <div class="pic"><span class="an" style="--n:21;--w:78px;--h:55.5px;--d:1.75s"><img loading="lazy" src="img/enemies-fa4036e53c.png" alt="螃蟹"></span></div>
       <h3>螃蟹<code>crab</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">赤沙河</span><span class="tag dun">河底水府</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>只會橫著走，追著你的左右位置跑。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-022c3b50ab.png" width="51" height="67.5" alt="水母"></div>
+      <div class="pic"><span class="an" style="--n:16;--w:57px;--h:84px;--d:1.3330000000000002s"><img loading="lazy" src="img/enemies-b46da559e1.png" alt="水母"></span></div>
       <h3>水母<code>jelly</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag dun">河底水府</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>斜斜地飄，碰到牆就反彈，飄得過水面。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-9324a503d5.png" alt="鯉魚精"></div>
+      <div class="pic"><span class="an" style="--n:21;--w:100.5px;--h:93px;--d:1.75s"><img loading="lazy" src="img/enemies-62c74d1b8c.png" alt="鯉魚精"></span></div>
       <h3>鯉魚精<code>carp</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">赤沙河</span><span class="tag dun">河底水府</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>潛在水裡游，只看得到水紋，打不到。水面一抖、地上出現影子，就躍出水面往影子的位置砸下來；摔在岸上會躺著拍尾巴喘氣，這時才打得到，過一會兒又跳回水裡。用寒冰珠把牠那片水凍住，牠就卡在冰裡出不來。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-b9837ccb69.png" width="105" height="121.5" alt="沙塵旋風"></div>
+      <div class="pic"><span class="an" style="--n:18;--w:144px;--h:121.5px;--d:1.5s"><img loading="lazy" src="img/enemies-d811b81a95.png" alt="沙塵旋風"></span></div>
       <h3>沙塵旋風<code>twister</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">赤沙河</span><span class="tag">蜃氣沙漠</span><span class="tag">鳴雷山</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>亂飄，碰到會受傷，打得散。</p>
@@ -220,51 +222,51 @@
   <h3 class="group" id="r-赤焰谷">赤焰谷<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-0ccc014b26.png" width="63" height="66" alt="火蜥"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:63px;--h:67.5px;--d:2s"><img loading="lazy" src="img/enemies-3905c46e61.png" alt="火蜥"></span></div>
       <h3>火蜥<code>salamander</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span></dd><dt>血量</dt><dd>3</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>在地上亂竄，對齊時衝過來。怕寒冰珠。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-9a766514fe.png" width="63" height="37.5" alt="火蝠"></div>
+      <div class="pic"><span class="an" style="--n:19;--w:69px;--h:51px;--d:1.5830000000000002s"><img loading="lazy" src="img/enemies-0c44703e6c.png" alt="火蝠"></span></div>
       <h3>火蝠<code>firebat</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span></dd><dt>血量</dt><dd>1</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>1</dd></dl>
       <p>繞圈飛、會俯衝。怕寒冰珠。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-4fd8fd71ff.png" width="54" height="73.5" alt="炎靈"></div>
+      <div class="pic"><span class="an" style="--n:20;--w:61.5px;--h:87px;--d:1.6669999999999998s"><img loading="lazy" src="img/enemies-1842382907.png" alt="炎靈"></span></div>
       <h3>炎靈<code>wisp</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>穿過石頭飄過來追人。怕寒冰珠。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-96ef321b06.png" width="60" height="60" alt="熔岩怪"></div>
+      <div class="pic"><span class="an" style="--n:17;--w:66px;--h:64.5px;--d:1.4169999999999998s"><img loading="lazy" src="img/enemies-36d9cb9968.png" alt="熔岩怪"></span></div>
       <h3>熔岩怪<code>magma</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span></dd><dt>血量</dt><dd>3</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">赤焰谷</span><span class="tag dun">熔岩窟</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>一跳一跳，落地時往外噴火球。怕寒冰珠。</p>
     </article></div>
   <h3 class="group" id="r-寒霜嶺">寒霜嶺<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-b224f437c1.png" width="70.5" height="81" alt="雪球兵"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:70.5px;--h:82.5px;--d:2s"><img loading="lazy" src="img/enemies-a1ffb24225.png" alt="雪球兵"></span></div>
       <h3>雪球兵<code>snowman</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">寒霜嶺</span><span class="tag dun">冰晶宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>跟你對齊時丟雪球。怕火。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-02ea840669.png" width="63" height="37.5" alt="冰蝠"></div>
+      <div class="pic"><span class="an" style="--n:19;--w:69px;--h:51px;--d:1.5830000000000002s"><img loading="lazy" src="img/enemies-ff3e239fe1.png" alt="冰蝠"></span></div>
       <h3>冰蝠<code>icebat</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">寒霜嶺</span><span class="tag dun">冰晶宮</span></dd><dt>血量</dt><dd>1</dd></dl>
       <p>繞圈飛、會俯衝。怕火。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-b75f697904.png" width="57" height="66" alt="雪狼崽"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:57px;--h:67.5px;--d:2s"><img loading="lazy" src="img/enemies-cb6e761fba.png" alt="雪狼崽"></span></div>
       <h3>雪狼崽<code>snowwolf</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">寒霜嶺</span><span class="tag dun">冰晶宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>對齊時衝過來。怕火。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-6dd0259cd1.png" width="54" height="67.5" alt="冰晶怪"></div>
+      <div class="pic"><span class="an" style="--n:9;--w:54px;--h:69px;--d:0.75s"><img loading="lazy" src="img/enemies-c236d0fdea.png" alt="冰晶怪"></span></div>
       <h3>冰晶怪<code>icecrystal</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">寒霜嶺</span><span class="tag dun">冰晶宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>一跳一跳，落地時往外噴冰碴。怕火。</p>
@@ -272,25 +274,25 @@
   <h3 class="group" id="r-荒墳坡">荒墳坡<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-7560267d08.png" width="66" height="87" alt="殭屍"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:66px;--h:88.5px;--d:2s"><img loading="lazy" src="img/enemies-56d3671069.png" alt="殭屍"></span></div>
       <h3>殭屍<code>zombie</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">荒墳坡</span><span class="tag dun">古墓</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>打倒後過一陣子會爬起來，要用火燒掉。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-553398f3de.png" width="48" height="84" alt="燈籠鬼"></div>
+      <div class="pic"><span class="an" style="--n:16;--w:54px;--h:103.5px;--d:1.3330000000000002s"><img loading="lazy" src="img/enemies-e42a4cd6d3.png" alt="燈籠鬼"></span></div>
       <h3>燈籠鬼<code>lanternghost</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">荒墳坡</span><span class="tag dun">古墓</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">荒墳坡</span><span class="tag dun">古墓</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>吐出慢慢飄的鬼火。怕照妖鏡和長明燈。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-2a36cee3de.png" width="58.5" height="76.5" alt="骷髏弓兵"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:58.5px;--h:78px;--d:2s"><img loading="lazy" src="img/enemies-c6c0e5005f.png" alt="骷髏弓兵"></span></div>
       <h3>骷髏弓兵<code>skeleton</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">荒墳坡</span><span class="tag dun">古墓</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">荒墳坡</span><span class="tag dun">古墓</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>對齊時射箭。怕火。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-f655915f28.png" width="66" height="72" alt="鬼手"></div>
+      <div class="pic"><span class="an" style="--n:16;--w:66px;--h:78px;--d:1.3330000000000002s"><img loading="lazy" src="img/enemies-e11b0aeb53.png" alt="鬼手"></span></div>
       <h3>鬼手<code>ghosthand</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">荒墳坡</span><span class="tag dun">古墓</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>從土裡伸出來抓人。怕火。</p>
@@ -298,103 +300,103 @@
   <h3 class="group" id="r-蜃氣沙漠">蜃氣沙漠<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-00114404d0.png" width="66" height="82.5" alt="沙蟲"></div>
+      <div class="pic"><img loading="lazy" src="img/enemies-78cde4ea38.png" width="66" height="82.5" alt="沙蟲"></div>
       <h3>沙蟲<code>sandworm</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">蜃氣沙漠</span><span class="tag dun">流沙古城</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>在沙底下鑽過來，到了腳下才竄出來咬人。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-6ffec7adb0.png" width="84" height="64.5" alt="沙蠍"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:87px;--h:66px;--d:2s"><img loading="lazy" src="img/enemies-81bc55aadb.png" alt="沙蠍"></span></div>
       <h3>沙蠍<code>scorpion</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">蜃氣沙漠</span><span class="tag dun">流沙古城</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>大螯擋住正面，要繞到側面或背後打。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-692e206b3f.png" width="90" height="58.5" alt="禿鷲"></div>
+      <div class="pic"><span class="an" style="--n:12;--w:93px;--h:73.5px;--d:1s"><img loading="lazy" src="img/enemies-89b84200db.png" alt="禿鷲"></span></div>
       <h3>禿鷲<code>vulture</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">蜃氣沙漠</span><span class="tag dun">流沙古城</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>繞圈飛、會俯衝。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-29e966e38b.png" width="57" height="90" alt="蜃影"></div>
+      <div class="pic"><span class="an" style="--n:16;--w:69px;--h:108px;--d:1.3330000000000002s"><img loading="lazy" src="img/enemies-bb1321d2d1.png" alt="蜃影"></span></div>
       <h3>蜃影<code>mirage</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">蜃氣沙漠</span><span class="tag dun">流沙古城</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>分出分身繞著你轉；照妖鏡一照，分身全散。</p>
     </article></div>
-  <h3 class="group" id="r-鳴雷山">鳴雷山<small>3 種</small></h3>
+  <h3 class="group" id="r-鳴雷山">鳴雷山<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-bf672dbbd2.png" width="72" height="52.5" alt="雷雀"></div>
+      <div class="pic"><span class="an" style="--n:19;--w:75px;--h:67.5px;--d:1.5830000000000002s"><img loading="lazy" src="img/enemies-c628293348.png" alt="雷雀"></span></div>
       <h3>雷雀<code>tbird</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">鳴雷山</span><span class="tag dun">雷音塔</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>繞圈飛，帶著電俯衝下來。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-9bb9d9490b.png" width="57" height="102" alt="石像兵"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:57px;--h:103.5px;--d:2s"><img loading="lazy" src="img/enemies-365afd14ee.png" alt="石像兵"></span></div>
       <h3>石像兵<code>guard</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">鳴雷山</span><span class="tag dun">雷音塔</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>石殼打不動，被雷劈或炸一下才裂開。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-691c1a879d.png" width="46.5" height="46.5" alt="雷球"></div>
+      <div class="pic"><span class="an" style="--n:20;--w:54px;--h:55.5px;--d:1.6669999999999998s"><img loading="lazy" src="img/enemies-9e485fa505.png" alt="雷球"></span></div>
       <h3>雷球<code>ballspark</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">鳴雷山</span><span class="tag dun">雷音塔</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>彈來彈去，不時往四周放出電花。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-dab8747c4c.png" alt="雷雲崽"></div>
+      <div class="pic"><span class="an" style="--n:16;--w:78px;--h:67.5px;--d:1.3330000000000002s"><img loading="lazy" src="img/enemies-dfbd52a4f4.png" alt="雷雲崽"></span></div>
       <h3>雷雲崽<code>stormlet</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">鳴雷山</span><span class="tag dun">雷音塔</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">鳴雷山</span><span class="tag dun">雷音塔</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>一朵皺著眉頭的小烏雲。發現你就飄到你頭頂跟著走（比你走路慢一點），待在頭頂越久越黑、下起小雨、冒電花，蓄滿就劈一道雷，地上會先亮一圈光。走開雷就劈不到；站到雷樁旁邊，雷會被雷樁吸走；芭蕉扇一扇就散掉。它劈的雷也打得裂石像兵。</p>
     </article></div>
   <h3 class="group" id="r-幽影沼澤">幽影沼澤<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-ba04ecc99f.png" width="60" height="45" alt="毒蛙"></div>
+      <div class="pic"><span class="an" style="--n:8;--w:60px;--h:45px;--d:0.667s"><img loading="lazy" src="img/enemies-d43264d04b.png" alt="毒蛙"></span></div>
       <h3>毒蛙<code>frog</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>一跳一跳，鼓起肚子就吐毒液。怕淨水。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-0051a26a86.png" width="66" height="58.5" alt="泥怪"></div>
+      <div class="pic"><span class="an" style="--n:18;--w:70.5px;--h:64.5px;--d:1.5s"><img loading="lazy" src="img/enemies-5f6ad2133b.png" alt="泥怪"></span></div>
       <h3>泥怪<code>mud</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span></dd><dt>血量</dt><dd>3</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>被打散會分成兩團小泥怪。怕淨水。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-7c27373459.png" width="54" height="66" alt="毒菇"></div>
+      <div class="pic"><span class="an" style="--n:17;--w:61.5px;--h:70.5px;--d:1.4169999999999998s"><img loading="lazy" src="img/enemies-545adc6a21.png" alt="毒菇"></span></div>
       <h3>毒菇<code>shroom</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>菌傘一鼓起來就噴出一圈毒孢子。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-aa50a453eb.png" alt="水蛭精"></div>
+      <div class="pic"><span class="an" style="--n:17;--w:109.5px;--h:82.5px;--d:1.4169999999999998s"><img loading="lazy" src="img/enemies-e0b317dd9b.png" alt="水蛭精"></span></div>
       <h3>水蛭精<code>leech</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span></dd><dt>血量</dt><dd>2</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">幽影沼澤</span><span class="tag dun">毒瘴洞</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>躲在毒沼裡只冒泡泡，彈出來黏在主角背上吸法力、拖慢腳步。集氣旋轉斬或淨瓶甩得掉；撲空就攤在岸上最好打，毒沼被淨化也藏不住。</p>
     </article></div>
   <h3 class="group" id="r-千機城">千機城<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-9ab1a8b7c1.png" width="37.5" height="70.5" alt="木人"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:42px;--h:72px;--d:2s"><img loading="lazy" src="img/enemies-b063b8d063.png" alt="木人"></span></div>
       <h3>木人<code>puppet</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">千機城</span><span class="tag dun">機關樓</span></dd><dt>血量</dt><dd>3</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">千機城</span><span class="tag dun">機關樓</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>直直地走，對齊你就上緊發條衝過來。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-7a2e7ee638.png" width="60" height="51" alt="機關弩"></div>
+      <div class="pic"><span class="an" style="--n:20;--w:63px;--h:57px;--d:1.6669999999999998s"><img loading="lazy" src="img/enemies-92fab0887f.png" alt="機關弩"></span></div>
       <h3>機關弩<code>xbow</code></h3>
-      <dl><dt>出沒</dt><dd><span class="tag">千機城</span><span class="tag dun">機關樓</span></dd><dt>血量</dt><dd>3</dd></dl>
+      <dl><dt>出沒</dt><dd><span class="tag">千機城</span><span class="tag dun">機關樓</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>一直轉向，對準你就射出弩箭。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-e871255896.png" width="48" height="48" alt="滾輪"></div>
+      <div class="pic"><img loading="lazy" src="img/enemies-97e480b6ef.png" width="48" height="48" alt="滾輪"></div>
       <h3>滾輪<code>roller</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">千機城</span><span class="tag dun">機關樓</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>沿著一條線來回滾。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-948f8f845d.png" alt="提線木偶"></div>
+      <div class="pic"><span class="an" style="--n:15;--w:49.5px;--h:138px;--d:1.25s"><img loading="lazy" src="img/enemies-75ef99e76d.png" alt="提線木偶"></span></div>
       <h3>提線木偶<code>marionette</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">千機城</span><span class="tag dun">機關樓</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>頭頂的十字提線板拉著它，像照鏡子一樣跟你反著走。被打時絲線一拉就躲開，要逼到牆邊才打得到；乾坤圈打斷絲線就癱在地上。</p>
@@ -402,25 +404,25 @@
   <h3 class="group" id="r-雲海天路">雲海天路<small>4 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-7a3b4af626.png" width="117" height="84" alt="天兵"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:117px;--h:85.5px;--d:2s"><img loading="lazy" src="img/enemies-243aa1f62c.png" alt="天兵"></span></div>
       <h3>天兵<code>tsoldier</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">雲海天路</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>金盾擋得住正面，要繞到側面或背後打。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-5c65a2c342.png" width="72" height="55.5" alt="雲獸"></div>
+      <div class="pic"><span class="an" style="--n:16;--w:79.5px;--h:72px;--d:1.3330000000000002s"><img loading="lazy" src="img/enemies-e178bb5344.png" alt="雲獸"></span></div>
       <h3>雲獸<code>cloudbeast</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">雲海天路</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>2</dd></dl>
       <p>化成雲霧時打不到，芭蕉扇一搧就散。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-f07813b121.png" alt="天狗"></div>
+      <div class="pic"><span class="an" style="--n:24;--w:90px;--h:69px;--d:2s"><img loading="lazy" src="img/enemies-12faac3419.png" alt="天狗"></span></div>
       <h3>天狗<code>tiangou</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">雲海天路</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>取自「天狗吞日」。把光吞掉讓四周變暗，化成黑影躲在暗處撲過來咬人。用長明燈照牠，牠會把光吐成一顆小太陽、逃開，這時才打得到。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-08852a8a87.png" alt="捧鏡仙童"></div>
+      <div class="pic"><span class="an" style="--n:21;--w:61.5px;--h:84px;--d:1.75s"><img loading="lazy" src="img/enemies-51624afd37.png" alt="捧鏡仙童"></span></div>
       <h3>捧鏡仙童<code>mirrorboy</code></h3>
       <dl><dt>出沒</dt><dd><span class="tag">雲海天路</span><span class="tag dun">天外雲宮</span></dd><dt>血量</dt><dd>3</dd></dl>
       <p>兩手捧著銅鏡，正面打來的月牙、火球、冰氣都原路彈回來，刀棍也被擋開。牠會一直轉身面向你，要趁轉身的空檔從側面或背後打；鏡面一閃就會射出一道光。</p>
@@ -428,13 +430,13 @@
   <h3 class="group" id="r-魔王召喚／分裂出來的">魔王召喚／分裂出來的<small>2 種</small></h3>
   <div class="grid">
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-07f13be6a9.png" width="48" height="64.5" alt="竹筍精"></div>
+      <div class="pic"><img loading="lazy" src="img/enemies-6a21e0e670.png" width="48" height="64.5" alt="竹筍精"></div>
       <h3>竹筍精<code>shoot</code></h3>
       <dl><dt>出沒</dt><dd>青竹妖（竹林地窖）召喚</dd><dt>血量</dt><dd>—</dd></dl>
       <p>一跳一跳地追主角；青竹妖第 2 階段起會叫出來（最多 3 隻）。</p>
     </article>
     <article class="card">
-      <div class="pic"><img loading="lazy" src="img/enemies-0e87d89ae8.png" width="39" height="33" alt="小泥怪"></div>
+      <div class="pic"><span class="an" style="--n:8;--w:43.5px;--h:36px;--d:0.667s"><img loading="lazy" src="img/enemies-46b89aab08.png" alt="小泥怪"></span></div>
       <h3>小泥怪<code>mudlet</code></h3>
       <dl><dt>出沒</dt><dd>泥怪被打散時分裂出來</dd><dt>血量</dt><dd>—</dd></dl>
       <p>泥怪被刀棍打散後分成兩團小泥怪；被淨瓶的淨水淋到就不會分裂。</p>
@@ -444,49 +446,49 @@
     <h3 class="group">門<small>迷宮裡的各種門</small></h3>
     <div class="grid wide">
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b213df9bc1.png" width="144" height="144" alt="小鑰匙門"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-022d59544d.png" width="144" height="144" alt="小鑰匙門"><figcaption></figcaption></figure></div>
       <h3>小鑰匙門<code>n</code></h3>
       <p>碰一下就用掉一把小鑰匙打開。小鑰匙只能在撿到的那座迷宮用，打開過的門會一直開著。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">竹林地窖</span><span class="tag dun">河底水府</span><span class="tag dun">熔岩窟</span><span class="tag dun">冰晶宮</span><span class="tag dun">古墓</span><span class="tag dun">流沙古城</span>等 10 處</dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-3dfb1353e4.png" width="144" height="144" alt="魔王大門"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-c3a3f80cd0.png" width="144" height="144" alt="魔王大門"><figcaption></figcaption></figure></div>
       <h3>魔王大門<code>N</code></h3>
       <p>要這座迷宮的大鑰匙才打得開，門後就是魔王房。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">竹林地窖</span><span class="tag dun">河底水府</span><span class="tag dun">熔岩窟</span><span class="tag dun">冰晶宮</span><span class="tag dun">古墓</span><span class="tag dun">流沙古城</span>等 9 處</dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8df948c895.png" width="144" height="144" alt="柵門"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-4e2177f1e7.png" width="144" height="144" alt="柵門 打開"><figcaption>打開</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-94edd7eaa8.png" width="144" height="144" alt="柵門"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-d987e5e38e.png" width="144" height="144" alt="柵門 打開"><figcaption>打開</figcaption></figure></div>
       <h3>柵門<code>q</code></h3>
       <p>房裡的妖怪全部打倒才打開；有的房間一走進去柵門就落下來，打完才放人走。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">冰晶宮</span><span class="tag dun">古墓</span><span class="tag dun">毒瘴洞</span><span class="tag dun">機關樓</span><span class="tag dun">天外雲宮</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-91ba821e67.png" width="144" height="144" alt="石閘門"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-5e67c46799.png" width="144" height="144" alt="石閘門"><figcaption></figcaption></figure></div>
       <h3>石閘門<code>!</code></h3>
       <p>由機關控制：踩板、開關、封印……條件達成就打開。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">竹林地窖</span><span class="tag dun">天外雲宮</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-ccdced3853.png" width="144" height="144" alt="雷門"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8e1390ca23.png" width="144" height="144" alt="雷門"><figcaption></figcaption></figure></div>
       <h3>雷門<code>m</code></h3>
       <p>銅條做的門，旁邊的雷樁全部充飽電才打開。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">雷音塔</span><span class="tag dun">天外雲宮</span><span class="tag">鳴雷山</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-acf3d2af34.png" width="144" height="144" alt="齒輪閘門"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-c211ee2af6.png" width="144" height="144" alt="齒輪閘門 打開"><figcaption>打開</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-18f7cb6122.png" width="144" height="144" alt="齒輪閘門"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-34606831db.png" width="144" height="144" alt="齒輪閘門 打開"><figcaption>打開</figcaption></figure></div>
       <h3>齒輪閘門<code>?</code></h3>
       <p>機關樓的齒輪環：打一下那一環的大搖桿，閘門的開關就對調（左環紅、右環藍）。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">機關樓</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8a05f7e232.png" width="144" height="144" alt="石板門"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-5480692437.png" width="144" height="144" alt="石板門"><figcaption></figcaption></figure></div>
       <h3>石板門<code>Z</code></h3>
       <p>封住入口的石板：點亮兩旁的燭台（或解開旁邊的機關）才會移開。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">熔岩窟</span><span class="tag dun">古墓</span><span class="tag">荒墳坡</span><span class="tag">雲海天路</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-34ed38ca4f.png" width="144" height="144" alt="雲來鎮大門"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-a5a9b60f6a.png" width="144" height="144" alt="雲來鎮大門 打開"><figcaption>打開</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-531848d8c7.png" width="144" height="144" alt="雲來鎮大門"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-e598a4bbbb.png" width="144" height="144" alt="雲來鎮大門 打開"><figcaption>打開</figcaption></figure></div>
       <h3>雲來鎮大門<code>X</code></h3>
       <p>拿到令牌（竹林地窖魔王的獎勵）才打開，之後就能出鎮去更遠的地方。</p>
       <dl><dt>出現在</dt><dd><span class="tag">雲來鎮</span></dd></dl>
@@ -495,67 +497,67 @@
     <h3 class="group">擋路的東西<small>要用對的道具或武器才過得去</small></h3>
     <div class="grid wide">
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-c73e6eff5a.png" width="144" height="144" alt="裂石"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-d9457c852f.png" width="144" height="144" alt="裂石"><figcaption></figcaption></figure></div>
       <h3>裂石<code>v</code></h3>
       <p>有裂縫的大石頭，霹靂彈炸得開；炸開過的會一直開著。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">竹林地窖</span><span class="tag dun">熔岩窟</span><span class="tag">赤沙河</span><span class="tag">荒墳坡</span><span class="tag">鳴雷山</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-c9c729b676.png" width="144" height="144" alt="木柵"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-cc87886d6d.png" width="144" height="144" alt="木柵"><figcaption></figcaption></figure></div>
       <h3>木柵<code>z</code></h3>
       <p>火葫蘆的火球燒得掉。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">熔岩窟</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-6eccdccc0a.png" width="144" height="144" alt="冰塊"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-89264bf9aa.png" width="144" height="144" alt="冰塊"><figcaption></figcaption></figure></div>
       <h3>冰塊<code>I</code></h3>
       <p>火葫蘆的火球融得掉。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">冰晶宮</span><span class="tag dun">天外雲宮</span><span class="tag">寒霜嶺</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-c5a0dc3f01.png" width="144" height="144" alt="巨大毒菇"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-91fc5db336.png" width="144" height="144" alt="巨大毒菇"><figcaption></figcaption></figure></div>
       <h3>巨大毒菇<code>(</code></h3>
       <p>擋住去路的大毒菇，火葫蘆燒得掉，連在一起的會一起燒光。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">毒瘴洞</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-dc138f2e06.png" width="144" height="144" alt="陰氣"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-3090d929c5.png" width="144" height="144" alt="陰氣"><figcaption></figcaption></figure></div>
       <h3>陰氣<code>M</code></h3>
       <p>一團黑霧，用長明燈的強光驅散。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">古墓</span><span class="tag dun">天外雲宮</span><span class="tag">迷霧竹林</span><span class="tag">荒墳坡</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-61a2ab468b.png" width="144" height="144" alt="假石頭"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-f820a9e201.png" width="144" height="144" alt="假石頭"><figcaption></figcaption></figure></div>
       <h3>假石頭<code>Q</code></h3>
       <p>障眼法變出來的石頭，用照妖鏡一照就消失。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">古墓</span><span class="tag dun">流沙古城</span><span class="tag dun">天外雲宮</span><span class="tag">赤沙河</span><span class="tag">寒霜嶺</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-cf3dd9fa30.png" width="144" height="144" alt="沙堆"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-08ae3d2a39.png" width="144" height="144" alt="沙堆"><figcaption></figcaption></figure></div>
       <h3>沙堆<code>A</code></h3>
       <p>芭蕉扇的風吹得開。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">流沙古城</span><span class="tag dun">天外雲宮</span><span class="tag">蜃氣沙漠</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-37298fd0d9.png" width="144" height="144" alt="刀輪閘"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-e0ea02aa6e.png" width="144" height="144" alt="刀輪閘"><figcaption></figcaption></figure></div>
       <h3>刀輪閘<code>%</code></h3>
       <p>一直轉的鋸齒刀輪，刀棍伸進去會被彈開；乾坤圈丟過去卡得住它（一次卡一排）。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">機關樓</span><span class="tag dun">天外雲宮</span><span class="tag">蜃氣沙漠</span><span class="tag">千機城</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8a0c67af1b.png" width="144" height="144" alt="毒瘴"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-3662660145.png" width="144" height="144" alt="毒瘴"><figcaption></figcaption></figure></div>
       <h3>毒瘴<code>a</code></h3>
       <p>一團擋路的毒霧，淨瓶的水化得掉。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">毒瘴洞</span><span class="tag dun">天外雲宮</span><span class="tag">荒墳坡</span><span class="tag">幽影沼澤</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-78ad05bc6c.png" width="144" height="144" alt="竹筍"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-5a344652fc.png" width="144" height="144" alt="竹筍 割掉後"><figcaption>割掉後</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b127840601.png" width="144" height="144" alt="竹筍"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-aee12bb513.png" width="144" height="144" alt="竹筍 割掉後"><figcaption>割掉後</figcaption></figure></div>
       <h3>竹筍<code>1</code></h3>
       <p>用武器割得掉（遠距離攻擊也行），過一陣子又會長回來。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">竹林地窖</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-3046101809.png" width="144" height="144" alt="草叢"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8396642d6a.png" width="144" height="144" alt="草叢"><figcaption></figcaption></figure></div>
       <h3>草叢<code>b</code></h3>
       <p>用武器割得掉，有時候會掉出東西。</p>
       <dl><dt>出現在</dt><dd><span class="tag">雲來鎮</span><span class="tag">迷霧竹林</span><span class="tag">赤沙河</span><span class="tag">荒墳坡</span><span class="tag">幽影沼澤</span></dd></dl>
@@ -564,49 +566,49 @@
     <h3 class="group">危險的地面<small>水、熔岩、毒、會掉下去的地方</small></h3>
     <div class="grid wide">
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b0987d1cb4.png" width="144" height="144" alt="水"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-3846ea064b.png" width="144" height="144" alt="水 凍成冰面"><figcaption>凍成冰面</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-defe8b3f49.png" width="144" height="144" alt="水"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-f4415babd1.png" width="144" height="144" alt="水 凍成冰面"><figcaption>凍成冰面</figcaption></figure></div>
       <h3>水<code>~</code></h3>
       <p>走不進去。寒冰珠的寒氣凍得住，凍成會滑的冰面（離開這張地圖再回來就融化了）。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">河底水府</span><span class="tag dun">冰晶宮</span><span class="tag dun">流沙古城</span><span class="tag dun">天外雲宮</span><span class="tag">雲來鎮</span><span class="tag">赤沙河</span>等 8 處</dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-40cdf4be0b.png" width="144" height="144" alt="熔岩"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-94dd46ffd0.png" width="144" height="144" alt="熔岩 澆熄"><figcaption>澆熄</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b13a899bee.png" width="144" height="144" alt="熔岩"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-dfd3b98ace.png" width="144" height="144" alt="熔岩 澆熄"><figcaption>澆熄</figcaption></figure></div>
       <h3>熔岩<code>l</code></h3>
       <p>踩到會被燙傷、送回剛才站的地方。熔岩窟和天外雲宮裡可以用水龍珠澆熄成黑石頭（過一陣子又熔回去）；飛雲履跳得過、風火輪衝得過。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">熔岩窟</span><span class="tag dun">天外雲宮</span><span class="tag">赤焰谷</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-ff070d3b40.png" width="144" height="144" alt="熔岩潮"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-6c4d6e828a.png" width="144" height="144" alt="熔岩潮"><figcaption></figcaption></figure></div>
       <h3>熔岩潮<code>5</code></h3>
       <p>平常是焦黑的石地，每隔幾秒熔岩漲上來淹過去、又退下去；漲潮時踩到跟熔岩一樣會燙傷。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">熔岩窟</span><span class="tag dun">天外雲宮</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-a54d8c8a7c.png" width="144" height="144" alt="毒水溝"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-cf2c4049ea.png" width="144" height="144" alt="毒水溝"><figcaption></figcaption></figure></div>
       <h3>毒水溝<code>&amp;</code></h3>
       <p>又深又濃的毒水，沒有避毒珠走不進去。毒瘴洞裡淨化毒泉，毒水溝就一截一截退掉；最深處那間寒冰珠凍得住。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">毒瘴洞</span><span class="tag dun">天外雲宮</span><span class="tag">蜃氣沙漠</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-ce0be0908c.png" width="144" height="144" alt="毒沼"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-377a0227a9.png" width="144" height="144" alt="毒沼 淨化後"><figcaption>淨化後</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-965e98bba6.png" width="144" height="144" alt="毒沼"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-0bcbb3e150.png" width="144" height="144" alt="毒沼 淨化後"><figcaption>淨化後</figcaption></figure></div>
       <h3>毒沼<code>p</code></h3>
       <p>走得進去，但走得很慢、一直扣血，泡太久會被嗆回岸上。淨瓶的水淨化成清水，就能放心走。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">毒瘴洞</span><span class="tag dun">天外雲宮</span><span class="tag">幽影沼澤</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8dd4d56c37.png" width="144" height="144" alt="雲海缺口"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-ba7fa605d3.png" width="144" height="144" alt="雲海缺口"><figcaption></figcaption></figure></div>
       <h3>雲海缺口<code>;</code></h3>
       <p>底下是萬丈高空，踩空會掉下去（扣血、回到原地）。飛雲履跳得過、風火輪衝得過。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">天外雲宮</span><span class="tag">雲海天路</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8f19fc5f8b.png" width="144" height="144" alt="塌掉的地板"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-d129249b11.png" width="144" height="144" alt="塌掉的地板"><figcaption></figcaption></figure></div>
       <h3>塌掉的地板<code>0</code></h3>
       <p>踩進去會掉到下一層；底下沒有樓層的話跟雲海缺口一樣，扣血、回到原地。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">古墓</span><span class="tag dun">雷音塔</span><span class="tag dun">機關樓</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-5a6caae54f.png" width="144" height="144" alt="浮雲"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b752def2c4.png" width="144" height="144" alt="浮雲"><figcaption></figcaption></figure></div>
       <h3>浮雲<code>:</code></h3>
       <p>一下子凝成雲、一下子散開，散開的時候踩在上面會掉下去，要看準時機。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">天外雲宮</span><span class="tag">雲海天路</span></dd></dl>
@@ -615,31 +617,31 @@
     <h3 class="group">會動的地面<small>會推人、拉人、滑的地面</small></h3>
     <div class="grid wide">
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-a37021a792.png" width="144" height="144" alt="急流"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-cb64f48108.png" width="144" height="144" alt="急流"><figcaption></figcaption></figure></div>
       <h3>急流<code>r</code></h3>
       <p>走得過去，但水流會把人往下游推；比較急的逆著走不上去。河底水府的水車倒轉，整座迷宮的水流跟著倒過來。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">河底水府</span><span class="tag dun">冰晶宮</span><span class="tag">赤沙河</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b2a3f32382.png" width="144" height="144" alt="輸送帶"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-d04fbff67d.png" width="144" height="144" alt="輸送帶"><figcaption></figcaption></figure></div>
       <h3>輸送帶<code>&lt;</code></h3>
       <p>站上去會被往箭頭的方向送，逆著走不上去，要踩風火輪衝上去。機關樓的大搖桿讓輸送帶反轉。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">機關樓</span><span class="tag dun">天外雲宮</span><span class="tag">千機城</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-6802eaa9c4.png" width="144" height="144" alt="流沙"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-9bff5e5849.png" width="144" height="144" alt="流沙"><figcaption></figcaption></figure></div>
       <h3>流沙<code>y</code></h3>
       <p>會把人往中間拉，陷到深處就被吞下去。蜃氣沙漠中間的大漩渦會把人吞進流沙古城。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">流沙古城</span><span class="tag">蜃氣沙漠</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-ff8faabb8f.png" width="144" height="144" alt="海市蜃樓"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-cf7bcfb830.png" width="144" height="144" alt="海市蜃樓"><figcaption></figcaption></figure></div>
       <h3>海市蜃樓<code>O</code></h3>
       <p>看起來是一池水，其實底下是流沙；照妖鏡一照就現形。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">流沙古城</span><span class="tag">蜃氣沙漠</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-30a1c42686.png" width="144" height="144" alt="鏡冰"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-cdb331095f.png" width="144" height="144" alt="鏡冰"><figcaption></figcaption></figure></div>
       <h3>鏡冰<code>7</code></h3>
       <p>光滑得像鏡子，一踩上去就往前一直滑，撞到東西或滑到別的地面才停；石墩推上去也會一路滑。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">冰晶宮</span></dd></dl>
@@ -648,67 +650,67 @@
     <h3 class="group">機關<small>打一下、照一下、劈一下就會動的東西</small></h3>
     <div class="grid wide">
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-374c2688fb.png" width="144" height="144" alt="機關開關"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-79b704b023.png" width="144" height="144" alt="機關開關 打過"><figcaption>打過</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-a92f26bafe.png" width="144" height="144" alt="機關開關"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-888cc6f4ea.png" width="144" height="144" alt="機關開關 打過"><figcaption>打過</figcaption></figure></div>
       <h3>機關開關<code>j</code></h3>
       <p>打一下就觸發機關。常常隔著水或坑，要用伸縮棍隔空打（乾坤圈也打得到）。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">河底水府</span><span class="tag dun">機關樓</span><span class="tag">赤沙河</span><span class="tag">赤焰谷</span><span class="tag">千機城</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-bcfce19483.png" width="144" height="144" alt="雷樁"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-a648ffd313.png" width="144" height="144" alt="雷樁 充飽電"><figcaption>充飽電</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-96925ecdc8.png" width="144" height="144" alt="雷樁"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-a8eb9a6067.png" width="144" height="144" alt="雷樁 充飽電"><figcaption>充飽電</figcaption></figure></div>
       <h3>雷樁<code>e</code></h3>
       <p>附近打下來的雷會被它吸過去，打中就充飽電；看不到天空的地方用雷令旗把雷叫下來。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">雷音塔</span><span class="tag dun">天外雲宮</span><span class="tag">鳴雷山</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-746c5ebb30.png" width="144" height="144" alt="燭台"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-3b70464453.png" width="144" height="144" alt="燭台 點亮"><figcaption>點亮</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-b4ea7ea402.png" width="144" height="144" alt="燭台"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-c22cb2be57.png" width="144" height="144" alt="燭台 點亮"><figcaption>點亮</figcaption></figure></div>
       <h3>燭台<code>U</code></h3>
       <p>用火葫蘆的火球或長明燈的強光點亮；黑暗的房間裡會照亮四周，也常是開門的機關。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">熔岩窟</span><span class="tag dun">古墓</span><span class="tag dun">流沙古城</span><span class="tag">荒墳坡</span><span class="tag">雲海天路</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-206109da2a.png" width="144" height="144" alt="升降台"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-6b6d5fc5d3.png" width="144" height="144" alt="升降台 充飽電"><figcaption>充飽電</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-112b8029a9.png" width="144" height="144" alt="升降台"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-8afb599acf.png" width="144" height="144" alt="升降台 充飽電"><figcaption>充飽電</figcaption></figure></div>
       <h3>升降台<code>[</code></h3>
       <p>被雷打中就充飽電，站上去直達另一頭（雷音塔的四樓 ↔ 一樓）。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">雷音塔</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-80528ecc3a.png" width="144" height="144" alt="冰晶"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-d012a1e290.png" width="144" height="144" alt="冰晶 亮起來"><figcaption>亮起來</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8a67e845ba.png" width="144" height="144" alt="冰晶"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-3e305779b0.png" width="144" height="144" alt="冰晶 亮起來"><figcaption>亮起來</figcaption></figure></div>
       <h3>冰晶<code>8</code></h3>
       <p>用武器打一下就亮起來；冰晶宮的三座冰晶都亮，往下的冰階才打得開。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">冰晶宮</span><span class="tag dun">天外雲宮</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-ee0eb9eaaf.png" width="144" height="144" alt="毒泉源頭"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-41be2707e1.png" width="144" height="144" alt="毒泉源頭 淨化後"><figcaption>淨化後</figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-d2fc67f8fb.png" width="144" height="144" alt="毒泉源頭"><figcaption>解開前</figcaption></figure><span class="arr">→</span><figure><img loading="lazy" src="img/terrain-8f39dc4890.png" width="144" height="144" alt="毒泉源頭 淨化後"><figcaption>淨化後</figcaption></figure></div>
       <h3>毒泉源頭<code>*</code></h3>
       <p>一直冒毒泡的泉眼，淨瓶的淨水打中就淨化，毒瘴洞的毒水溝跟著退一截。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">毒瘴洞</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-57dc8c49cb.png" width="144" height="144" alt="水車"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-805d8c3085.png" width="144" height="144" alt="水車"><figcaption></figcaption></figure></div>
       <h3>水車<code>4</code></h3>
       <p>水龍珠的水彈打中就倒轉方向，河底水府整座迷宮的水流跟著倒過來。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">河底水府</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-8f05b158f8.png" width="144" height="144" alt="大風車"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-37c9b42655.png" width="144" height="144" alt="大風車"><figcaption></figcaption></figure></div>
       <h3>大風車<code>@</code></h3>
       <p>芭蕉扇的風吹中就換方向轉，流沙古城整條大街的沙暴跟著轉向。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">流沙古城</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-a2a5c9a3dd.png" width="144" height="144" alt="大搖桿"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-98d635c3c5.png" width="144" height="144" alt="大搖桿"><figcaption></figcaption></figure></div>
       <h3>大搖桿<code>`</code></h3>
       <p>機關樓的齒輪環：打一下，那一環的齒輪閘門開關對調、輸送帶反轉。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">機關樓</span></dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-5080db14e2.png" width="144" height="144" alt="往上的樓梯"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-e76248accf.png" width="144" height="144" alt="往上的樓梯"><figcaption></figcaption></figure></div>
       <h3>往上的樓梯<code>u</code></h3>
       <p>走上去到上面一層（迷宮的入口樓梯也是這個）。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">竹林地窖</span><span class="tag dun">河底水府</span><span class="tag dun">熔岩窟</span><span class="tag dun">冰晶宮</span><span class="tag dun">古墓</span><span class="tag dun">流沙古城</span>等 12 處</dd></dl>
     </article>
     <article class="card terr">
-      <div class="tpics"><figure><img loading="lazy" src="img/terrain-1d6f7b59a2.png" width="144" height="144" alt="往下的樓梯"><figcaption></figcaption></figure></div>
+      <div class="tpics"><figure><img loading="lazy" src="img/terrain-bb90c85c61.png" width="144" height="144" alt="往下的樓梯"><figcaption></figcaption></figure></div>
       <h3>往下的樓梯<code>S</code></h3>
       <p>走下去到下面一層。</p>
       <dl><dt>出現在</dt><dd><span class="tag dun">古墓</span><span class="tag dun">雷音塔</span><span class="tag">赤沙河</span><span class="tag">赤焰谷</span><span class="tag">寒霜嶺</span></dd></dl>
@@ -782,29 +784,29 @@
   </section>
   <section id="bosses"><h2>魔王<small>每座迷宮最深處一隻，共 10 隻</small></h2><div class="grid wide">
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-d781826dd1.png" width="138" height="193.5" alt="青竹妖"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:144px;--h:193.5px;--d:0.8s"><img loading="lazy" src="img/bosses-a856f8e867.png" alt="青竹妖"></span></div>
     <h3><span class="no">第 1 隻</span>青竹妖<code>boss · bamboo</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">竹林地窖</span>（迷霧竹林）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>16</dd>
       <dt>寶物房</dt><dd>霹靂彈</dd>
       <dt>打倒後</dt><dd>土地公令牌＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>沒有特別的弱點。分 3 個階段，血越少招式越多：地裂冒竹刺、扇形竹葉鏢、召喚竹筍精、鑽進土裡換位置。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-f200f9172c.png" width="192" height="118.5" alt="鯰魚大王"></div>
+    <div class="pic"><span class="an" style="--n:10;--w:192px;--h:118.5px;--d:1s"><img loading="lazy" src="img/bosses-5eb11a353c.png" alt="鯰魚大王"></span></div>
     <h3><span class="no">第 2 隻</span>鯰魚大王<code>boss · catfish</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">河底水府</span>（赤沙河）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>18</dd>
       <dt>寶物房</dt><dd>水龍珠</dd>
       <dt>打倒後</dt><dd>伸縮棍＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>讓牠把霹靂彈吞下去，炸暈在岸上時才打得痛。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-56a1192cd4.png" width="171" height="141" alt="火鴉王"></div>
+    <div class="pic"><span class="an" style="--n:20;--w:192px;--h:171px;--d:2s"><img loading="lazy" src="img/bosses-3e543f0562.png" alt="火鴉王"></span></div>
     <h3><span class="no">第 3 隻</span>火鴉王<code>boss · crow</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">熔岩窟</span>（赤焰谷）</dd>
@@ -815,77 +817,77 @@
     <p><b>打法：</b>用水龍珠的水彈把身上的火澆熄，掉到地上暈倒時才打得痛。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-f7615e8e39.png" width="190.5" height="129" alt="霜狼"></div>
+    <div class="pic"><span class="an" style="--n:10;--w:195px;--h:195px;--d:1s"><img loading="lazy" src="img/bosses-c8fbdddebb.png" alt="霜狼"></span></div>
     <h3><span class="no">第 4 隻</span>霜狼<code>boss · wolf</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">冰晶宮</span>（寒霜嶺）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>22</dd>
       <dt>寶物房</dt><dd>寒冰珠</dd>
       <dt>打倒後</dt><dd>照妖鏡＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>用火葫蘆融掉冰甲才打得痛；冰甲過一陣子會重新結起來。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-2b2c067fe5.png" width="150" height="198" alt="殭屍將軍"></div>
+    <div class="pic"><span class="an" style="--n:10;--w:150px;--h:198px;--d:1s"><img loading="lazy" src="img/bosses-69dd038890.png" alt="殭屍將軍"></span></div>
     <h3><span class="no">第 5 隻</span>殭屍將軍<code>boss · general</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">古墓</span>（荒墳坡）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>24</dd>
       <dt>寶物房</dt><dd>長明燈</dd>
       <dt>打倒後</dt><dd>隱身衣＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>怕光：牠會吹熄燭台躲進黑暗。用火葫蘆點亮燭台，或用長明燈的強光照出原形。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-232d887ae9.png" width="192" height="147" alt="沙蠍女王"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:192px;--h:147px;--d:0.8s"><img loading="lazy" src="img/bosses-387600bda1.png" alt="沙蠍女王"></span></div>
     <h3><span class="no">第 6 隻</span>沙蠍女王<code>boss · queen</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">流沙古城</span>（蜃氣沙漠）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>26</dd>
       <dt>寶物房</dt><dd>芭蕉扇</dd>
       <dt>打倒後</dt><dd>定風珠＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>會鑽進沙裡。用芭蕉扇把牠吹翻、肚子朝天時才打得痛。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-4b6d4f0ebc.png" width="213" height="187.5" alt="雷鼓獸"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:213px;--h:187.5px;--d:0.8s"><img loading="lazy" src="img/bosses-73b6d4bd18.png" alt="雷鼓獸"></span></div>
     <h3><span class="no">第 7 隻</span>雷鼓獸<code>boss · drum</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">雷音塔</span>（鳴雷山）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>28</dd>
       <dt>寶物房</dt><dd>雷令旗</dd>
       <dt>打倒後</dt><dd>風火輪＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>把雷引到牠背上的鼓，全身發麻時才打得痛。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-8ba34b295e.png" width="207" height="139.5" alt="蟾蜍王"></div>
+    <div class="pic"><span class="an" style="--n:8;--w:207px;--h:139.5px;--d:0.8s"><img loading="lazy" src="img/bosses-08d5e32c3f.png" alt="蟾蜍王"></span></div>
     <h3><span class="no">第 8 隻</span>蟾蜍王<code>boss · toad</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">毒瘴洞</span>（幽影沼澤）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>30</dd>
       <dt>寶物房</dt><dd>淨瓶</dd>
       <dt>打倒後</dt><dd>避毒珠＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>張大嘴巴時，用淨瓶的淨水灌進喉嚨，嗆得翻倒時才打得痛。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-22ac3d5348.png" width="159" height="195" alt="木甲將軍"></div>
+    <div class="pic"><img loading="lazy" src="img/bosses-a554a55193.png" width="159" height="192" alt="木甲將軍"></div>
     <h3><span class="no">第 9 隻</span>木甲將軍<code>boss · mecha</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">機關樓</span>（千機城）</dd>
-      <dt>血量</dt><dd>20</dd>
+      <dt>血量</dt><dd>32</dd>
       <dt>寶物房</dt><dd>乾坤圈</dd>
       <dt>打倒後</dt><dd>筋斗雲＋蟠桃（體力上限加一顆心）＋鎮雲珠碎片</dd>
     </dl>
     <p><b>打法：</b>全身木甲，刀棍只會鏗一聲。用乾坤圈卡住，撲倒時打背上露出來的動力核心。</p>
   </article>
   <article class="card boss">
-    <div class="pic"><img loading="lazy" src="img/bosses-b3f01c9ce9.png" width="130.5" height="208.5" alt="幻天魔君"></div>
+    <div class="pic"><span class="an" style="--n:20;--w:133.5px;--h:217.5px;--d:2s"><img loading="lazy" src="img/bosses-edbfadc40a.png" alt="幻天魔君"></span></div>
     <h3><span class="no">第 10 隻</span>幻天魔君<code>boss · demon</code></h3>
     <dl>
       <dt>迷宮</dt><dd><span class="tag dun">天外雲宮</span>（雲海天路）</dd>
-      <dt>血量</dt><dd>30</dd>
+      <dt>血量</dt><dd>40</dd>
       <dt>寶物房</dt><dd>—</dd>
       <dt>打倒後</dt><dd>（打倒後進入結局）</dd>
     </dl>
@@ -896,7 +898,7 @@
     <p class="legend">上鉤機率是在同一個地點釣到這種的機會；拿到「金魚鉤」後，稀有魚的機會變成 1.8 倍、可以拉竿的時間變成 1.5 倍；下雨時稀有魚的機會變成 1.6 倍、魚也比較快上鉤。前 8 種（池塘和赤沙河平常就有的魚）全部釣到，老漁翁會送「金魚鉤」；16 種全部釣到，老漁翁會封你「釣魚大師」、送 200 兩。後 8 種在圖鑑的第二頁：只在雨天出現的虹紋魚、打倒鯰魚大王才出現的金鬚鯰，以及寒霜嶺和千機城的魚。</p>
     <div class="grid">
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-f10f24b604.png" width="192" height="120" alt="小鯽魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-60fbbe7b62.png" width="192" height="120" alt="小鯽魚"></div>
     <h3>小鯽魚<code>fish · crucian</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">雲來鎮池塘</span>　上鉤機率 50%</dd>
@@ -907,7 +909,7 @@
     <p>銀灰色的小魚，最常上鉤，適合練習拉竿。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-d18f87d9dd.png" width="192" height="120" alt="金魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-b189834cb2.png" width="192" height="120" alt="金魚"></div>
     <h3>金魚<code>fish · goldfish</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">雲來鎮池塘</span>　上鉤機率 25%</dd>
@@ -918,7 +920,7 @@
     <p>橘紅色、肚子金黃，拖著上下兩片長紗尾。上鉤時間短，要拉快一點。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-134e540b28.png" width="192" height="120" alt="錦鯉"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-dca1432f4e.png" width="192" height="120" alt="錦鯉"></div>
     <h3>錦鯉<span class="no">稀有</span><code>fish · koi</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">雲來鎮池塘</span>　上鉤機率 9%</dd>
@@ -929,7 +931,7 @@
     <p>稀有魚。白底紅斑、嘴邊有鬍鬚，力氣大，收線時要注意張力。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-f047c956a1.png" width="192" height="120" alt="破草鞋"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-339969f92c.png" width="192" height="120" alt="破草鞋"></div>
     <h3>破草鞋<code>fish · sandal</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">雲來鎮池塘</span>　上鉤機率 16%</dd>
@@ -940,7 +942,7 @@
     <p>湊數的雜物：一隻編織草鞋，賣不了錢，但也算圖鑑的一格。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-974300561b.png" width="192" height="120" alt="草魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-5715a0f16a.png" width="192" height="120" alt="草魚"></div>
     <h3>草魚<code>fish · grass</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">赤沙河</span>　上鉤機率 45%</dd>
@@ -951,7 +953,7 @@
     <p>橄欖綠的長身魚，赤沙河最常見。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-17ed78717a.png" width="192" height="120" alt="大鯰魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-c2e8fc48e3.png" width="192" height="120" alt="大鯰魚"></div>
     <h3>大鯰魚<code>fish · catfish</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">赤沙河</span>　上鉤機率 24%</dd>
@@ -962,7 +964,7 @@
     <p>大扁頭、長鬍鬚、斑駁的暗褐色身體，最大可以超過一公尺，掙扎得很兇。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-19d904060d.png" width="192" height="120" alt="赤鱗鯉"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-78413297a5.png" width="192" height="120" alt="赤鱗鯉"></div>
     <h3>赤鱗鯉<span class="no">稀有</span><code>fish · redscale</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">赤沙河</span>　上鉤機率 7%</dd>
@@ -973,7 +975,7 @@
     <p>稀有魚。紅身金鱗、金色的鰭，最值錢也最難釣：上鉤時間最短、拉力最大。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-abd1ee93c9.png" width="192" height="120" alt="河蚌"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-4b9b0b6e72.png" width="192" height="120" alt="河蚌"></div>
     <h3>河蚌<code>fish · clam</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">赤沙河</span>　上鉤機率 24%</dd>
@@ -984,7 +986,7 @@
     <p>湊數的雜物，殼上有一圈圈生長紋。不是魚，但可以賣 18 兩。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-d28fa68fef.png" width="192" height="120" alt="虹紋魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-5f59df45c1.png" width="192" height="120" alt="虹紋魚"></div>
     <h3>虹紋魚<span class="no">稀有</span><code>fish · rainbow</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">雲來鎮池塘</span>　只在下雨時出現，雨天上鉤機率 13%</dd>
@@ -995,7 +997,7 @@
     <p>稀有魚，只有下雨天才肯出來。淡藍色的身體，身側一道上橘、中粉紅、下青的虹帶，背上有細細的黑點，鰭帶點紫色。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-7b9b21f954.png" width="192" height="120" alt="金鬚鯰"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-e429522f95.png" width="192" height="120" alt="金鬚鯰"></div>
     <h3>金鬚鯰<span class="no">稀有</span><code>fish · goldcat</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">赤沙河</span>　打倒鯰魚大王之後才出現，上鉤機率 7%</dd>
@@ -1006,7 +1008,7 @@
     <p>稀有魚。鯰魚大王一倒，赤沙河平靜下來，這種長著金色鬍鬚、全身金黃的鯰魚才敢游出來。在那之前，在赤沙河釣魚偶爾會被水底的大黑影把魚搶走。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-0548b85ec6.png" width="192" height="120" alt="冰鱒"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-30ae817ef0.png" width="192" height="120" alt="冰鱒"></div>
     <h3>冰鱒<code>fish · icetrout</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">寒霜嶺的寒潭</span>　上鉤機率 51%</dd>
@@ -1017,7 +1019,7 @@
     <p>銀藍色的鱒魚，身側一道淡粉紅的帶子，寒潭裡最常見。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-063fa76cd3.png" width="192" height="120" alt="冰魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-7a8801389c.png" width="192" height="120" alt="冰魚"></div>
     <h3>冰魚<code>fish · icefish</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">寒霜嶺的寒潭</span>　上鉤機率 40%</dd>
@@ -1028,7 +1030,7 @@
     <p>細細長長、半透明的小魚，身體裡隱約看得到一根根細骨。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-97a6ce109c.png" width="192" height="120" alt="寒潭鱘"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-dfc3f8c449.png" width="192" height="120" alt="寒潭鱘"></div>
     <h3>寒潭鱘<span class="no">稀有</span><code>fish · sturgeon</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">寒霜嶺的寒潭</span>　上鉤機率 9%</dd>
@@ -1039,7 +1041,7 @@
     <p>稀有魚，最值錢也最難釣。尖尖的長吻、嘴下有鬚，背上和身側各一排菱形的骨板，最長可以到一公尺半。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-c24cff6f7a.png" width="192" height="120" alt="鱧魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-f2b6d36a66.png" width="192" height="120" alt="鱧魚"></div>
     <h3>鱧魚<code>fish · snakehead</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">千機城的水道</span>　上鉤機率 54%</dd>
@@ -1050,7 +1052,7 @@
     <p>長圓筒形的身體，一塊塊深色的斑，背鰭長長一條，在千機城的水道裡最常見。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-fe829c4c58.png" width="192" height="120" alt="黑鰻"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-b4ec4a90a0.png" width="192" height="120" alt="黑鰻"></div>
     <h3>黑鰻<code>fish · eel</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">千機城的水道</span>　上鉤機率 36%</dd>
@@ -1061,7 +1063,7 @@
     <p>又細又長的黑鰻，背鰭一路連到尾巴，滑溜溜的不好收線。</p>
   </article>
   <article class="card">
-    <div class="pic"><img loading="lazy" src="img/fish-70ceed620c.png" width="192" height="120" alt="銅機關魚"></div>
+    <div class="pic"><img loading="lazy" src="img/fish-92aa9f5e3c.png" width="192" height="120" alt="銅機關魚"></div>
     <h3>銅機關魚<span class="no">稀有</span><code>fish · gearfish</code></h3>
     <dl>
       <dt>地點</dt><dd><span class="tag">千機城的水道</span>　上鉤機率 10%</dd>
@@ -1073,32 +1075,32 @@
   </article>
 </div>
   </section>
-  <section id="items"><h2>道具<small>主道具 14 種、寶物 7 種、迷宮裡用的 4 種、回復和消耗品 8 種</small></h2>
-    <p class="legend">「怎麼拿」的綠色標籤是野外地區、藍色是迷宮。每座迷宮有兩樣大獎：半路的「寶物房」（房裡的妖怪全部打倒後出現寶箱）和最深處的魔王房（打倒魔王後出現寶箱）。主道具按 X 使用，在 Esc 選單的「道具」裡切換要裝哪一樣；寶物帶在身上就有效果，不用裝（風火輪按 C 衝刺）。</p>
+  <section id="items"><h2>道具<small>主道具 13 種、寶物 7 種、迷宮裡用的 4 種、回復和消耗品 9 種</small></h2>
+    <p class="legend">「怎麼拿」的綠色標籤是野外地區、藍色是迷宮。每座迷宮有兩樣大獎：半路的「寶物房」（房裡的妖怪全部打倒後出現寶箱）和最深處的魔王房（打倒魔王後出現寶箱）。主道具按 X 使用，在 Esc 選單的「道具」頁切換要裝哪一樣（左邊用方向鍵選圖示、按 Z 裝備，下方看說明，右邊是目前所在地的地圖）；寶物帶在身上就有效果，不用裝（風火輪按 C 衝刺）。</p>
     <h3 class="group" id="i-main">主道具<small>按 X 使用，依拿到的順序排</small></h3>
     <div class="grid">
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-1128a7d250.png" width="64" height="68" alt="霹靂彈"></div>
+      <div class="pic"><img loading="lazy" src="img/items-5d204d7044.png" width="64" height="68" alt="霹靂彈"></div>
       <h3>霹靂彈<code>bomb</code></h3>
-      <dl><dt>怎麼拿</dt><dd><span class="tag dun">竹林地窖</span>第 1 座迷宮・寶物房：房裡的妖怪全部打倒後出現寶箱（原本是打倒青竹妖的獎勵，旋風棍拿掉後移到寶物房）</dd><dt>法力</dt><dd>不耗法力</dd></dl>
+      <dl><dt>怎麼拿</dt><dd><span class="tag dun">竹林地窖</span>第 1 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
       <p>放在腳邊，大約 3 秒後爆炸：炸得開有裂縫的大石頭，連灰色的罐子也炸得破。畫面上一次只能放一顆，小心別炸到自己。</p>
       <p class="also">也剋：石像兵（被炸過石殼才裂開）、鯰魚大王（炸暈在岸上才打得痛）、沙蠍（大螯擋不住）、天兵（金盾擋不住）、捧鏡仙童（銅鏡擋不住）</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-16505a4c43.png" width="64" height="64" alt="水龍珠"></div>
+      <div class="pic"><img loading="lazy" src="img/items-5a7004006f.png" width="64" height="64" alt="水龍珠"></div>
       <h3>水龍珠<code>water</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">河底水府</span>第 2 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 25</dd></dl>
       <p>往前射出一顆水彈，澆得熄火；打中河底水府的水車，整圈水流就倒過來；在熔岩窟打進熔岩，前面一片熔岩會凝成石頭（過一會兒又熔掉）。</p>
       <p class="also">也剋：火鴉王（水彈把牠身上的火澆熄，掉到地上才打得痛）、幻天魔君的火之結界</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-dc8f232600.png" width="64" height="64" alt="伸縮棍"></div>
+      <div class="pic"><img loading="lazy" src="img/items-8060435c83.png" width="64" height="64" alt="伸縮棍"></div>
       <h3>伸縮棍<code>pole</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">河底水府</span>第 2 座迷宮・魔王房：打倒鯰魚大王後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
       <p>把棍子往前伸長：打到遠處的妖怪，也打得到隔著水的機關開關，還能把遠處的東西勾回來。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-543a16c561.png" width="64" height="64" alt="火葫蘆"></div>
+      <div class="pic"><img loading="lazy" src="img/items-3c5cd9b684.png" width="64" height="64" alt="火葫蘆"></div>
       <h3>火葫蘆<code>fire</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">熔岩窟</span>第 3 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 20</dd></dl>
       <p>外觀：深黑漆的葫蘆，瓶身畫著三道往上竄的火舌，塞口冒出一大團火（跟裝紅色泉水的紅葫蘆分得開）。</p>
@@ -1106,108 +1108,108 @@
       <p class="also">也剋：雪地妖怪和殭屍、骷髏（傷害加倍）、倒地的殭屍（燒掉才不會復活）、霜狼的冰甲、幻天魔君的冰之結界</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-e881aa4d53.png" width="64" height="64" alt="飛雲履"></div>
+      <div class="pic"><img loading="lazy" src="img/items-cf86ad3304.png" width="64" height="64" alt="飛雲履"></div>
       <h3>飛雲履<code>cloud</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">熔岩窟</span>第 3 座迷宮・魔王房：打倒火鴉王後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
       <p>往前一躍，踩著雲飛過大約 3 格，越得過熔岩和水面（越不過牆）。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-202ea32bd0.png" width="64" height="64" alt="寒冰珠"></div>
+      <div class="pic"><img loading="lazy" src="img/items-e068ce9a1d.png" width="64" height="64" alt="寒冰珠"></div>
       <h3>寒冰珠<code>ice</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">冰晶宮</span>第 4 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 15</dd></dl>
       <p>往前射出一道寒氣：飛過的水面凍成冰（走得過去，但會滑），打中的妖怪會被凍住一下。冰晶宮裡連流動的急流也凍得住，毒瘴洞最深處毒泉③那間又深又濃的毒水溝也凍得住。</p>
       <p class="also">也剋：火系妖怪（一打就傷）、鯉魚精（牠那片水凍住就卡在冰裡）、提線木偶（凍住就躲不開）</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-610e894203.png" width="64" height="64" alt="照妖鏡"></div>
+      <div class="pic"><img loading="lazy" src="img/items-f20463504e.png" width="64" height="64" alt="照妖鏡"></div>
       <h3>照妖鏡<code>mirror</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">冰晶宮</span>第 4 座迷宮・魔王房：打倒霜狼後出現寶箱</dd><dt>法力</dt><dd>每次 10</dd></dl>
       <p>舉起照妖鏡：照出妖怪的障眼法（假的石頭會消失），鬼魂類的妖怪被照到會現出原形、受重傷。</p>
       <p class="also">也剋：霧鬼（照出來才打得到）、蜃影的分身、幻天魔君第 2 階段的分身</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-f1b0cf97e5.png" width="64" height="64" alt="長明燈"></div>
+      <div class="pic"><img loading="lazy" src="img/items-17636a5a12.png" width="64" height="64" alt="長明燈"></div>
       <h3>長明燈<code>lamp</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">古墓</span>第 5 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 15</dd></dl>
       <p>帶在身上，黑暗的地方看得比較遠。按 X 高舉放出強光：照亮四周一陣子、驅散擋路的陰氣、點亮附近的燭台，鬼魂類的妖怪被照到會受傷。</p>
       <p class="also">也剋：天狗（照到就把吞下的光吐出來，這時才打得到）、殭屍將軍、幻天魔君的暗之結界</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-c2e71aa1cd.png" width="64" height="64" alt="隱身衣"></div>
+      <div class="pic"><img loading="lazy" src="img/items-24e235200b.png" width="64" height="64" alt="隱身衣"></div>
       <h3>隱身衣<code>cloak</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">古墓</span>第 5 座迷宮・魔王房：打倒殭屍將軍後出現寶箱</dd><dt>法力</dt><dd>每次 30</dd></dl>
       <p>披上之後一段時間妖怪看不見你，從妖怪身邊穿過也不會受傷（飛過來的東西還是會打中，魔王也看得見你）。</p>
       <p class="also">也用在：從守門石獸面前走過去（牠看不見人就不會噴沙）</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-b26d7357c4.png" width="64" height="64" alt="芭蕉扇"></div>
+      <div class="pic"><img loading="lazy" src="img/items-656c95a53f.png" width="64" height="64" alt="芭蕉扇"></div>
       <h3>芭蕉扇<code>fan</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">流沙古城</span>第 6 座迷宮・神廟：清房後出現寶箱</dd><dt>法力</dt><dd>每次 10</dd></dl>
       <p>搧出一陣大風：吹得開擋路的沙堆、搧得動流沙古城的大風車（沙暴轉向），把妖怪吹退，也吹得散飛過來的東西；鑽在沙裡的妖怪會被吹出來；幽影沼澤的濃霧也吹得散一陣子。</p>
       <p class="also">也剋：沙蠍女王（吹翻、肚子朝天才打得痛）、雲獸、雷雲崽（一搧就散）</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-15c317e9b3.png" width="64" height="64" alt="雷令旗"></div>
+      <div class="pic"><img loading="lazy" src="img/items-66d12b62a4.png" width="64" height="64" alt="雷令旗"></div>
       <h3>雷令旗<code>flag</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">雷音塔</span>第 7 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 15</dd></dl>
       <p>在面前插下一支令旗，過一下天上就打下一道雷劈在旗子上：打傷旁邊的妖怪，也能讓雷樁、升降台充電；附近的雷也會被旗子引過去。一次只能插一支。</p>
       <p class="also">也剋：石像兵（被雷劈過石殼才裂開）、雷鼓獸（雷打中背上的鼓才發麻）</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-e64930f923.png" width="64" height="64" alt="淨瓶"></div>
+      <div class="pic"><img loading="lazy" src="img/items-ae55099dc3.png" width="64" height="64" alt="淨瓶"></div>
       <h3>淨瓶<code>vase</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">毒瘴洞</span>第 8 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>每次 10</dd></dl>
       <p>往前灑出一道淨水：飛過的毒沼淨化成清水，擋路的毒瘴也化得掉，毒瘴洞的毒泉打中就淨化（整座洞的毒水跟著退一截），毒系的妖怪被淋到特別痛。</p>
       <p class="also">也剋：蟾蜍王（張嘴時灌進喉嚨才打得痛）、泥怪（淋到就不會分裂）、水蛭精（黏在身上時一淋就甩掉）、幻天魔君的毒之結界</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-51ad6c14ff.png" width="64" height="64" alt="乾坤圈"></div>
+      <div class="pic"><img loading="lazy" src="img/items-52471b7781.png" width="64" height="64" alt="乾坤圈"></div>
       <h3>乾坤圈<code>ring</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">機關樓</span>第 9 座迷宮・寶物房：清房後出現寶箱</dd><dt>法力</dt><dd>不耗法力</dd></dl>
       <p>把乾坤圈往前丟出去，飛一段路會自己飛回來：打得到遠處的妖怪和機關開關，能卡住刀輪閘和機關做的妖怪，回來時還會把東西勾回來。</p>
       <p class="also">也剋：木甲將軍（卡住胸口的齒輪）、提線木偶（打斷絲線就癱在地上）、幻天魔君第 3 階段的黑氣</p>
     </article>
     </div>
-    <h3 class="group" id="i-treasure">寶物<small>帶在身上就有效果，列在暫停選單的「寶物」</small></h3>
+    <h3 class="group" id="i-treasure">寶物<small>帶在身上就有效果，列在暫停選單的「寶物」，也列在「道具」頁最下面一排</small></h3>
     <div class="grid">
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-e05374240a.png" width="72" height="84" alt="土地公令牌"></div>
+      <div class="pic"><img loading="lazy" src="img/items-adb60207bf.png" width="72" height="84" alt="土地公令牌"></div>
       <h3>土地公令牌<code>token</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">竹林地窖</span>打倒青竹妖後，魔王房出現的寶箱</dd></dl>
       <p>拿給雲來鎮南邊的石獅看，石獅就會讓出往赤沙河的路。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-92cae2653f.png" width="64" height="64" alt="定風珠"></div>
+      <div class="pic"><img loading="lazy" src="img/items-cd21ee157d.png" width="64" height="64" alt="定風珠"></div>
       <h3>定風珠<code>windpearl</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">流沙古城</span>打倒沙蠍女王後，魔王房出現的寶箱</dd></dl>
       <p>帶在身上，再大的狂風也吹不動你：走得上鳴雷山的山口，守門石獸噴出來的狂沙也吹不動你。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-0cc6f0e7fa.png" width="64" height="64" alt="風火輪"></div>
+      <div class="pic"><img loading="lazy" src="img/items-ac8c4ee6c2.png" width="64" height="64" alt="風火輪"></div>
       <h3>風火輪<code>wheel</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">雷音塔</span>打倒雷鼓獸後，魔王房出現的寶箱</dd><dt>用法</dt><dd>按 C（不用裝備，不佔 X 的道具框）</dd></dl>
-      <p>踩著風火輪往前猛衝一段（不耗法力，衝完有一下下冷卻）：衝的時候碰到妖怪不會受傷，還會把妖怪撞開；熔岩、流沙、寬寬的毒沼都衝得過去（衝不過牆和水）。照原作，衝刺的寶物放在「寶物」裡，不算主道具。</p>
+      <p>踩著風火輪往前猛衝一段（不耗法力，衝完有一下下冷卻）：衝的時候碰到妖怪不會受傷，還會把妖怪撞開；熔岩、流沙、寬寬的毒沼都衝得過去（衝不過牆和水）。照原作，衝刺的寶物放在重要物品那一排，不算主道具。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-64eea9f714.png" width="64" height="64" alt="避毒珠"></div>
+      <div class="pic"><img loading="lazy" src="img/items-b1b222c832.png" width="64" height="64" alt="避毒珠"></div>
       <h3>避毒珠<code>poisonpearl</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">毒瘴洞</span>打倒蟾蜍王後，魔王房出現的寶箱</dd></dl>
       <p>帶在身上，毒沼、毒水都傷不了你，泡在毒沼裡也照樣走得動（走得過千機城外面的毒水溝）。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-fe4c39cebd.png" width="64" height="64" alt="筋斗雲"></div>
+      <div class="pic"><img loading="lazy" src="img/items-4147ada47b.png" width="64" height="64" alt="筋斗雲"></div>
       <h3>筋斗雲<code>jindou</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag dun">機關樓</span>打倒木甲將軍後，魔王房出現的寶箱</dd></dl>
       <p>站上雲來鎮北邊的登雲台，一個翻身就駕雲飛上雲海天路，通往天外雲宮。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-c5f732b27c.png" width="64" height="64" alt="竹釣竿"></div>
+      <div class="pic"><img loading="lazy" src="img/items-c772c5474b.png" width="64" height="64" alt="竹釣竿"></div>
       <h3>竹釣竿<code>rod</code></h3>
       <dl><dt>怎麼拿</dt><dd><span class="tag">雲來鎮</span>池塘邊的老漁翁送的（跟他說話）</dd></dl>
       <p>面向水邊按 F 拋竿釣魚。釣到的魚可以賣給老漁翁換錢。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-a03487d1ce.png" width="64" height="64" alt="金魚鉤"></div>
+      <div class="pic"><img loading="lazy" src="img/items-caeb1be75b.png" width="64" height="64" alt="金魚鉤"></div>
       <h3>金魚鉤<code>goldHook</code></h3>
       <dl><dt>怎麼拿</dt><dd>池塘和赤沙河平常就有的 8 種魚全部釣到後，老漁翁送的</dd></dl>
       <p>裝上之後魚比較好上鉤：稀有魚的機會變成 1.8 倍，可以拉竿的時間變成 1.5 倍，線也比較不容易斷。</p>
@@ -1216,85 +1218,85 @@
     <h3 class="group" id="i-dungeon">迷宮裡用的<small>每座迷宮各自一套，帶不出那座迷宮</small></h3>
     <div class="grid">
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-2ff7855c02.png" width="40" height="64" alt="小鑰匙"></div>
+      <div class="pic"><img loading="lazy" src="img/items-cecef2ef76.png" width="40" height="64" alt="小鑰匙"></div>
       <h3>小鑰匙<code>key</code></h3>
-      <dl><dt>怎麼拿</dt><dd>每座迷宮 2 把，放在寶箱裡；有的寶箱要清房或解開機關才會出現。竹林地窖、河底水府各有 1 把藏在藍罐子裡</dd><dt>用法</dt><dd>走到上了鎖的門前就會自動打開，用掉一把</dd></dl>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 2 把（天外雲宮 4 把），多半放在寶箱裡；有的寶箱要清房或解開機關才會出現。竹林地窖、河底水府、熔岩窟、流沙古城各有 1 把藏在藍罐子裡，古墓有 1 把藏在石棺底下</dd><dt>用法</dt><dd>走到上了鎖的門前就會自動打開，用掉一把</dd></dl>
       <p>只能在拿到的那座迷宮裡用。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-e312d6c35f.png" width="56" height="88" alt="大鑰匙"></div>
+      <div class="pic"><img loading="lazy" src="img/items-ae7e82ef54.png" width="56" height="88" alt="大鑰匙"></div>
       <h3>大鑰匙<code>bigkey</code></h3>
       <dl><dt>怎麼拿</dt><dd>每座迷宮 1 把，放在「大鑰匙房」的寶箱裡（通常要解開這座迷宮最難的機關）</dd><dt>用法</dt><dd>打開迷宮深處通往魔王房的大門，不會用掉</dd></dl>
       <p>只能在拿到的那座迷宮裡用。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-53728b3cdd.png" width="64" height="56" alt="地圖"></div>
+      <div class="pic"><img loading="lazy" src="img/items-1715a4aeee.png" width="64" height="56" alt="地圖"></div>
       <h3>地圖<code>dmap</code></h3>
-      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 張，在中央大廳右上角的寶箱裡</dd></dl>
-      <p>暫停選單的「地圖」會畫出整座迷宮的房間和通道，還沒去過的房間用暗色顯示。</p>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 張，放在寶箱裡，每座的位置不同（看上面「迷宮」配置圖標「圖」的房間）</dd></dl>
+      <p>暫停選單的「地圖」和「道具」頁右邊會畫出整座迷宮的房間和通道，還沒去過的房間用暗色顯示。還沒拿到地圖時，只看得到走過的房間。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-d9379c8800.png" width="56" height="56" alt="羅盤"></div>
+      <div class="pic"><img loading="lazy" src="img/items-3419e9319a.png" width="56" height="56" alt="羅盤"></div>
       <h3>羅盤<code>compass</code></h3>
-      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 個，在東廂右下角的寶箱裡（要先開大廳東邊的鎖門）</dd></dl>
+      <dl><dt>怎麼拿</dt><dd>每座迷宮 1 個，放在寶箱裡，每座的位置不同（看上面「迷宮」配置圖標「盤」的房間）</dd></dl>
       <p>地圖上會標出魔王房，還有還沒打開的寶箱藏在哪個房間（金色的 ◆）。</p>
     </article>
     </div>
     <h3 class="group" id="i-consume">回復和消耗品</h3>
     <div class="grid">
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-22cf9ce5de.png" width="48" height="60" alt="葫蘆瓶（空瓶）"></div>
+      <div class="pic"><img loading="lazy" src="img/items-4a1e230f13.png" width="48" height="60" alt="葫蘆瓶"></div>
       <h3>葫蘆瓶<code>gourds</code></h3>
-      <dl><dt>怎麼拿</dt><dd>開局沒有，最多 4 個，全部在冒險中拿到：①<span class="tag">赤沙河</span>西邊小島的寶箱（站在北岸用伸縮棍打島上的開關，架起橋才過得去；約第 2 座迷宮之後）②～④ 懸賞告示牌：<span class="tag">寒霜嶺</span>雪狼崽、<span class="tag">蜃氣沙漠</span>沙蠍、<span class="tag">幽影沼澤</span>泥怪（約第 4、6、8 座迷宮）</dd><dt>用法</dt><dd>V 喝紅色、B 喝綠色</dd></dl>
+      <dl><dt>怎麼拿</dt><dd>開局沒有，最多 4 個，全部在冒險中拿到：①<span class="tag">赤沙河</span>西邊小島的寶箱（站在北岸用伸縮棍打島上的開關，架起橋才過得去；約第 2 座迷宮之後）②～④ 懸賞告示牌：<span class="tag">寒霜嶺</span>雪狼崽、<span class="tag">蜃氣沙漠</span>沙蠍、<span class="tag">幽影沼澤</span>泥怪（約第 4、6、8 座迷宮）</dd><dt>用法</dt><dd>V 喝紅色、B 喝藍色</dd></dl>
       <p>照原作的葫蘆瓶：拿到時裝滿紅色泉水；喝完變成透明的空瓶（玻璃瓶身看得到後面，只留輪廓和亮光），到雜貨鋪買泉水裝回去。狀態列銀兩左邊的小葫蘆看得出每一瓶是紅、藍還是空的；喝下時中間的道具框會閃一下那瓶葫蘆。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-bca73e12dc.png" width="48" height="60" alt="紅色泉水"></div>
+      <div class="pic"><img loading="lazy" src="img/items-18497351dd.png" width="48" height="60" alt="紅色泉水"></div>
       <h3>紅色泉水<code>red</code></h3>
       <dl><dt>怎麼拿</dt><dd>雲來鎮雜貨鋪 80 兩，裝進一個空的葫蘆瓶（沒有空瓶就買不了）</dd><dt>用法</dt><dd>按 V 喝下去</dd></dl>
       <p>體力一口氣全部補滿（體力已經全滿時喝不下）。一喝就滿、數量又少，要自己決定什麼時候喝：紅燈籠只在血最多少 1 顆心時亮，太早喝浪費，太晚喝又怕撐不住。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-78cfc4333a.png" width="48" height="60" alt="藍色泉水"></div>
+      <div class="pic"><img loading="lazy" src="img/items-7a951f15a7.png" width="48" height="60" alt="藍色泉水"></div>
       <h3>藍色泉水<code>green</code></h3>
       <dl><dt>怎麼拿</dt><dd>雲來鎮雜貨鋪 50 兩，裝進一個空的葫蘆瓶</dd><dt>用法</dt><dd>按 B 喝下去</dd></dl>
       <p>法力一口氣全部補滿（法力已經是滿的就喝不下）。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-e579dbe401.png" width="52" height="48" alt="大紅水"></div>
+      <div class="pic"><img loading="lazy" src="img/items-3378c141af.png" width="36" height="54" alt="大紅水"></div>
       <h3>大紅水<code>hpick</code></h3>
       <dl><dt>怎麼拿</dt><dd>打倒妖怪 8%、打破藍罐子或割草 5% 會掉；8 秒內沒撿就消失</dd></dl>
       <p>回復一顆心。瘦長的橢圓玻璃瓶，比小紅水高一點，瓶頸比較長、繫著金色束帶；比小紅水少見。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-512fa5777c.png" alt="小紅水"></div>
+      <div class="pic"><img loading="lazy" src="img/items-f108e1b2cd.png" width="36" height="44" alt="小紅水"></div>
       <h3>小紅水<code>hsmall</code></h3>
       <dl><dt>怎麼拿</dt><dd>打倒妖怪 14%、打破藍罐子或割草 10% 會掉；8 秒內沒撿就消失</dd></dl>
       <p>回復半顆心。圓肚小玻璃瓶裝著紅色的水，比大紅水常掉、回得少。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-644cf52b6f.png" width="56" height="56" alt="法力珠"></div>
+      <div class="pic"><img loading="lazy" src="img/items-9cb9844297.png" width="56" height="56" alt="法力珠"></div>
       <h3>法力珠<code>orb</code></h3>
       <dl><dt>怎麼拿</dt><dd>打倒妖怪 10%、打破藍罐子 6% 會掉；8 秒內沒撿就消失</dd></dl>
       <p>回復 20 點法力（法力最多 100）。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-9f40d85534.png" width="48" height="48" alt="銀兩"></div>
+      <div class="pic"><img loading="lazy" src="img/items-8c2d9d6d28.png" width="48" height="48" alt="銀兩"></div>
       <h3>銀兩<code>coin</code></h3>
-      <dl><dt>怎麼拿</dt><dd>開局 100 兩；打倒妖怪、打破藍罐子都只有 5% 會掉（每次 5 兩）；野外和迷宮的銀兩寶箱 80～150 兩；懸賞賞金 20～150 兩；賣魚給老漁翁（5～90 兩）</dd><dt>用法</dt><dd>在雜貨鋪買紅色、藍色泉水和蟠桃碎片；住客棧；玩彈弓屋</dd></dl>
+      <dl><dt>怎麼拿</dt><dd>開局 100 兩；打倒妖怪、打破藍罐子都只有 5% 會掉（每次 5 兩）；野外和迷宮的銀兩寶箱 80～150 兩；懸賞賞金 20～150 兩；賣魚給老漁翁（5～130 兩）</dd><dt>用法</dt><dd>在雜貨鋪買紅色、藍色泉水和蟠桃碎片；住客棧；玩彈弓屋</dd></dl>
       <p>刻意做得稀少，不能靠打怪刷錢。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-c352514e4a.png" width="56" height="60" alt="蟠桃"></div>
+      <div class="pic"><img loading="lazy" src="img/items-33edf6987f.png" width="56" height="60" alt="蟠桃"></div>
       <h3>蟠桃<code>peach</code></h3>
       <dl><dt>怎麼拿</dt><dd>前 9 隻魔王各掉 1 顆（最終魔王不掉）；另外 4 片蟠桃碎片合成 1 顆。完整位置見下面的「蟠桃一覽」</dd></dl>
       <p>體力上限加一顆心，體力也全部回滿。開局 4 顆心，全部拿齊最多 16 顆心（魔王 9 顆＋碎片合成 3 顆）；心超過 8 顆時狀態列排成兩排。體力上限到 7 顆心後，狀態列出現紅燈籠（遠距攻擊）。</p>
     </article>
     <article class="card item">
-      <div class="pic"><img loading="lazy" src="img/items-fde98aae46.png" width="44" height="44" alt="蟠桃碎片"></div>
+      <div class="pic"><img loading="lazy" src="img/items-91fe8b26a3.png" width="44" height="44" alt="蟠桃碎片"></div>
       <h3>蟠桃碎片<code>peachbit</code></h3>
       <dl><dt>怎麼拿</dt><dd>共 12 片：野外和天外雲宮的寶箱 10 片、雜貨鋪 1 片（200 兩，限購一片）、彈弓屋中級以上頭一回三盞全中送 1 片</dd></dl>
-      <p>集滿 4 片合成一顆蟠桃（體力上限加一顆心）。目前有幾片，可以在暫停選單「寶物」的重要物品那一排看到。</p>
+      <p>集滿 4 片合成一顆蟠桃（體力上限加一顆心）。目前有幾片，可以在暫停選單的「寶物」，或「道具」頁最下面一排看到。</p>
     </article>
     </div>
     <h3 class="group" id="i-peach">蟠桃一覽<small>魔王的蟠桃 9 顆（每顆加一顆心）＋蟠桃碎片 12 片（4 片合成一顆）＝ 最多 16 顆心</small></h3>
@@ -1323,6 +1325,6 @@
     </tbody></table>
   </section>
 </main>
-<footer>這份清單是從遊戲程式匯出的快照。之後新增或修改角色、道具時，要重新匯出才會更新。</footer>
+<footer>這份清單是從遊戲程式匯出的快照。之後改了角色、地形或迷宮，要重跑 adventure/tools 的 char_docs.sh、terrain_docs.sh、dun_docs.sh 才會更新。</footer>
 </body>
 </html>

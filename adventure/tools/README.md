@@ -27,6 +27,7 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 | `ps.sh` | 一次截好幾張圖：三個 Chrome 平行跑，各用固定的設定檔 |
 | `sheet2.sh` | 把截圖用原尺寸拼成一張（每排 2 張，看細節用） |
 | `rooms.sh` | 迷宮每一間各截一張圖，拼成一張總覽 |
+| `char_docs.sh` | 重新產生 `docs/characters.html` 的角色圖（主角每個動作、鎮上人物、妖怪、魔王、魚、道具），並用遊戲資料更新出沒地點和血量（匯出程式在 `char.js`，寫進文件的程式在 `char_docs.js`） |
 | `dun_docs.sh` | 重新產生 `docs/characters.html` 的「迷宮」一節（配置圖從地圖資料畫，標出寶物、鑰匙、地圖、羅盤在哪間；說明文字在 `dun_docs.js`） |
 | `terrain_docs.sh` | 重新產生 `docs/characters.html` 的「地形」一節（小圖從遊戲畫面裁下來，程式在 `terrain.js`；說明文字在 `terrain_docs.js`） |
 | `sheet.py` | 把好幾張截圖拼成一張（每排 3 張） |
@@ -119,6 +120,16 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 ```bash
 ./rooms.sh gearworks            # → shots/rooms_gearworks.png
 ```
+
+### char_docs.sh：更新 characters.html 的角色圖
+
+```bash
+./char_docs.sh
+```
+
+- 改了角色的長相、動作、血量，或把妖怪放到別的地圖之後跑一次。
+- 圖跟遊戲裡一樣打過光。會動的是一排影格，網頁用 CSS 播放；妖怪的循環長度是自動找的。
+- 只換圖、出沒地點、血量和數量；其他說明文字是手寫的，直接改 `characters.html`。
 
 ### dun_docs.sh：更新 characters.html 的迷宮一節
 

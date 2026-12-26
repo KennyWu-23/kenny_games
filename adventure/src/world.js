@@ -2803,5 +2803,11 @@
     if (x1 < 0) return null;
     const o = G.hd(G.mk(x1 - x0 + 1, y1 - y0 + 1), R); o.getContext('2d').drawImage(c, -x0, -y0); return o;
   }
-  G.world = { draw, buf, drawPearl, icon };
+  // 文件用（tools/char.js）：把角色單獨畫在透明的圖上，w×h 美術單位、腳底在 (px, py)；不裁邊，連續動作的每一格才對得齊
+  function figure(w, h, fn) {
+    const c = G.hd(G.mk(w * R, h * R), R), old = ctx; ctx = c.getContext('2d'); ctx.setTransform(R, 0, 0, R, 0, 0); ctx.imageSmoothingEnabled = false;
+    try { fn(); } finally { ctx = old; } return c;
+  }
+  const figEnt = (st, e, w, h, px, py) => figure(w, h, () => drawEnt(st, e, px, py)), figHero = (st, w, h, px, py) => figure(w, h, () => drawPlayer0(st, px, py, 0, 0));
+  G.world = { draw, buf, drawPearl, icon, figEnt, figHero };
 })();
