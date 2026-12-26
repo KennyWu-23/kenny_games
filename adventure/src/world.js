@@ -438,7 +438,7 @@
   // ───────────── 會動的熔岩 ─────────────
   // 橘紅色的熔岩慢慢翻動，上面漂著一塊塊黑色的冷硬殼，硬殼的縫裡透出亮黃色；四格動畫循環，96 點無縫拼接
   const LAVA_R = ramp('#e0501a', 6, 0.5);
-  const LAVA = [0, 1, 2, 3].map(f => {
+  const LAVA = G.lavaTex = [0, 1, 2, 3].map(f => {
     const a = new Art(96 * R, 96 * R), T2 = Math.PI * 2, ph = f * Math.PI / 2;
     for (let sy = 0; sy < 96 * R; sy++) for (let sx = 0; sx < 96 * R; sx++) { const x = sx / R, y = sy / R; // 公式用美術單位算，一點一點用 R 倍密度畫
       const s = Math.sin(T2 * (x / 96 + y / 48) + ph) * 0.5 + Math.sin(T2 * (2 * x / 96 - y / 96) - ph) * 0.3 + Math.sin(T2 * (3 * x / 96 + 2 * y / 96) + ph * 2) * 0.2;
@@ -1458,14 +1458,16 @@
 
   // 圖塊代號 → 要畫的物件 [圖, 錨點x, 錨點y, 影子半徑x, 影子半徑y]
   function objAt(c, tx, ty, at) {
+    if ((c === 'K' || c === 'o') && G.heights.hidden(G.maps[G.st.map], tx, ty, c)) return null; // 改畫成岩壁或懸崖的格子（cliffs.js）
     const v = hash2(tx, ty, 77);
     switch (c) {
       case 'T': { const TH = G.terra[G.maps[G.st.map].theme], s = TH && TH.trees ? once('tree_' + G.maps[G.st.map].theme + (v * 6 | 0), () => G.paint.tree(11 + (v * 6 | 0) * 13, false, TH.trees[(v * 6 | 0) % TH.trees.length])) : TH && TH.tree ? once('tree_' + G.maps[G.st.map].theme + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false, TH.tree)) : once('tree' + (v * 4 | 0), () => G.paint.tree(11 + (v * 4 | 0) * 13, false)); return [s, 29 - ((hash2(tx, ty, 78) - 0.5) * 6 | 0), 62, 10, 4, 1]; }
       case 'Y': { const s = once('treeY' + (v * 2 | 0), () => G.paint.tree(77 + (v * 2 | 0) * 7, true)); return [s, 29, 62, 10, 4, 1]; }
       case 'b': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.bush) return [once('bush_' + tm + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, 0, TH.bush)), 15, 23, 11, 4, 0.4]; }
         return [once('bush' + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, v * 3 | 0)), 15, 23, 11, 4, 0.4];
-      case 'o': case 'Q': if (SNOWMAP) return [once('srock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5, null, SNOWC)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟當地的石頭一模一樣
-        if (G.maps[G.st.map].heights && (at(tx - 1, ty) === 'o' || at(tx + 1, ty) === 'o' || at(tx, ty - 1) === 'o' || at(tx, ty + 1) === 'o')) { const TH = G.terra[G.maps[G.st.map].theme]; return [G.heights.menhir(hash2(tx, ty, 78) * 7 | 0, TH.rock, TH.pal.grass), 15 + (hash2(tx, ty, 79) - 0.5) * 5, 41 + hash2(tx, ty, 80) * 5, 11, 4]; } // 圍成一圈的石頭：立石
+      case 'o': case 'Q': { const D = G.maps[G.st.map], ring = (x, y) => { const q = at(x, y); return (q === 'o' || q === 'Q') && !G.heights.hidden(D, x, y, 'o'); }; // 圍成一圈的石頭：立石
+        if (D.heights && (ring(tx - 1, ty) || ring(tx + 1, ty) || ring(tx, ty - 1) || ring(tx, ty + 1))) return [G.heights.menhir(hash2(tx, ty, 78) * 7 | 0, G.terra[D.theme], D.theme, !ring(tx, ty - 1) && [2, 3, 4, 5, 6].some(k => ring(tx, ty - k) || 'vaMm'.includes(at(tx, ty - k) || ' '))), 15 + (hash2(tx, ty, 79) - 0.5) * 5, 41 + hash2(tx, ty, 80) * 5, 11, 4]; }
+        if (SNOWMAP) return [once('srock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5, null, SNOWC)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟當地的石頭一模一樣
         { const tm = G.maps[G.st.map].theme, TH = G.terra[tm] || G.halls[tm]; if (TH && TH.rock) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
         return [once('rock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5)), 14, 19, 11, 4];
       case 'E': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.pine) return [once('pineN' + (v * 4 | 0), () => G.paint.pine(7 + (v * 4 | 0) * 5, TH.pine, TH.pal.grass)), 22, 64, 12, 4, 1]; }
@@ -1579,7 +1581,7 @@
     for (let i = 0; i < n; i++) {
       const u = st.t / P + i * 0.618, slot = Math.floor(u), age = u - slot;
       const sx = hash2(slot, i, 91) * (VW + 20) - 10, sy = hash2(slot, i, 92) * (VH + 20) - 10, c = at(Math.floor((sx + camX) / AT), Math.floor((sy + camY) / AT));
-      if (c === '#' && G.heights.drop(G.maps[st.map], Math.floor((sx + camX) / AT), Math.floor((sy + camY) / AT))) continue; // 懸崖外面：雨直接落下去
+      if ((c === '#' || c === 'K') && G.heights.drop(G.maps[st.map], Math.floor((sx + camX) / AT), Math.floor((sy + camY) / AT))) continue; // 懸崖外面：雨直接落下去
       if ('~=rt'.includes(c || '#')) { // 水面：一圈漣漪
         ctx.globalAlpha = (1 - age) * 0.8; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = FP * 2; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), 1.5 + age * 8, 0.8 + age * 3.4, 0, 0, 6.29); ctx.stroke();
         if (age > 0.3) { ctx.globalAlpha = (1 - age) * 0.5; ctx.lineWidth = FP; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), (age - 0.3) * 8, (age - 0.3) * 3.4, 0, 0, 6.29); ctx.stroke(); }

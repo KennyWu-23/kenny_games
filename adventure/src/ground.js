@@ -113,7 +113,7 @@
     },
     // ───────────── 赤焰谷：火山灰、冷掉的玄武岩、熔岩旁邊縫裡透出的紅光、柱狀的岩壁 ─────────────
     ash: {
-      pal: { grass: CIND, grassTop: BASALT, sand: COALP }, high: 34, rock: BASALT, dead: Object.assign(ramp(['#0c0a10', '#1e1a20', '#38303a', '#584c54', '#887a7c'], 7), { ember: HALO }),
+      deep: { fog: [112, 44, 32], mist: [74, 44, 48], cap: null, lava: true, tuft: null, flash: [255, 140, 50] }, pal: { grass: CIND, grassTop: BASALT, sand: COALP }, high: 34, rock: BASALT, dead: Object.assign(ramp(['#0c0a10', '#1e1a20', '#38303a', '#584c54', '#887a7c'], 7), { ember: HALO }),
       begin(S) { this.w = S.w; this.h = S.h; this.a = S.sm(S.w, S.h, 4, 42, 125); this.b = S.sm(S.w, S.h, 2, 12, 126); const near = distTo(S, 'l', 3); this.heat = (X, Y) => { let f = 0; const x = X / 24 - 0.5, y = Y / 24 - 0.5, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, q = (a, b) => 1 - near[cl(b, 0, S.mh - 1) * S.mw + cl(a, 0, S.mw - 1)] / 4; f = (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; return f; }; },
       crack(sx, sy, X, Y, n2) { const h = this.heat(X, Y) + (this.b(X, Y) - 0.5) * 0.7; if (h > 0.62) { this.R = EMB; return cl((h - 0.6) * 1.5, 0.05, 0.62); } this.R = CIND; return 0.05; },
       g(sx, sy, X, Y, n1, n2, r) {
@@ -131,7 +131,7 @@
     },
     // ───────────── 寒霜嶺：風吹出來的雪丘、腳印、裂了紋的冰湖、掛著冰柱的岩壁 ─────────────
     snow: {
-      pal: { grass: SNOW, grassTop: SNOW, sand: FROZE, bank: FROCK }, high: 30, rock: FROCK, pine: FIR, ice: true,
+      deep: { fog: [140, 162, 208], mist: [226, 236, 252], cap: true, tuft: null, flash: [255, 255, 255] }, pal: { grass: SNOW, grassTop: SNOW, sand: FROZE, bank: FROCK }, high: 30, rock: FROCK, pine: FIR, ice: true,
       begin(S) {
         this.w = S.w; this.h = S.h; this.a = S.sm(S.w, S.h, 4, 52, 135); this.b = S.sm(S.w, S.h, 2, 20, 136); const M = new Uint8Array(S.mw * S.mh), N = this.icy = new Uint8Array(S.mw * S.mh); this.mw = S.mw; const at = (x, y) => (S.grid[y] || [])[x];
         for (let y = 0; y < S.mh; y++) for (let x = 0; x < S.mw; x++) if (at(x, y) === 'i' || (at(x, y) === 'o' && (at(x - 1, y) === 'i') + (at(x + 1, y) === 'i') + (at(x, y - 1) === 'i') + (at(x, y + 1) === 'i') >= 2)) { M[y * S.mw + x] = 1; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (at(x + i, y + j)) N[(y + j) * S.mw + x + i] = 1; }
@@ -193,7 +193,11 @@
     },
     // ───────────── 荒墳坡：枯黃的草、翻過的墳土、長青苔的舊石板路、彼岸花 ─────────────
     grave: {
-      pal: { grass: DRY, grassTop: DRY, sand: SOIL }, rock: TOMB, bush: DRY, dead: ramp(['#100e18', '#262330', '#454050', '#6c6672', '#a09c9e'], 7),
+      deep: { fog: [58, 74, 84], mist: [120, 150, 148], flash: [120, 220, 200], wisp: [96, 230, 210] }, pal: { grass: DRY, grassTop: DRY, sand: SOIL }, high: 32, rock: TOMB, bush: DRY, dead: ramp(['#100e18', '#262330', '#454050', '#6c6672', '#a09c9e'], 7),
+      top(sx, sy, X, Y, r) { const m = this.b(X, Y); if (m > 0.4 + (r - 0.5) * 0.1) { this.R = DRY; return 0.42 + (m - 0.4) * 0.4 + blade(sx, sy) + (r - 0.5) * 0.06; } const Q = bed(), q = cellAt(Q, sx * 0.9, sy * 0.9); this.R = TOMB; return 0.36 + (Q.id[q] < 0 ? -0.14 : (Q.v[q] - 0.5) * 0.3) + (r - 0.5) * 0.06; },
+      face(sx, sy, k, d, r) { // 風化的石壁，縫裡垂著枯根
+        const c = sx / 7 | 0, L = h2(c, sy >> 7, 171), len = L > 0.62 ? 12 + (L - 0.62) * 130 : 0, u = (sx + Math.sin(d * 0.22 + c) * 2 + 70) % 7; if (d < len && u < 1.7) { this.R = SOIL; return 0.6 - d / len * 0.3 - u * 0.1; }
+        const Q = bed(), q = cellAt(Q, sx * 1.1, sy * 0.74 + 50); this.R = TOMB; return 0.42 - k * 0.3 + (Q.v[q] - 0.5) * 0.72 + (vn(sx / 9, sy / 30, 172) - 0.5) * 0.16 + (r - 0.5) * 0.06; },
       begin(S) { this.a = S.sm(S.w, S.h, 4, 30, 5); this.b = S.sm(S.w, S.h, 2, 10, 6); const N = this.near = {}; for (let y = 0; y < S.mh; y++) for (let x = 0; x < S.mw; x++) if (S.grid[y][x] === 'G') for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) (N[(y + j) * 99 + x + i] = N[(y + j) * 99 + x + i] || []).push([x * 24 + 12, y * 24 + 20]); },
       g(sx, sy, X, Y, n1, n2, r) {
         let s = this.a(X, Y) + (this.b(X, Y) - 0.5) * 0.3 - 0.66; const N = this.near[(Y / 24 | 0) * 99 + (X / 24 | 0)];

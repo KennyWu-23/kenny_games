@@ -152,7 +152,7 @@
 - `adventure/src/ground.js`：每一區自己的地面和崖壁（`G.terra[主題]`：草地、路、崖頂、崖壁正面、撒在地上的小東西）；野外十區都有，雲來鎮照 world.js 的共用畫法
 - `adventure/src/halls.js`：室內自己的地板、牆面和牆頂（`G.halls[主題]`：floor 地板、face 牆的正面、deep 走不到的實心部分、cope 牆頂壓條、decal 地上的小東西）；八座迷宮和三間店都有；熔岩窟、毒瘴洞只有牆在這裡（`rough` 天然岩壁），地面照 world.js 的天然洞穴畫法
 - `adventure/src/water.js`：會動的水（`G.water`：surface 水面和深淺、rapids 急流、falls 牆上的出水口、wake 踩水的水痕）；只管畫，水往哪流照 `G.flowAt`。岸邊的浪花在 world.js 的 `foam`
-- `adventure/src/cliffs.js`：高低落差（`G.heights`）：地圖資料寫 `heights`（abyss 懸崖、tiers 高低兩階的台地、steps 石階、pines 崖頂的松樹），只管畫、碰撞照格子的 `#`；懸崖底下的山峰和雲霧也在這裡。目前只有鳴雷山用
+- `adventure/src/cliffs.js`：高低落差（`G.heights`）：地圖資料寫 `heights`（abyss 懸崖、tiers 高低兩階的台地、steps 石階、pines 崖頂的松樹），只管畫、碰撞照格子的 `#`；懸崖底下的山峰和雲霧也在這裡。鳴雷山、寒霜嶺、赤焰谷、荒墳坡在用（cliff 擋路的石堆改畫成岩壁、sink 熔岩岸往下挖、falls 熔岩從懸崖流下去；懸崖底下的樣子寫在 ground.js 的 deep）
 - `adventure/src/maps.js`：地圖配置、NPC、敵人、出口、魚種資料；迷宮用 `Dungeon()` 以房間為單位拼出來（`room`、`door` 開通道和放門）
 - `adventure/src/game.js`：輸入（鍵盤、觸控、手把）、設定（音量、畫面震動、按鍵，存在瀏覽器的 `yunlai_cfg`）、戰鬥、對話、小遊戲、存檔；提示文字裡寫 `{act}`、`{magic}` 這類記號，畫出來時換成目前設定的按鍵；把世界畫面放大到螢幕，再用螢幕解析度畫介面（HUD、對話框、選單）
 - `adventure/src/music.js`：背景音樂。曲子用類似簡譜的字串寫（音階第幾音、延長、休止），低音和伴奏照每小節的和弦自動彈，用 Web Audio 排程播放；`G.music.want(曲名)` 換曲、`G.music.jingle(曲名)` 放一段不循環的小曲、`G.music.setVol(0～1)` 調音量（由設定決定）
