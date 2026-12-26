@@ -24,7 +24,9 @@
 <script src="../src/heroes.js"></script>
 <script src="../src/npcs.js"></script>
 <script src="../src/mobs.js"></script><script src="../src/bosses.js"></script><script src="../src/items.js"></script><script src="../src/props.js"></script>
-<script src="../src/maps.js"></script><script src="testmaps.js"></script>
+<script src="../src/maps.js"></script>
+<script src="../src/paint.js"></script>
+<script src="../src/light.js"></script><script src="testmaps.js"></script>
 <script src="../src/world.js"></script>
 <script src="../src/game.js"></script>
 <script src="../src/music.js"></script>
@@ -44,6 +46,7 @@ function step() {
   for (const k of ks) if (!k.done && gt >= k.t) { k.done = true; dispatchEvent(new KeyboardEvent(k.ty === 'down' ? 'keydown' : 'keyup', { code: k.code.length === 1 ? 'Key' + k.code : k.code })); }
   if (gt >= stopT && !(G.st && G.st.p)) { document.getElementById("err").textContent = (window.OUTS || []).join("") + "t=" + gt.toFixed(2) + " noplayer"; const im = new Image(); im.src = document.getElementById("game").toDataURL(); im.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:5"; document.body.appendChild(im); return; }
   if (gt >= stopT) { const p = G.st.p; document.getElementById('err').textContent = (window.OUTS || []).join('') + 't=' + gt.toFixed(2) + ' ' + JSON.stringify({ chg: p.chg, k: +p.chargeK.toFixed(2), atk: +p.atk.toFixed(2), w: +p.whirl.toFixed(2), x: +p.x.toFixed(1), y: +p.y.toFixed(1), dir: p.dir, hp: p.hp, mp: p.mp, room: G.st.room && (G.st.room.rx + "," + G.st.room.ry), item: p.item, items: p.items, fl: Object.keys(G.st.flags).filter(k => /key|bk_|clr|dr_|pk_|boss_|cr_|sw_/.test(k)).map(k => k + "=" + G.st.flags[k]).join(" "), nEn: G.st.ents.filter(e => e.enemy).length, pots: G.st.ents.filter(e => e.pot).length, keyPick: G.st.ents.filter(e => e.kind === "key").length, chests: G.st.ents.filter(e => e.type === "chest").map(e => (e.hidden ? "H" : "V") + (e.open ? "o" : "c")).join(""), hold: G.st.hold, dlg: G.st.dialog && G.st.dialog.pg[0].join(""), toast: G.st.toast && G.st.toast.s, slide: !!G.st.slide, cam: [Math.round(G.st.cam.x), Math.round(G.st.cam.y)], shut: G.st.grid.flat().filter(c => c === "q").length, spin: +p.spin.toFixed(2), item: p.item, bolts: G.st.ents.filter(e => e.kind === "bolt").length, cres: G.st.ents.filter(e => e.kind === "crescent").map(e => [Math.round(e.x), Math.round(e.y)]), bo: (b => b && [b.state, b.hp, b.phase, +(b.vis||0).toFixed(2), Math.round(b.x), Math.round(b.y), b.dying ? "dying" : ""].join(" "))(G.st.ents.find(e => e.boss)), spk: G.st.ents.filter(e => e.type === "spike").length, sho: G.st.ents.filter(e => e.type === "shoot").length, dart: G.st.ents.filter(e => e.kind === "leafdart").length, bomb: G.st.ents.filter(e => e.type === "bomb").length, pole: p.pole ? Math.round(p.pole.len) : -1, peach: G.st.ents.filter(e => e.kind === "peach").length, maxHp: p.maxHp, grid: qq.get("tile") ? G.st.grid[+qq.get("tile").split(",")[1]][+qq.get("tile").split(",")[0]] : "", banner: G.st.banner && G.st.banner.s, en: G.st.ents.filter(e => e.enemy).map(e => e.type + "@" + Math.round(e.x) + "," + Math.round(e.y) + ":" + e.hp + (e.dead ? "x" : "")) }); const im = new Image(); im.src = document.getElementById('game').toDataURL(); im.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:5'; document.body.appendChild(im); return; }
+  G.noDraw = !qq.get('draw') && gt < stopT - 0.5 && Math.round(gt * 60) % 10; // 截圖前半秒每格都畫；更早的只畫十分之一（畫面用軟體算很慢，邏輯照樣每格都跑）。要每格都畫就加 &draw=1
   if (pending) { const cb = pending; pending = null; fts += 1000 / 60; cb(fts); gt += 1 / 60; }
   setTimeout(step, 1);
 }
