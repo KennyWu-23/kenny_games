@@ -1652,11 +1652,22 @@
   function skyBack(st, camX, camY) {
     const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#5a78d0'); g.addColorStop(0.6, '#9ab4ec'); g.addColorStop(1, '#d4e0fa');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-    for (let i = 0; i < 9; i++) {
-      const sp = 0.25 + (i % 3) * 0.12, cx = ((i * 173 + st.t * (4 + i % 3 * 3) - camX * sp) % (VW + 260) + VW + 260) % (VW + 260) - 130, cy = ((i * 97 - camY * sp) % (VH + 160) + VH + 160) % (VH + 160) - 80, r = 50 + (i % 4) * 16;
-      const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.6, 'rgba(240,246,255,0.35)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.6, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 9; i++) { // 一朵朵的雲：遠的淡、小、慢，近的亮、大、快
+      const L = i % 3, sp = 0.2 + L * 0.12, im = skyCloud(i % 4), z = [0.5, 1, 1][L], w = 230 * z, h = 110 * z, X = ((i * 173 + st.t * (3 + L * 3) - camX * sp) % (VW + 300) + VW + 300) % (VW + 300) - 290, Y = ((i * 97 - camY * sp) % (VH + 140) + VH + 140) % (VH + 140) - 125;
+      ctx.globalAlpha = [0.4, 0.6, 0.85][L]; ctx.drawImage(im, Math.round(X * R) / R, Math.round(Y * R) / R, w, h);
     }
+    ctx.globalAlpha = 1;
+  }
+  const SKYC = []; // 天空的雲：一團團圓球疊起來，上面亮、底下淡紫，邊緣散開
+  function skyCloud(n) {
+    if (SKYC[n]) return SKYC[n]; const W = 460, H = 220, c = G.mk(W, H), g = c.getContext('2d'), I = g.createImageData(W, H), B = [], CL = [[178, 190, 232], [198, 208, 242], [218, 226, 250], [236, 241, 255], [255, 255, 255]];
+    for (let i = 0; i < 16; i++) { const u = (i + 0.5) / 16 * 2 - 1, k = 1 - u * u; B.push([W / 2 + u * W * 0.4, H * 0.66 - k * hash2(i, n, 401) * H * 0.36, 20 + k * (26 + hash2(i, n, 402) * 26)]); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let d = 0, s = 0, best = -9; for (const [a, b, r] of B) { const q = 1 - Math.hypot(x - a, (y - b) * 1.15) / r; if (q > 0) d += q; if (q > best) { best = q; s = -(y - b) / r * 0.5 - (x - a) / r * 0.2; } }
+      if (!d) continue; d += (vnoise(x / 16, y / 12, 403 + n) - 0.5) * 0.5 * Math.min(1, d * 3); const a = Math.min(1, Math.max(0, d * 2.6)) * Math.min(1, Math.max(0, (H * 0.86 - y) / 46)); if (a <= 0.02) continue;
+      const v = 0.62 + s * 0.6 - (y / H - 0.45) * 0.5 + (vnoise(x / 20, y / 14, 409 + n) - 0.5) * 0.3, C = CL[Math.max(0, Math.min(4, Math.floor(v * 5 + (hash2(x >> 1, y >> 1, 3) - 0.5) * 0.5)))], i = (y * W + x) * 4; I.data[i] = C[0]; I.data[i + 1] = C[1]; I.data[i + 2] = C[2]; I.data[i + 3] = Math.round(a * 6) / 6 * 255;
+    }
+    g.putImageData(I, 0, 0); return (SKYC[n] = c);
   }
   // 浮雲一格 24x24（兩種樣子）：軟綿綿的一塊雲，邊緣是一團團的
   const PHASE = [0, 1].map(v => {
@@ -1669,7 +1680,7 @@
   // ───────────── 每幀繪製 ─────────────
   const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
   const ENTGLOW = { wisp: [46, [90, 200, 255], 0.8], lanternghost: [58, [120, 255, 200], 0.8], magma: [46, [255, 120, 50], 0.7], firebat: [40, [255, 130, 60], 0.6], salamander: [40, [255, 120, 50], 0.5], ballspark: [46, [150, 210, 255], 0.8], stormlet: [36, [160, 200, 255], 0.5], tbird: [36, [255, 240, 140], 0.4], shroom: [36, [200, 120, 255], 0.5], icecrystal: [40, [150, 220, 255], 0.5], jelly: [34, [140, 220, 255], 0.5] },
-    SHOTGLOW = { flame: [44, [255, 150, 70], 0.9], fire: [44, [255, 150, 70], 0.9], ghostfire: [40, [120, 230, 255], 0.8], crescent: [44, [255, 220, 120], 0.7], ray: [36, [255, 230, 150], 0.7], zap: [44, [160, 210, 255], 0.8], ice: [38, [150, 220, 255], 0.7] };
+    SHOTGLOW = { flame: [84, [255, 150, 70], 0.9], fire: [84, [255, 150, 70], 0.9], ghostfire: [64, [120, 230, 255], 0.8], crescent: [84, [255, 200, 100], 0.8], ray: [60, [255, 230, 150], 0.7], zap: [70, [160, 210, 255], 0.8], ice: [60, [150, 220, 255], 0.7], iceShot: [80, [150, 220, 255], 0.8], iceShard: [44, [150, 220, 255], 0.5], bolt: [64, [110, 190, 255], 0.6], gbolt: [60, [190, 110, 255], 0.8], pureShot: [70, [180, 250, 255], 0.7], sparkShot: [56, [160, 210, 255], 0.8], poisonShot: [44, [170, 230, 80], 0.5], bubble: [40, [160, 235, 90], 0.45], leafdart: [36, [150, 240, 110], 0.4] }, CYANGLOW = [96, 226, 255];
   // 站在房子或樹的影子裡：人物也暗下來
   function inShade(M, at, k, px, py) {
     for (const h of M.houses) { const v = (py - (h.y1 + 1) * AT + 3) / k[1], H = (h.y1 - h.y0 + 1) * AT * 0.72, x = px - v * k[0]; if (v > 0 && v < H && x > h.x0 * AT && x < (h.x1 + 1) * AT) return true; }
@@ -1841,7 +1852,7 @@
       if (e.ice > 0 && !e.dead) drawFrozen(e, x, y); // 被寒冰珠凍住：包在一塊冰裡
     }
     // 6. 燈火：把看得到的光源收集起來，一次打在整個畫面上
-    const lava = [], LT = (x, y, r, c, a, w, h) => lamps.push([x - camX, y - camY, r, c, a, w, h]), FIRE = [255, 158, 74];
+    const lava = [], LT = (x, y, r, c, a, w, h, hot) => lamps.push([x - camX, y - camY, r, c, a, w, h, hot]), FIRE = [255, 158, 74];
     for (let ty = y0 - 3; ty <= y1 + 3; ty++) for (let tx = x0 - 3; tx <= x1 + 3; tx++) {
       const c = at(tx, ty), X = tx * AT + 12, Y = ty * AT + 12;
       if (c === 'l' || (c === '5' && G.tideAt(tx, ty)[0] === 2)) lava.push([X - camX, Y - camY]);
@@ -1853,11 +1864,13 @@
     for (const hs of M.houses) for (const [wx, wy, w, h] of hs.img.lit || []) LT(hs.x0 * AT - G.paint.EAVE + wx, (hs.y1 + 1) * AT - G.ih(hs.img) + wy, 52, [255, 176, 92], 0.75, w, h);
     if (indoor && !G.maps[st.map].dungeon) for (const [a, b] of [[0.25, 0.3], [0.75, 0.3], [0.5, 0.7]]) LT(mw * AT * a, mh * AT * b, 130, [255, 190, 120], 0.35); // 店裡：天花板的燈
     for (const e of st.ents) {
-      if (e.dead || e.hidden) continue; const X = A(e.x), Y = A(e.y), k = e.type === 'shot' ? SHOTGLOW[e.kind] : ENTGLOW[e.type] || (e.boss && lavaMap ? [60, [255, 130, 60], 0.5] : null); if (k) LT(X, Y - (e.type === 'shot' ? 0 : 14), k[0], k[1], k[2]);
-      if (e.type === 'fx' && (e.kind === 'hitspark' || e.kind === 'hitring')) LT(X, Y, 60, [255, 214, 150], 1 - e.t / e.life);
-      if (e.type === 'fx' && (e.kind === 'boom' || e.kind === 'flare')) LT(X, Y, 110, [255, 190, 110], Math.max(0, 1 - e.t / 0.45));
+      if (e.dead || e.hidden) continue; const X = A(e.x), Y = A(e.y), k = e.type === 'shot' ? SHOTGLOW[e.kind] : ENTGLOW[e.type] || (e.boss && lavaMap ? [60, [255, 130, 60], 0.5] : null); if (k) LT(X, Y - (e.type === 'shot' ? 0 : 14), k[0], e.kind === 'crescent' && e.hero ? CYANGLOW : k[1], k[2], 0, 0, e.type === 'shot');
+      if (e.type === 'fx' && (e.kind === 'hitspark' || e.kind === 'hitring')) LT(X, Y, 80, [255, 214, 150], 1 - e.t / e.life, 0, 0, true);
+      if (e.type === 'fx' && (e.kind === 'boom' || e.kind === 'flare')) LT(X, Y, 170, [255, 180, 96], Math.max(0, 1 - e.t / 0.45), 0, 0, true);
     }
-    if (!opt.noLight) G.light.lightUp(ctx, st, MD, lamps, lava, camX, camY);
+    const SP = opt.noLight ? null : G.light.spell(st); if (SP) for (const [x, y, r, c, a] of SP.lights) LT(A(x), A(y), r, c, a, 0, 0, true);
+    if (!indoor && !M.depth) M.depth = G.light.depthMap(G.maps[st.map].base, mw, mh, c => { const q = G.tiles[c]; return q && q.solid && !q.deep && !'RHDLVU'.includes(c); });
+    if (!opt.noLight) G.light.lightUp(ctx, st, MD, lamps, lava, camX, camY, SP.dim, M.depth);
     ctx.globalCompositeOperation = 'lighter';
     // 障眼法的假石頭：偶爾閃過一道淡淡的紫光（仔細看才看得出來）
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
