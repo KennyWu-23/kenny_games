@@ -104,5 +104,5 @@
   }
   // 調色：亮的地方偏暖（晚上偏藍）、暗的地方偏紫。暗角由 game.js 的 present() 蓋
   function grade(ctx, md) { const w = [255, 226, 160], n = [138, 168, 255], a = w.map((v, i) => Math.round(lerp(v, n[i], md.night || 0))), g = ctx.createLinearGradient(0, 0, VW, VH); g.addColorStop(0, `rgb(${a.join()})`); g.addColorStop(1, '#1c1850'); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = md.sl; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-  G.light = { depthMap, spell, moodOf, shade: S, glow, lightUp, grade, clockOf, DAY };
+  G.light = { nightAt: st => nightness(clockOf(st)), depthMap, spell, moodOf, shade: S, glow, lightUp, grade, clockOf, DAY };
 })();

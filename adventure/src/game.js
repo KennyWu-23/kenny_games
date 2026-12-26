@@ -4192,20 +4192,11 @@
   }
 
   // ───────────── 主迴圈 ─────────────
-  // 背景音樂：每區一首；迷宮、魔王戰另外有曲子
-  const BGM = { hub: 'town', shop: 'town', store: 'town', inn: 'town', forest: 'forest', river: 'river', valley: 'valley', frost: 'frost', grave: 'grave', desert: 'desert', mountain: 'mountain', swamp: 'swamp', gearcity: 'gearcity', skyway: 'skyway' };
-  function bgmName() {
-    if (st.mode === 'ending') return 'town';
-    if (st.mode !== 'play' || !st.map) return 'title';
-    if (st.ents.some(e => e.boss && !e.dead && !e.fake)) return st.map === 'cloudpalace' && !st.ents.some(e => e.guard && !e.dead) ? 'lastboss' : 'boss';
-    if (G.maps[st.map].dungeon) return st.map === 'cloudpalace' ? 'heaven' : 'dungeon';
-    return BGM[st.map] || 'town';
-  }
   function update(dt) {
     if (st.mode === 'play') st.flags.playT = (st.flags.playT || 0) + dt; // 遊玩時間（存在進度裡）
     if (G.music) {
       if (G.music.vol() !== CFG.bgm / 10) G.music.setVol(CFG.bgm / 10);
-      G.music.want(bgmName());
+      G.music.follow(st, dt); // 放哪一首由 music.js 看情況決定
       if (pressed.bgm && !keyWait) { if (CFG.bgm > 0) { CFG.lastBgm = CFG.bgm; CFG.bgm = 0; } else CFG.bgm = CFG.lastBgm || 10; saveCfg(); toast(CFG.bgm ? '音樂：開' : '音樂：關', 1.2); }
     }
     st.t += dt; updateWeather(dt); if (st.toast) { st.toast.t -= dt; if (st.toast.t <= 0) st.toast = null; } if (st.asNote) { st.asNote.t -= dt; if (st.asNote.t <= 0) st.asNote = null; }
