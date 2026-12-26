@@ -949,7 +949,7 @@
     const sky = d.theme === 'sky', heaven = d.theme === 'heaven'; Object.assign(keep, { stone: PAL.stone, stoneF: PAL.stoneF, wallS: PAL.wallS, brickS: PAL.brickS });
     if (snow) Object.assign(PAL, SNOWPAL); if (dune) Object.assign(PAL, DUNEPAL); if (sky) Object.assign(PAL, SKYPAL); if (heaven) Object.assign(PAL, HEAVENPAL); SNOWY = snow || dune || sky;
     const TH = G.terra[d.theme], HL = G.halls[d.theme]; if (TH) Object.assign(PAL, TH.pal); if (HL) Object.assign(PAL, HL.pal); // 這一區有自己的地面和崖壁（ground.js）
-    const g = buildGround(grid, mw, mh, d.indoor, { paved: name === 'hub', rim: d.fishSpot === 'pond' || d.fishSpot === 'canal', cave: d.theme === 'lava' || d.theme === 'bog', th: TH, hall: HL }); bakeRaised(g.art, grid, mw, mh, TH, HL); if (HL) G.strewOn(g.art, grid, mw, mh, g.mat, HL);
+    const g = buildGround(grid, mw, mh, d.indoor, { paved: name === 'hub', rim: d.fishSpot === 'pond' || d.fishSpot === 'canal', cave: d.theme === 'lava' || d.theme === 'bog', th: TH, hall: HL }); const late = HL && HL.rough; if (!late) bakeRaised(g.art, grid, mw, mh, TH, HL); /* 天然洞穴的地面後面還要調色，牆等調完再畫 */ if (HL) G.strewOn(g.art, grid, mw, mh, g.mat, HL);
     if (TH) { G.strewOn(g.art, grid, mw, mh, g.mat, TH); G.cliffs(g.art, grid, mw, mh, TH); }
     Object.assign(PAL, keep); SNOWY = false;
     if (d.sky) { // 雲海的缺口：邊緣往下幾點畫成雲（或地板）的厚度，越下面越暗；缺口上緣一條淡淡的亮邊
@@ -1017,6 +1017,7 @@
         else { D[i] = l * 0.55 + D[i] * 0.15 + 10; D[i + 1] = l * 0.62 + D[i + 1] * 0.2 + 6; D[i + 2] = l * 0.56 + D[i + 2] * 0.15 + 16; }
       }
     }
+    if (late) bakeRaised(g.art, grid, mw, mh, TH, HL);
     // 岸邊的浪花：離岸 2～3 點的一圈斷斷續續的白線，兩組交替
     // 浪花的圖只涵蓋有水的那一塊（沒有水的地圖就沒有），省記憶體
     let fx0 = mw, fy0 = mh, fx1 = -1, fy1 = -1;

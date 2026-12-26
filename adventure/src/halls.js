@@ -1,5 +1,5 @@
 'use strict';
-// 室內自己的地板、牆面和牆頂（迷宮、店）。只管長相，碰撞照格子算。熔岩窟、毒瘴洞照 world.js 的天然洞穴畫法。
+// 室內自己的地板、牆面和牆頂（迷宮、店）。只管長相，碰撞照格子算。熔岩窟、毒瘴洞只有牆在這裡（rough：天然岩壁），地面照 world.js 的天然洞穴畫法。
 // 每一種：floor 石地板、sand 沙地、wood 木地板、face 牆的正面、deep 走不到的實心部分、cope 牆頂靠房間那一圈壓條的色階、decal 地上的小東西。
 // 都是「算出亮度 v，並把要用的色階放在 this.R」；sx、sy 是 2 倍密度的像素（一格 48），牆面的 d 是離牆頂幾個像素、k 是 d／牆高
 (function () {
@@ -25,7 +25,35 @@
   const JADEW = ramp(['#5a4e86', '#8a80b0', '#b4aed0', '#d6d2e6', '#eeeaf4', '#fffdf8'], 9), GOLD = ramp(['#5a2e18', '#a06a28', '#dca840', '#f8d878', '#fff8cc'], 7), LACQ = ramp(['#2c0c18', '#661824', '#a83030', '#d85c40', '#f49c70'], 7), PLAST = ramp(['#8478a4', '#b4accc', '#dcd6e6', '#f6f2f6', '#ffffff'], 7), TEAL = ramp(['#10343c', '#1c6468', '#3c9c90', '#90d4b8'], 5);
   const CLOUDD = ramp(['#5c5690', '#7c78b0', '#a09ccc', '#c2c0e2', '#e2e2f4'], 9), FLOORW = ramp(['#3a1e16', '#6a3c22', '#946034', '#b8824a', '#d6a868', '#f0d098'], 9), DARKW = ramp(['#140a0e', '#28161a', '#3e2420', '#5a382a', '#7e543a'], 8);
 
+  const BASALT = ramp(['#120a10', '#26161c', '#40262a', '#603a38', '#86564a', '#b07e66', '#d8ae8c'], 9), EMBER = ramp(['#5a1a14', '#a83818', '#e87028', '#ffc058'], 6);
+  const WETROCK = ramp(['#0a1414', '#152422', '#263a32', '#3c5644', '#587858', '#80a074', '#b4cc9c'], 9), VINE = ramp(['#0e2418', '#1e4426', '#3a6c30', '#689a40', '#a8cc64'], 7);
+
   G.halls = {
+    // ───────────── 熔岩窟的牆：一根根六角的玄武岩柱，靠近地面的縫裡透著餘火 ─────────────
+    lava: {
+      pal: {}, cope: BASALT, rough: 1, begin() {}, decal() {},
+      deep(sx, sy, r) { const Q = dtex(6, 301), q = cellAt(Q, sx, sy); this.R = BASALT; return 0.06 + Q.v[q] * 0.15 + (r - 0.5) * 0.02; },
+      face(sx, sy, k, d, r, L) {
+        if (L < 41) { const Q = bed(), q = cellAt(Q, sx * 1.1, d * 1.2 + (sy >> 7) * 70); this.R = BASALT; return 0.12 + Q.v[q] * 0.74 - k * 0.16 + (r - 0.5) * 0.06; } // 矮的石墩：一堆大石塊
+        const g = sx / 27 + (vn(sx / 34, 1, 302) - 0.5) * 1.5, c = Math.floor(g), u = g - c, id = h2(c, sy >> 7, 303), cap = 7 - Math.abs(u - 0.5) * 6, top = 2 + (L > 40 ? id * 15 : id * 5) + Math.abs(u - 0.5) * 6; this.R = BASALT; // 每一根的頂高低不一：六角的頂面最亮，底下三個面左亮、中間、右暗
+        if (d < top) return 0.24 + (r - 0.5) * 0.06; if (d < top + cap) return 0.8 + (r - 0.5) * 0.08;
+        const heat = L - d - 4 - vn(sx / 20, 2, 304) * 20; if (u < 0.07) { if (heat < 0 && L > 40) { this.R = EMBER; return 0.5 - heat / 40; } return 0.12; }
+        const seg = (d + id * 80 + Math.abs(u - 0.5) * 7) % 46, rough = (vn(sx / 5, d / 6, 305) - 0.5) * 0.16;
+        return (u < 0.3 ? 0.66 : u < 0.72 ? 0.5 : 0.32) + (Math.abs(u - 0.3) < 0.04 ? 0.1 : 0) + (id - 0.5) * 0.14 - k * 0.14 + rough + (seg < 1.4 ? -0.2 : seg < 3 ? 0.1 : 0) + (heat < 0 && L > 40 ? 0.06 : 0) + (r - 0.5) * 0.06;
+      }
+    },
+    // ───────────── 毒瘴洞的牆：濕答答的大石塊，垂著藤蔓，牆腳積著青苔 ─────────────
+    bog: {
+      pal: {}, cope: WETROCK, moss: MOSS, rough: 1, begin() {}, decal() {},
+      deep(sx, sy, r) { const Q = dtex(4, 311), q = cellAt(Q, sx, sy); this.R = WETROCK; return 0.06 + Q.v[q] * 0.15 + (r - 0.5) * 0.02; },
+      face(sx, sy, k, d, r, L) {
+        const c = Math.floor(sx / 11), id = h2(c, sy >> 7, 312), u = sx - c * 11 - 4 - Math.sin(d * 0.14 + id * 9) * 2.4, len = (id - 0.45) * L * 1.5; // 藤蔓：一條彎彎的莖，兩邊輪流長葉子
+        if (d < len) { const s = d % 9, side = (Math.floor(d / 9) & 1) ? 1 : -1, lx = u * side; if (Math.abs(u) < 1.1) { this.R = VINE; return 0.42 - k * 0.1; } if (lx > 0 && lx < 5.5 && Math.abs(s - 4 - lx * 0.4) < 2.6 - Math.abs(lx - 2.6) * 0.7) { this.R = VINE; return 0.72 - lx * 0.05 - (s - 4) * 0.05 - k * 0.12; } }
+        if (d < 4 + vn(sx / 9, 3, 313) * 9) { this.R = MOSS; return 0.6 - d * 0.03 + (r - 0.5) * 0.16; }
+        if (L - d < 2 + vn(sx / 12, 5, 314) * 10) { this.R = MOSS; return 0.44 + (r - 0.5) * 0.2; }
+        const Q = bed(), q = cellAt(Q, sx * 1.1, d * 1.25 + (sy >> 7) * 70); this.R = WETROCK; return 0.12 + Q.v[q] * 0.72 - k * 0.2 + (r - 0.5) * 0.05 + (vn(sx / 4, d / 30, 315) > 0.8 ? 0.12 : 0); // 一道道水痕
+      }
+    },
     // ───────────── 竹林地窖：夯過的泥土地、零星的青石、牆上爬滿竹根 ─────────────
     cellar: {
       pal: { stone: CSTONE.slice(1, 6), bank: EARTH }, cope: CSTONE,
@@ -156,6 +184,12 @@
 
   // 牆頂：靠房間那一圈是壓條（e 是離房間幾個像素），再進去是走不到的實心部分，畫暗一點、安靜一點，房間才會突出
   G.wallTop = function (H, sx, sy, e, r, thick) {
+    if (H.rough) { // 天然岩壁：邊緣是一圈參差不齊的亂石，不是整齊的壓條
+      const w = 17 + (vn(sx / 10, sy / 10, 321) - 0.5) * 16; if (e < 1) { H.R = H.cope; return 0; }
+      if (e >= w && thick) { const v = H.deep(sx % 192, sy % 192, r); return e < w + 8 ? v * (0.4 + (e - w) * 0.075) : v; }
+      const Q = grit(), q = cellAt(Q, sx * 0.62, sy * 0.62); if (H.moss && vn(sx / 15, sy / 15, 322) > 0.6) { H.R = H.moss; return 0.42 + (e < 3 ? 0.2 : 0) + (r - 0.5) * 0.2; }
+      H.R = H.cope; return 0.2 + Q.v[q] * 0.6 + (e < 3 ? 0.22 : 0) - (thick && e > w - 4 ? 0.2 : 0) + (r - 0.5) * 0.05;
+    }
     if (e < 1) { H.R = H.cope; return 0; } if (e < 14) { H.R = H.cope; const joint = sx % 48 === 0 || sy % 48 === 0; return joint ? 0.14 : e < 3 ? 0.84 : e > 11 ? 0.26 : 0.56 + (h2(sx / 48 | 0, sy / 48 | 0, 299) - 0.5) * 0.14 + (r - 0.5) * 0.05; }
     if (!thick) { H.R = H.cope; return (H.flat || 0.44) + (h2(sx / 48 | 0, sy / 48 | 0, 299) - 0.5) * 0.04 + (r - 0.5) * 0.05 - (sx % 48 === 0 || sy % 48 === 0 ? 0.2 : 0); }
     const v = H.deep(sx % 192, sy % 192, r); return e < 24 ? v * (0.45 + (e - 14) * 0.055) : v;
