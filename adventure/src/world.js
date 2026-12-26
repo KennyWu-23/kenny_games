@@ -950,7 +950,7 @@
     if (snow) Object.assign(PAL, SNOWPAL); if (dune) Object.assign(PAL, DUNEPAL); if (sky) Object.assign(PAL, SKYPAL); if (heaven) Object.assign(PAL, HEAVENPAL); SNOWY = snow || dune || sky;
     const TH = G.terra[d.theme], HL = G.halls[d.theme]; if (TH) Object.assign(PAL, TH.pal); if (HL) Object.assign(PAL, HL.pal); // 這一區有自己的地面和崖壁（ground.js）
     const g = buildGround(grid, mw, mh, d.indoor, { paved: name === 'hub', rim: d.fishSpot === 'pond' || d.fishSpot === 'canal', cave: d.theme === 'lava' || d.theme === 'bog', th: TH, hall: HL }); const late = HL && HL.rough; if (!late) bakeRaised(g.art, grid, mw, mh, TH, HL); /* 天然洞穴的地面後面還要調色，牆等調完再畫 */ if (HL) G.strewOn(g.art, grid, mw, mh, g.mat, HL);
-    if (TH) { G.strewOn(g.art, grid, mw, mh, g.mat, TH); G.cliffs(g.art, grid, mw, mh, TH); }
+    if (TH) { G.strewOn(g.art, grid, mw, mh, g.mat, TH); const HT = d.heights; G.cliffs(g.art, HT ? G.heights.mask(grid, HT) : grid, mw, mh, HT ? Object.assign(Object.create(TH), { high: 62 }) : TH); if (HT) G.heights.paint(g.art, grid, mw, mh, TH, HT); }
     Object.assign(PAL, keep); SNOWY = false;
     if (d.sky) { // 雲海的缺口：邊緣往下幾點畫成雲（或地板）的厚度，越下面越暗；缺口上緣一條淡淡的亮邊
       const D = g.art.d, w = g.w;
@@ -1465,6 +1465,7 @@
       case 'b': { const tm = G.maps[G.st.map].theme, TH = G.terra[tm]; if (TH && TH.bush) return [once('bush_' + tm + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, 0, TH.bush)), 15, 23, 11, 4, 0.4]; }
         return [once('bush' + (v * 3 | 0), () => G.paint.bush(3 + (v * 3 | 0) * 5, v * 3 | 0)), 15, 23, 11, 4, 0.4];
       case 'o': case 'Q': if (SNOWMAP) return [once('srock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5, null, SNOWC)), 14, 19, 11, 4]; // 'Q' 是障眼法變出來的假石頭，長得跟當地的石頭一模一樣
+        if (G.maps[G.st.map].heights && (at(tx - 1, ty) === 'o' || at(tx + 1, ty) === 'o' || at(tx, ty - 1) === 'o' || at(tx, ty + 1) === 'o')) { const TH = G.terra[G.maps[G.st.map].theme]; return [G.heights.menhir(hash2(tx, ty, 78) * 7 | 0, TH.rock, TH.pal.grass), 15 + (hash2(tx, ty, 79) - 0.5) * 5, 41 + hash2(tx, ty, 80) * 5, 11, 4]; } // 圍成一圈的石頭：立石
         { const tm = G.maps[G.st.map].theme, TH = G.terra[tm] || G.halls[tm]; if (TH && TH.rock) return [once('rock_' + tm + (v * 5 | 0), () => G.paint.rock(4 + (v * 5 | 0) * 5, TH.rock)), 14, 19, 11, 4]; }
         return [once('rock' + (v * 3 | 0), () => G.paint.rock(4 + (v * 3 | 0) * 5)), 14, 19, 11, 4];
       case 'E': { const TH = G.terra[G.maps[G.st.map].theme]; if (TH && TH.pine) return [once('pineN' + (v * 4 | 0), () => G.paint.pine(7 + (v * 4 | 0) * 5, TH.pine, TH.pal.grass)), 22, 64, 12, 4, 1]; }
@@ -1578,6 +1579,7 @@
     for (let i = 0; i < n; i++) {
       const u = st.t / P + i * 0.618, slot = Math.floor(u), age = u - slot;
       const sx = hash2(slot, i, 91) * (VW + 20) - 10, sy = hash2(slot, i, 92) * (VH + 20) - 10, c = at(Math.floor((sx + camX) / AT), Math.floor((sy + camY) / AT));
+      if (c === '#' && G.heights.drop(G.maps[st.map], Math.floor((sx + camX) / AT), Math.floor((sy + camY) / AT))) continue; // 懸崖外面：雨直接落下去
       if ('~=rt'.includes(c || '#')) { // 水面：一圈漣漪
         ctx.globalAlpha = (1 - age) * 0.8; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = FP * 2; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), 1.5 + age * 8, 0.8 + age * 3.4, 0, 0, 6.29); ctx.stroke();
         if (age > 0.3) { ctx.globalAlpha = (1 - age) * 0.5; ctx.lineWidth = FP; ctx.beginPath(); ctx.ellipse(snap(sx), snap(sy), (age - 0.3) * 8, (age - 0.3) * 3.4, 0, 0, 6.29); ctx.stroke(); }
@@ -1702,6 +1704,7 @@
     bctx.setTransform(R, 0, 0, R, 0, 0); bctx.imageSmoothingEnabled = false; bctx.globalAlpha = 1; bctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0c0a12'; ctx.fillRect(0, 0, VW, VH);
     if (G.maps[st.map].sky) skyBack(st, camX, camY); // 雲海：地面的缺口底下看得到天空和慢慢飄過的雲
+    if (G.maps[st.map].heights && G.maps[st.map].heights.abyss) G.heights.back(ctx, st, camX, camY, G.maps[st.map], G.terra[theme]); // 懸崖底下的山峰和雲霧
     const x0 = Math.floor(camX / AT), y0 = Math.floor(camY / AT), x1 = x0 + Math.ceil(VW / AT), y1 = y0 + Math.ceil(VH / AT);
     // 1. 水（在地面底下，地面在水的位置是透明的）
     const wf = Math.floor(st.t * 3) % 4, lavaMap = !!G.maps[st.map].lava, lf = Math.floor(st.t * 1.6) % 4;
@@ -1862,7 +1865,7 @@
       if (e.type === 'fx' && (e.kind === 'boom' || e.kind === 'flare')) LT(X, Y, 170, [255, 180, 96], Math.max(0, 1 - e.t / 0.45), 0, 0, true);
     }
     const SP = opt.noLight ? null : G.light.spell(st); if (SP) for (const [x, y, r, c, a] of SP.lights) LT(A(x), A(y), r, c, a, 0, 0, true);
-    if (!indoor && !M.depth) M.depth = G.light.depthMap(G.maps[st.map].base, mw, mh, c => { const q = G.tiles[c]; return q && q.solid && !q.deep && !'RHDLVU'.includes(c); });
+    if (!indoor && !M.depth) M.depth = G.light.depthMap(G.maps[st.map].heights ? G.heights.mask(G.maps[st.map].base, G.maps[st.map].heights) : G.maps[st.map].base, mw, mh, c => { const q = G.tiles[c]; return q && q.solid && !q.deep && !'RHDLVU'.includes(c); });
     if (!opt.noLight) G.light.lightUp(ctx, st, MD, lamps, lava, camX, camY, SP.dim, M.depth);
     ctx.globalCompositeOperation = 'lighter';
     // 障眼法的假石頭：偶爾閃過一道淡淡的紫光（仔細看才看得出來）
