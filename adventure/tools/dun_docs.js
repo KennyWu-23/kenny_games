@@ -1,6 +1,6 @@
-// 產生 docs/characters.html 的「迷宮」一節：配置圖（SVG，從地圖資料畫）＋每座的入口、形狀、寶物、魔王、難度、招牌機關、流程。
+// 產生 docs/game_guide.html 的「迷宮」一節：配置圖（SVG，從地圖資料畫）＋每座的入口、形狀、寶物、魔王、難度、招牌機關、流程。
 // 用法：./dun_docs.sh（會先用 Chrome 讀地圖資料，再跑這支）。改了迷宮的流程或說明，就改下面的 INFO 再重跑。
-// 注意：整節會重新產生，直接手改 characters.html 這一節的內容會被蓋掉。
+// 注意：整節會重新產生，直接手改 game_guide.html 這一節的內容會被蓋掉。
 const fs=require('fs'),path=require('path');const L=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const CW=58,CH=42,BW=50,BH=34;
 const MK={tre:['寶','#ffd23a'],key:['鑰','#f0c860'],bk:['大','#ff9a50'],map:['圖','#8ee08a'],cmp:['盤','#7ad0f0'],peach:['桃','#ff9ac0']},MKO=['tre','bk','key','map','cmp','peach'];
@@ -79,7 +79,7 @@ for(const d of L){const I=INFO[d.id];
  h.push(`      <p><b>流程：</b></p><ol>`+I.flow.map(s=>`<li>${s}</li>`).join('')+`</ol>`+(I.also?`<p class="also">${I.also}</p>`:''));
  h.push(`    </article>`);}
 h.push(`    </div>`);h.push(`  </section>`);
-const f=path.join(__dirname,'..','..','docs','characters.html');let doc=fs.readFileSync(f,'utf8');const NL=doc.includes('\r\n')?'\r\n':'\n';
+const f=path.join(__dirname,'..','..','docs','game_guide.html');let doc=fs.readFileSync(f,'utf8');const NL=doc.includes('\r\n')?'\r\n':'\n';
 const a=doc.indexOf('  <section id="dungeons">'),b=doc.indexOf('  <section id="bosses">');
-if(a<0||b<0||b<a){console.log('characters.html 裡找不到「迷宮」或「魔王」那一節');process.exit(1);}
-doc=doc.slice(0,a)+h.join('\n').replace(/\r?\n/g,NL)+NL+doc.slice(b);fs.writeFileSync(f,doc);console.log('已更新 docs/characters.html 的迷宮一節（'+L.length+' 座）');
+if(a<0||b<0||b<a){console.log('game_guide.html 裡找不到「迷宮」或「魔王」那一節');process.exit(1);}
+doc=doc.slice(0,a)+h.join('\n').replace(/\r?\n/g,NL)+NL+doc.slice(b);fs.writeFileSync(f,doc);console.log('已更新 docs/game_guide.html 的迷宮一節（'+L.length+' 座）');

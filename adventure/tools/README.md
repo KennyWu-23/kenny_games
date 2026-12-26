@@ -25,18 +25,17 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 | `progress.sh` | 全流程檢查：模擬新存檔照順序破十座迷宮，看會不會卡關（程式在 `progress.js`） |
 | `place_check.sh` | 位置檢查：每張地圖的人物、告示、寶箱、罐子、妖怪有沒有站在水裡、牆裡、熔岩裡，或被樹和房子擋住（程式在 `place_check.js`） |
 | `title_check.sh` | 從真正的 `index.html` 開始：標題、選角、開場故事、進遊戲各截一張（`play_t.html` 會跳過標題，抓不到標題畫面的錯），改完畫面都要跑一次（程式在 `title_t.html`） |
-| `music_demo.html` | 音樂試聽：34 首和每種狀態、每種樂器單獨聽，直接用瀏覽器打開 |
 | `music_check.js` | 不開瀏覽器把一首算完，印出音量、有沒有破音、有沒有撞音，也可以存成 wav：`node music_check.js b_wolf 大招 [輸出資料夾]` |
 | `music_play.js` | 真的照時間跑遊戲，看音樂有沒有跟著情況換、有沒有漏音、畫面會不會卡（四種情境，也能模擬慢的手機；用法寫在檔案開頭） |
 | `ps.sh` | 一次截好幾張圖：三個 Chrome 平行跑，各用固定的設定檔 |
 | `sheet2.sh` | 把截圖用原尺寸拼成一張（每排 2 張，看細節用） |
 | `rooms.sh` | 迷宮每一間各截一張圖，拼成一張總覽 |
 | `map_shot.sh` | 整張地圖拼成一張圖（程式在 `map_shot.js`），改地面、崖壁、景物之後看全圖用，例如 `./map_shot.sh m grave desert`；和 `ps.sh` 共用設定檔，不要同時跑 |
-| `char_docs.sh` | 重新產生 `docs/characters.html` 的角色圖（主角每個動作、鎮上人物、妖怪、魔王、魚、道具），並用遊戲資料更新出沒地點和血量（匯出程式在 `char.js`，寫進文件的程式在 `char_docs.js`） |
-| `dun_docs.sh` | 重新產生 `docs/characters.html` 的「迷宮」一節（配置圖從地圖資料畫，標出寶物、鑰匙、地圖、羅盤在哪間；說明文字在 `dun_docs.js`） |
-| `terrain_docs.sh` | 重新產生 `docs/characters.html` 的「地形」一節（小圖從遊戲畫面裁下來，程式在 `terrain.js`；說明文字在 `terrain_docs.js`） |
+| `char_docs.sh` | 重新產生 `docs/game_guide.html` 的角色圖（主角每個動作、鎮上人物、妖怪、魔王、魚、道具），並用遊戲資料更新出沒地點和血量（匯出程式在 `char.js`，寫進文件的程式在 `char_docs.js`） |
+| `dun_docs.sh` | 重新產生 `docs/game_guide.html` 的「迷宮」一節（配置圖從地圖資料畫，標出寶物、鑰匙、地圖、羅盤在哪間；說明文字在 `dun_docs.js`） |
+| `terrain_docs.sh` | 重新產生 `docs/game_guide.html` 的「地形」一節（小圖從遊戲畫面裁下來，程式在 `terrain.js`；說明文字在 `terrain_docs.js`） |
 | `sheet.py` | 把好幾張截圖拼成一張（每排 3 張） |
-| `doc_imgs.py` | 把 `docs/characters.html` 裡內嵌的圖搬到 `docs/img/`（無損重新壓縮、捲到才載入、刪掉沒用到的舊圖） |
+| `doc_imgs.py` | 把 `docs/game_guide.html` 裡內嵌的圖搬到 `docs/img/`（無損重新壓縮、捲到才載入、刪掉沒用到的舊圖） |
 | `chrome_guard.sh` | Chrome 設定檔的保護（見上面的規則） |
 
 ## 用法
@@ -126,7 +125,7 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 ./rooms.sh gearworks            # → shots/rooms_gearworks.png
 ```
 
-### char_docs.sh：更新 characters.html 的角色圖
+### char_docs.sh：更新 game_guide.html 的角色圖
 
 ```bash
 ./char_docs.sh
@@ -134,17 +133,17 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 
 - 改了角色的長相、動作、血量，或把妖怪放到別的地圖之後跑一次。
 - 圖跟遊戲裡一樣打過光。會動的是一排影格，網頁用 CSS 播放；妖怪的循環長度是自動找的。
-- 只換圖、出沒地點、血量和數量；其他說明文字是手寫的，直接改 `characters.html`。
+- 只換圖、出沒地點、血量和數量；其他說明文字是手寫的，直接改 `game_guide.html`。
 
-### dun_docs.sh：更新 characters.html 的迷宮一節
+### dun_docs.sh：更新 game_guide.html 的迷宮一節
 
 ```bash
 ./dun_docs.sh
 ```
 
-配置圖從目前的地圖資料重畫（房間裡的寶物、小鑰匙、大鑰匙、地圖、羅盤、蟠桃碎片也從寶箱和罐子的資料標上去）；入口、形狀、流程等文字在 `dun_docs.js` 的 `INFO` 裡改。整節會重新產生，**不要直接手改 characters.html 的這一節**。
+配置圖從目前的地圖資料重畫（房間裡的寶物、小鑰匙、大鑰匙、地圖、羅盤、蟠桃碎片也從寶箱和罐子的資料標上去）；入口、形狀、流程等文字在 `dun_docs.js` 的 `INFO` 裡改。整節會重新產生，**不要直接手改 game_guide.html 的這一節**。
 
-### terrain_docs.sh：更新 characters.html 的地形一節
+### terrain_docs.sh：更新 game_guide.html 的地形一節
 
 ```bash
 ./terrain_docs.sh
@@ -152,13 +151,13 @@ Chrome 每用一個**全新的**設定檔，就會用空白密碼試登入一次
 
 `terrain.js` 在每種地形出現的地圖上找一個地方，從遊戲畫面裁一塊 3×3 格的小圖（不畫主角、妖怪和飄在畫面上的粒子，拿掉黑暗和霧；亂數固定，同樣的地形每次裁出來都一樣）；有「解開後」樣子的（水 → 冰面、燭台 → 點亮……）再裁一張。要加新地形：在 `terrain.js` 的 `LIST` 加代號，在 `terrain_docs.js` 的 `INFO` 寫名稱和說明、放進 `GROUPS` 的一組。這一節放在「迷宮」前面，一樣整節重新產生，**不要手改**。跑完會接著跑 `doc_imgs.py`，把新的小圖搬到 `docs/img/`。
 
-### doc_imgs.py：把 characters.html 的圖搬出去
+### doc_imgs.py：把 game_guide.html 的圖搬出去
 
 ```bash
 uv run -q --with pillow python doc_imgs.py
 ```
 
-characters.html 只放文字，圖都是 `docs/img/` 底下的 PNG（檔名是「那一節-內容雜湊.png」，一樣的圖只存一份）。產生文件的程式可以照舊寫內嵌的圖（`data:image/png;base64,…`），最後跑這支就會搬出去；沒用到的舊圖會一起刪掉。
+game_guide.html 只放文字，圖都是 `docs/img/` 底下的 PNG（檔名是「那一節-內容雜湊.png」，一樣的圖只存一份）。產生文件的程式可以照舊寫內嵌的圖（`data:image/png;base64,…`），最後跑這支就會搬出去；沒用到的舊圖會一起刪掉。
 
 ### sheet.py：拼圖
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>雲來奇譚：角色設計盤點</title>
+<title>雲來奇譚：遊戲設定集</title>
 <style>
   :root { --bg:#17132a; --card:#231d3e; --line:#3b3364; --gold:#f2c23a; --text:#ece8f6; --dim:#a69fc4; --dun:#5a8fd8; }
   * { box-sizing:border-box; }
@@ -53,17 +53,24 @@
   .dun ol { margin:4px 0 0; padding-left:22px; font-size:14px; color:#d6d0ea; } .dun ol li { margin:2px 0; }
   .sw { display:inline-block; width:12px; height:8px; border-radius:2px; margin:0 3px 0 0; vertical-align:middle; }
   footer { max-width:1240px; margin:auto; padding:0 24px 40px; color:var(--dim); font-size:13px; }
+  .song { display:grid; grid-template-columns:3em minmax(8.5em,auto) 1fr; gap:4px 10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); } .song > .k { color:var(--dim); font-size:13px; } .song > .d { color:#d6d0ea; font-size:13px; line-height:1.5; }
+  .mb { font:inherit; font-size:14px; color:var(--text); background:#332b5c; border:1px solid #57499a; border-radius:7px; padding:6px 12px; min-height:40px; text-align:left; cursor:pointer; } .mb:hover { background:#43397a; } .mb:focus-visible, #player input:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .mb[aria-pressed=true] { background:var(--gold); border-color:var(--gold); color:#241c05; font-weight:700; } .insts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  #player { position:fixed; left:0; right:0; bottom:0; z-index:6; background:#1d1834; border-top:2px solid var(--gold); } #player[hidden] { display:none; } #player > div { max-width:1240px; margin:auto; padding:10px 24px 12px; display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  #player b { color:var(--gold); font-size:16px; } #player .st { display:flex; flex-wrap:wrap; gap:6px; } #player .now { color:var(--dim); font-size:13px; flex:1 1 12em; } #player label { font-size:13px; color:var(--dim); } #player input { width:110px; vertical-align:middle; accent-color:var(--gold); }
+  #player .bar { flex-basis:100%; height:5px; background:#0e0b1c; border-radius:3px; overflow:hidden; } #player .bar i { display:block; height:100%; width:0; background:var(--gold); } body.playing { padding-bottom:130px; }
+  @media (max-width:560px) { .song { grid-template-columns:3em 1fr; } .song > .d { grid-column:2; } body.playing { padding-bottom:200px; } #music .grid.wide { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>雲來奇譚：角色設計盤點</h1>
-  <p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 47 種（圖鑑收 45 種，另外 2 種是召喚或分裂出來的）、地形 43 種、十座迷宮（配置圖和流程）、魔王 10 隻，釣魚圖鑑的 16 種魚，以及道具 33 種（怎麼拿、有什麼用）。圖片都是直接從遊戲的繪圖程式匯出的（2026-12-26 的版本，跟遊戲裡一樣打過光），放大顯示；會動的就是遊戲裡的動作。</p>
+  <h1>雲來奇譚：遊戲設定集</h1>
+  <p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 47 種（圖鑑收 45 種，另外 2 種是召喚或分裂出來的）、地形 43 種、十座迷宮（配置圖和流程）、魔王 10 隻，釣魚圖鑑的 16 種魚，道具 33 種（怎麼拿、有什麼用），以及音樂 34 首（可以直接試聽）。圖片都是直接從遊戲的繪圖程式匯出的（2026-12-26 的版本，跟遊戲裡一樣打過光），放大顯示；會動的就是遊戲裡的動作。</p>
 </header>
 <nav><div>
   <a href="#heroes">主角</a><a href="#npcs">鎮上人物</a><a href="#others">其他角色</a><a href="#enemies">妖怪</a>
   <a class="r" href="#r-迷霧竹林">迷霧竹林</a><a class="r" href="#r-赤沙河">赤沙河</a><a class="r" href="#r-赤焰谷">赤焰谷</a><a class="r" href="#r-寒霜嶺">寒霜嶺</a><a class="r" href="#r-荒墳坡">荒墳坡</a><a class="r" href="#r-蜃氣沙漠">蜃氣沙漠</a><a class="r" href="#r-鳴雷山">鳴雷山</a><a class="r" href="#r-幽影沼澤">幽影沼澤</a><a class="r" href="#r-千機城">千機城</a><a class="r" href="#r-雲海天路">雲海天路</a><a class="r" href="#r-魔王召喚／分裂出來的">魔王召喚／分裂出來的</a>
-  <a href="#terrain">地形</a><a href="#dungeons">迷宮</a><a href="#bosses">魔王</a><a href="#fish">釣魚圖鑑</a><a href="#items">道具</a><a class="r" href="#i-main">主道具</a><a class="r" href="#i-treasure">寶物</a><a class="r" href="#i-dungeon">迷宮裡用的</a><a class="r" href="#i-consume">回復和消耗品</a><a class="r" href="#i-peach">蟠桃一覽</a>
+  <a href="#terrain">地形</a><a href="#dungeons">迷宮</a><a href="#bosses">魔王</a><a href="#fish">釣魚圖鑑</a><a href="#music">音樂</a><a href="#items">道具</a><a class="r" href="#i-main">主道具</a><a class="r" href="#i-treasure">寶物</a><a class="r" href="#i-dungeon">迷宮裡用的</a><a class="r" href="#i-consume">回復和消耗品</a><a class="r" href="#i-peach">蟠桃一覽</a>
 </div></nav>
 <main>
   <section id="heroes"><h2>主角<small>開場時二選一</small></h2><div class="grid wide">
@@ -1078,6 +1085,18 @@
   </article>
 </div>
   </section>
+  <section id="music"><h2>音樂<small>34 首，國樂冒險風格，全部原創；點曲名就能聽</small></h2>
+    <p>每一區的三首是一家：迷宮用該區旋律的陰暗版，魔王戰中間會唱回那一區的旋律。「雲來主題」貫穿標題、雲來鎮、天外雲宮、幻天魔君和結局。</p>
+    <table class="t" style="margin:12px 0 14px"><thead><tr><th>狀態</th><th>什麼時候</th><th>音樂怎麼變</th></tr></thead><tbody>
+      <tr><td style="width:7em">晚上</td><td>雲來鎮和野外入夜之後（迷霧竹林沒有分）</td><td>打擊休息，換成編鐘；雲來鎮改由洞簫主奏，速度也慢下來</td></tr>
+      <tr><td>遇到妖怪</td><td>野外和迷宮裡，妖怪靠近或被打到；離開約 5 秒後恢復</td><td>加進低鼓、琵琶和低音胡琴</td></tr>
+      <tr><td>發怒</td><td>魔王進入第 2 階段（多半是血剩一半）</td><td>變快，調子升高</td></tr>
+      <tr><td>大招</td><td>魔王放大招，房間變成牠的異境時</td><td>再加上大鑼、連續的鼓和編鐘</td></tr>
+    </tbody></table>
+    <div class="grid wide" id="songs"></div>
+    <h3 class="group">樂器單獨聽<small>同一句主題換不同的樂器，聲音都是程式即時算的</small></h3><div class="insts" id="insts"></div>
+    <noscript><p>要打開 JavaScript 才能試聽。</p></noscript>
+  </section>
   <section id="items"><h2>道具<small>主道具 13 種、寶物 7 種、迷宮裡用的 4 種、回復和消耗品 9 種</small></h2>
     <p class="legend">「怎麼拿」的綠色標籤是野外地區、藍色是迷宮。每座迷宮有兩樣大獎：半路的「寶物房」（房裡的妖怪全部打倒後出現寶箱）和最深處的魔王房（打倒魔王後出現寶箱）。主道具按 X 使用，在 Esc 選單的「道具」頁切換要裝哪一樣（左邊用方向鍵選圖示、按 Z 裝備，下方看說明，右邊是目前所在地的地圖）；寶物帶在身上就有效果，不用裝（風火輪按 C 衝刺）。</p>
     <h3 class="group" id="i-main">主道具<small>按 X 使用，依拿到的順序排</small></h3>
@@ -1328,6 +1347,36 @@
     </tbody></table>
   </section>
 </main>
-<footer>這份清單是從遊戲程式匯出的快照。之後改了角色、地形或迷宮，要重跑 adventure/tools 的 char_docs.sh、terrain_docs.sh、dun_docs.sh 才會更新。</footer>
+<footer>圖和數字是從遊戲程式匯出的快照。之後改了角色、地形或迷宮，要重跑 adventure/tools 的 char_docs.sh、terrain_docs.sh、dun_docs.sh 才會更新；音樂直接讀遊戲的曲譜，會自動跟著變。</footer>
+<div id="player" hidden><div><b id="pn"></b><div class="st" id="ps"></div><span class="now" id="pt" aria-live="off"></span><label>音量 <input id="pv" type="range" min="0" max="100" value="80"></label><button class="mb" id="px">停止</button><div class="bar"><i id="pb"></i></div></div></div>
+<script>window.G = {};</script>
+<script src="../adventure/src/orch.js"></script><script src="../adventure/src/scores.js"></script><script src="../adventure/src/scores_world.js"></script>
+<script>
+// 音樂試聽：曲名、長度、樂器都直接讀遊戲的曲譜（adventure/src/scores*.js），播放用遊戲的樂團（orch.js）
+(function () {
+  const id = s => document.getElementById(s), el = (t, p, a) => p.appendChild(Object.assign(document.createElement(t), a));
+  const INST = { dizi: '笛子', xiao: '洞簫', erhu: '二胡', suona: '嗩吶', sheng: '笙', gehu: '低音胡琴', zheng: '古箏', pipa: '琵琶', yangqin: '揚琴', ruan: '大阮', qin: '古琴', bell: '編鐘', perc: '打擊' };
+  const REG = [['雲來鎮', 'town'], ['迷霧竹林', 'forest', 'cellar', 'b_bamboo'], ['赤沙河', 'river', 'palace', 'b_catfish'], ['赤焰谷', 'valley', 'lavacave', 'b_crow'], ['寒霜嶺', 'frost', 'icepalace', 'b_wolf'], ['荒墳坡', 'grave', 'tomb', 'b_general'], ['蜃氣沙漠', 'desert', 'sandcity', 'b_queen'], ['鳴雷山', 'mountain', 'tower', 'b_drum'], ['幽影沼澤', 'swamp', 'bogcave', 'b_toad'], ['千機城', 'gearcity', 'gearworks', 'b_mecha'], ['雲海天路', 'skyway', 'cloudpalace', 'b_demon']];
+  let ac = null, cur = null, mode = null; const B = {}; G.audio = () => ac;
+  const vol = () => G.orch.setVol(id('pv').value / 100 * 1.25); id('pv').oninput = vol;
+  async function wake() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') await ac.resume(); vol(); }
+  function stop() { G.orch.stop(0.35); cur = null; paint(); }
+  async function pick(k) { if (cur === k) return stop(); cur = k; mode = Object.keys(G.scores[k].modes)[0]; paint(); await wake(); if (cur === k) G.orch.play(k, mode); }
+  function paint() {
+    for (const k in B) B[k].setAttribute('aria-pressed', cur === k); id('player').hidden = !cur; document.body.classList.toggle('playing', !!cur); id('ps').textContent = ''; id('pb').style.width = 0; if (!cur) return;
+    id('pn').textContent = G.scores[cur].title; id('pt').textContent = '準備樂器中…'; const L = Object.keys(G.scores[cur].modes); if (L.length > 1) for (const m of L) el('button', id('ps'), { className: 'mb', textContent: m, onclick() { mode = m; G.orch.setMode(m); for (const b of id('ps').children) b.setAttribute('aria-pressed', b === this); } }).setAttribute('aria-pressed', m === mode);
+  }
+  id('px').onclick = stop;
+  setInterval(() => { if (!cur) return; const n = G.orch.now(), S = G.scores[cur]; if (!n) { if (S.once && ac && ac.state === 'running') stop(); return; } if (n.wait) return; id('pb').style.width = n.bar / n.bars * 100 + '%'; const p = S.parts.filter(q => q[0] <= n.bar + 0.05).pop(); id('pt').textContent = (p ? p[1] : '') + (n.want ? '　→ 這一小節結束後切到「' + n.want + '」' : ''); }, 100);
+  function song(card, kind, k) {
+    const S = G.scores[k], r = el('div', card, { className: 'song' }), sec = Math.round(S.bars * 16 * 15 / S.bpm), L = [...new Set(S.tracks.filter(t => !t.layer || t.layer === 'day').map(t => INST[t.inst] || (t.inst === 'fx' ? null : INST.perc)).filter(Boolean))];
+    el('span', r, { className: 'k', textContent: kind }); B[k] = el('button', r, { className: 'mb', textContent: '♪ ' + S.title, onclick: () => pick(k) }); B[k].setAttribute('aria-pressed', false); el('span', r, { className: 'd', textContent: Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒｜' + L.join('、') });
+  }
+  const card = t => { const c = el('article', id('songs'), { className: 'card' }); el('h3', c, { textContent: t }); return c; };
+  for (const [n, ...L] of REG) { const c = card(n); L.forEach((k, i) => song(c, ['區域', '迷宮', '魔王'][i], k)); }
+  { const c = card('其他'); song(c, '開場', 'title'); song(c, '勝利', 'victory'); song(c, '結局', 'ending'); }
+  for (const k in INST) el('button', id('insts'), { className: 'mb', textContent: INST[k], onclick: async () => { if (cur) stop(); await wake(); G.orch.audition(k); } });
+})();
+</script>
 </body>
 </html>

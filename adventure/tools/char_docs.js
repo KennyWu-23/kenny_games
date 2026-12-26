@@ -1,8 +1,8 @@
-// 更新 docs/characters.html 的主角、鎮上人物、妖怪、魔王、釣魚圖鑑、道具：換上 char.js 匯出的圖，並用遊戲資料填出沒地點、血量、數量
-//   只換每張卡片的圖和這些數字，其他說明文字是手寫的，留著不動（要改說明直接改 characters.html）
+// 更新 docs/game_guide.html 的主角、鎮上人物、妖怪、魔王、釣魚圖鑑、道具：換上 char.js 匯出的圖，並用遊戲資料填出沒地點、血量、數量
+//   只換每張卡片的圖和這些數字，其他說明文字是手寫的，留著不動（要改說明直接改 game_guide.html）
 // 用法：node char_docs.js <char.js 印出的 JSON 檔>（char_docs.sh 會自動跑）
 const fs = require('fs'), path = require('path');
-const D = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), F = path.join(__dirname, '..', '..', 'docs', 'characters.html');
+const D = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), F = path.join(__dirname, '..', '..', 'docs', 'game_guide.html');
 let doc = fs.readFileSync(F, 'utf8'); const NL = doc.includes('\r\n') ? '\r\n' : '\n'; doc = doc.replace(/\r\n/g, '\n');
 const bad = [], r1 = v => Math.round(v * 10) / 10;
 // 一張圖：只有一格就是普通的 <img>；很多格就排成一排，用 CSS 一格一格播
@@ -51,7 +51,7 @@ const nItem = section('items', (c, code, name) => setPic(c, pic('item_' + code, 
   doc = doc.slice(0, a) + doc.slice(a, b).replace(/<h2>道具<small>[^<]*<\/small>/, `<h2>道具<small>主道具 ${n[0]} 種、寶物 ${n[1]} 種、迷宮裡用的 ${n[2]} 種、回復和消耗品 ${n[3]} 種</small>`) + doc.slice(b);
 }
 const day = new Date(), ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-doc = doc.replace(/<p class="sub">[\s\S]*?<\/p>/, () => `<p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 ${nMob} 種（圖鑑收 ${D.bestiary} 種，另外 ${nMob - D.bestiary} 種是召喚或分裂出來的）、地形 43 種、十座迷宮（配置圖和流程）、魔王 10 隻，釣魚圖鑑的 ${nFish} 種魚，以及道具 ${nItem} 種（怎麼拿、有什麼用）。圖片都是直接從遊戲的繪圖程式匯出的（${ymd} 的版本，跟遊戲裡一樣打過光），放大顯示；會動的就是遊戲裡的動作。</p>`);
+doc = doc.replace(/<p class="sub">[\s\S]*?<\/p>/, () => `<p class="sub">主角 2 位、鎮上人物 6 位、其他角色 2 個、妖怪 ${nMob} 種（圖鑑收 ${D.bestiary} 種，另外 ${nMob - D.bestiary} 種是召喚或分裂出來的）、地形 43 種、十座迷宮（配置圖和流程）、魔王 10 隻，釣魚圖鑑的 ${nFish} 種魚，道具 ${nItem} 種（怎麼拿、有什麼用），以及音樂 34 首（可以直接試聽）。圖片都是直接從遊戲的繪圖程式匯出的（${ymd} 的版本，跟遊戲裡一樣打過光），放大顯示；會動的就是遊戲裡的動作。</p>`);
 // 樣式（第一次才加）
 if (!doc.includes('.an {')) doc = doc.replace('  .walk {', `  .an { display:block; width:var(--w); height:var(--h); overflow:hidden; margin:auto; flex:none; } .pic .an { margin:0; }
   .an img { width:calc(var(--w) * var(--n)); height:var(--h); max-width:none; animation:an var(--d) steps(var(--n)) infinite; } @keyframes an { to { transform:translateX(-100%); } }
@@ -59,4 +59,4 @@ if (!doc.includes('.an {')) doc = doc.replace('  .walk {', `  .an { display:bloc
   #heroes .grid.wide { grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr)); } .hero h4 { margin:10px 0 4px; font-size:13px; font-weight:normal; color:var(--dim); } .hero .pics { gap:10px; justify-content:space-evenly; } .hero .pics img { margin:auto; } .hero .pics .an img { margin:0; }
   .walk {`);
 if (bad.length) { console.log('有問題，沒有寫入：\n  ' + bad.join('\n  ')); process.exit(1); }
-fs.writeFileSync(F, doc.replace(/\n/g, NL)); console.log(`已更新 docs/characters.html：主角、鎮上人物、妖怪 ${nMob} 種、魔王、魚 ${nFish} 種、道具 ${nItem} 種`);
+fs.writeFileSync(F, doc.replace(/\n/g, NL)); console.log(`已更新 docs/game_guide.html：主角、鎮上人物、妖怪 ${nMob} 種、魔王、魚 ${nFish} 種、道具 ${nItem} 種`);

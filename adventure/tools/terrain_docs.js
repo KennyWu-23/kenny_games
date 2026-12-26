@@ -1,6 +1,6 @@
-// 產生 docs/characters.html 的「地形」一節：每種地形一張卡（遊戲畫面裁下來的小圖、解開後的樣子、怎麼過、出現在哪裡）
+// 產生 docs/game_guide.html 的「地形」一節：每種地形一張卡（遊戲畫面裁下來的小圖、解開後的樣子、怎麼過、出現在哪裡）
 // 用法：./terrain_docs.sh（會先用 Chrome 從遊戲畫面裁圖，再跑這支）。說明文字改下面的 INFO 再重跑。
-// 注意：整節會重新產生，直接手改 characters.html 這一節的內容會被蓋掉。
+// 注意：整節會重新產生，直接手改 game_guide.html 這一節的內容會被蓋掉。
 const fs = require('fs'), path = require('path');
 const L = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 // 代號 → [名稱, 解開後的名稱（沒有就空）, 說明]
@@ -80,12 +80,12 @@ for (const [g, sub, list] of GROUPS) {
 }
 h.push(`  </section>`);
 if (miss.length) { console.log('這些地形沒有圖或說明：' + miss.join(' ')); process.exit(1); }
-const f = path.join(__dirname, '..', '..', 'docs', 'characters.html'); let doc = fs.readFileSync(f, 'utf8'); const NL = doc.includes('\r\n') ? '\r\n' : '\n';
+const f = path.join(__dirname, '..', '..', 'docs', 'game_guide.html'); let doc = fs.readFileSync(f, 'utf8'); const NL = doc.includes('\r\n') ? '\r\n' : '\n';
 let a = doc.indexOf('  <section id="terrain">'); const b = doc.indexOf('  <section id="dungeons">');
-if (b < 0) { console.log('characters.html 裡找不到「迷宮」那一節'); process.exit(1); }
+if (b < 0) { console.log('game_guide.html 裡找不到「迷宮」那一節'); process.exit(1); }
 if (a < 0 || a > b) a = b;
 doc = doc.slice(0, a) + h.join('\n').replace(/\r?\n/g, NL) + NL + doc.slice(b);
 // 樣式和目錄連結（第一次才加）
 if (!doc.includes('.tpics')) doc = doc.replace('  .dmap {', '  .tpics { display:flex; align-items:center; justify-content:center; gap:6px; background:#1a1630; border-radius:8px; padding:8px 6px 4px; } .tpics .arr { color:var(--gold); font-size:18px; }' + NL + '  .dmap {');
 if (!doc.includes('href="#terrain"')) doc = doc.replace('<a href="#dungeons">迷宮</a>', '<a href="#terrain">地形</a><a href="#dungeons">迷宮</a>');
-fs.writeFileSync(f, doc); console.log('已更新 docs/characters.html 的地形一節（' + n + ' 種）');
+fs.writeFileSync(f, doc); console.log('已更新 docs/game_guide.html 的地形一節（' + n + ' 種）');

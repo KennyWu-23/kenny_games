@@ -1,4 +1,4 @@
-# doc_imgs.py：把 docs/characters.html 裡內嵌的圖（data:image/png;base64,…）搬到 docs/img/ 底下的 PNG 檔
+# doc_imgs.py：把 docs/game_guide.html 裡內嵌的圖（data:image/png;base64,…）搬到 docs/img/ 底下的 PNG 檔
 #   - 圖無損重新壓縮（PNG optimize），檔名是「所在的那一節-內容雜湊.png」，一樣的圖只存一份
 #   - <img> 加上 loading="lazy"（捲到才載入）
 #   - docs/img/ 裡沒被引用的舊圖會刪掉
@@ -8,7 +8,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, '..', '..', 'docs')
-HTML = os.path.join(DOCS, 'characters.html')
+HTML = os.path.join(DOCS, 'game_guide.html')
 IMG = os.path.join(DOCS, 'img')
 os.makedirs(IMG, exist_ok=True)
 
@@ -46,4 +46,4 @@ for n in gone: os.remove(os.path.join(IMG, n))
 
 with open(HTML, 'wb') as f: f.write(doc.encode('utf8'))
 tot = sum(os.path.getsize(os.path.join(IMG, n)) for n in used)
-print(f'搬出 {moved} 張內嵌圖；docs/img 共 {len(used)} 張（{tot // 1024} KB），刪掉沒用到的 {len(gone)} 張；characters.html 現在 {os.path.getsize(HTML) // 1024} KB')
+print(f'搬出 {moved} 張內嵌圖；docs/img 共 {len(used)} 張（{tot // 1024} KB），刪掉沒用到的 {len(gone)} 張；game_guide.html 現在 {os.path.getsize(HTML) // 1024} KB')

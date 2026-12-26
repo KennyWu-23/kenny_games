@@ -1,5 +1,5 @@
 #!/bin/bash
-# dun_docs.sh：重新產生 docs/characters.html 的「迷宮」一節（配置圖從目前的地圖資料畫）
+# dun_docs.sh：重新產生 docs/game_guide.html 的「迷宮」一節（配置圖從目前的地圖資料畫）
 #   改了迷宮地圖（房間、門、樓梯……）或 dun_docs.js 裡的說明文字之後跑一次。
 D="$(cd "$(dirname "$0")" && pwd)"
 C="try{$(cat "$D/dun_layout.js")}catch(err){out('ERR '+err.message)}"
