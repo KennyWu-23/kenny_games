@@ -3020,7 +3020,7 @@
       if (ex.tile && tileAt(ex.x, ex.y) !== ex.tile) continue;
       sfx(330, 0.12, 'triangle', 0.04, -120); startFade(() => { loadMap(ex.to, ex.tx, ex.ty, ex.dir); autoSave(); }); return;
     }
-    updateEnts(dt); if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); regrowShoots(dt); updateCool(dt); camTarget(false);
+    updateEnts(dt); if (G.ult.step(st, dt)) { sfx(62, 0.9, 'sine', 0.06, 70); sfx(900, 0.5, 'sine', 0.02, -600); st.quake = Math.max(st.quake || 0, 0.12); } if (dun()) checkClear(); if (G.maps[st.map].plates) updatePlates(); if (G.maps[st.map].mechs) updateMechs(false); regrowShoots(dt); updateCool(dt); camTarget(false);
   }
 
   // ───────────── 釣魚 ─────────────
@@ -4232,7 +4232,7 @@
   }
   let last = 0;
   function frame(ts) {
-    const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    const dt = Math.max(0, Math.min(0.05, (ts - last) / 1000 || 0.016)); last = ts; // 時間不會倒退
     pollPad(); update(dt); if (!G.noDraw) draw(); for (const k in pressed) pressed[k] = false;
     requestAnimationFrame(frame);
   }

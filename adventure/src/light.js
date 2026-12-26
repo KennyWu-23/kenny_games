@@ -80,7 +80,8 @@
       if (p.whirl > 0) { const q = p.whirl / p.whirlMax; to = Math.max(to, 0.4 * q); L.push([p.x, y, 190, C, 0.35 + 0.65 * q]); }
       else if (p.atk > 0) L.push([p.x, y, 56, C, 0.3]);
     }
-    for (const e of st.ents) { const B = e.boss && !e.dead && !e.dying && BIG[e.kind], c = B && B[e.state]; if (!c) continue; const w = Math.min(1, (e.st || 0) / 0.4); to = Math.max(to, 0.36 * w); L.push([e.x, e.y - 14 - (e.air || 0) * 0.5, 150 + Math.sin(st.t * 11) * 6, c, 0.75 * w]); }
+    for (const e of st.ents) { const B = e.boss && !e.dead && !e.dying && BIG[e.kind], c = B && B[e.state]; if (!c) continue; const w = Math.min(1, (e.st || 0) / 0.4); to = Math.max(to, (G.ult && G.ult.on() ? 0.12 : 0.36) * w); L.push([e.x, e.y - 14 - (e.air || 0) * 0.5, 150 + Math.sin(st.t * 11) * 6, c, 0.75 * w]); }
+    const sk = G.ult && G.ult.sky(); if (sk) L.push(sk); // 大招的異境裡，天上的月亮／太陽
     FL.dim += (to - FL.dim) * Math.min(1, dt * (to > FL.dim ? 8 : 4)); return { dim: FL.dim, lights: L };
   }
   // lights：[x, y, 半徑, 顏色, 強度, 窗戶寬, 窗戶高, 招式的光（白天也照樣亮）]（畫面座標）。lava：看得到的熔岩格子。dim：放招時四周壓暗多少。depth：暗部地圖

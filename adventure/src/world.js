@@ -1816,6 +1816,7 @@
     }
     if (st.p && !opt.noPlayer) list.push({ y: A(st.p.y), e: st.p, player: true, ex: AP(st.p.x), ey: AP(st.p.y) });
     list.sort((a, b) => a.y - b.y);
+    if (!opt.noFx) G.ult.under(ctx, st, camX, camY); // 魔王大招：地面和牆暫時換成牠的異境（ults.js）
     const MD = G.light.moodOf(st), SH = G.light.shade, lamps = [];
     // 4. 影子先畫（全部在物件底下）
     if (MD.k) for (const it of list) if (it.e && (it.player || it.e.type === 'npc')) it.e.dk = inShade(M, at, MD.k, it.ex, it.ey);
@@ -1914,7 +1915,7 @@
     const fl = st.flare > 0 ? Math.min(1, st.flare / 0.6) : 0; // 長明燈的強光：整個畫面亮起來，最後 0.6 秒慢慢暗回去
     dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH);
     dctx.fillStyle = `rgba(${out ? '8,10,34' : '5,4,14'},${alpha * (1 - fl * 0.8)})`; dctx.fillRect(0, 0, VW, VH);
-    dctx.globalCompositeOperation = 'destination-out';
+    dctx.globalCompositeOperation = 'destination-out'; G.ult.lit(dctx, st, camX, camY);
     const light = (x, y, r, k) => { r *= K; if (r <= 1 || k <= 0) return; const g = dctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(0.5, `rgba(0,0,0,${k * 0.8})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(x - r, y - r, r * 2, r * 2); };
     if (p) light(AP(p.x) - camX, AP(p.y - 8) - camY, (st.eclipse > 0 && !G.maps[st.map].dark ? 46 : (lamp ? 80 : 48) * (out ? 1.3 : 1)) + Math.sin(st.t * 5) * 1.5, 1); // 天狗吞了光：連長明燈也只照得到身邊一小圈
     for (let ty = y0 - 4; ty <= y1 + 4; ty++) for (let tx = x0 - 4; tx <= x1 + 4; tx++) {
